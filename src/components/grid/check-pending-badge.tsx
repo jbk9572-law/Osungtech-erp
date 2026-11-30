@@ -23,7 +23,7 @@ export function CheckPendingBadge({ kind, id, partyName }: { kind: "sale" | "pur
       onKeyDown={(e) => e.stopPropagation()}
       className="erp-u-ml-4"
     >
-      <GridBadgeButton tone="warn" title="누르면 이 전표를 확인 처리합니다" onClick={() => setOpen(true)}>
+      <GridBadgeButton tone="pending" title="누르면 이 전표를 확인 처리합니다" onClick={() => setOpen(true)}>
         미확인
       </GridBadgeButton>
       {open && (
