@@ -1,6 +1,6 @@
 "use client";
 
-import { formatKstDate } from "@/lib/kst-date";
+import { useListDateFormat } from "@/lib/erp-theme-features";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { GridBadge } from "@/components/grid/badge";
@@ -59,6 +59,7 @@ export function BoardListBody({
   selectedType?: BoardCategory;
   basePath: string;
 }) {
+  const listDate = useListDateFormat();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -104,7 +105,7 @@ export function BoardListBody({
             >
               <div className="erp-u-flex erp-u-justify-between erp-u-gap-6 erp-u-bold erp-u-muted" style={{ fontSize: 10 }}>
                 <span>{CATEGORY_LABEL[row.category]}</span>
-                <span>{formatKstDate(row.date)}</span>
+                <span>{listDate(row.date)}</span>
               </div>
               <div className="erp-u-mt-2">
                 {row.title}

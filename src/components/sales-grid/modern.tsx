@@ -2,7 +2,7 @@
 
 import { QuantityChips, QuantityStack, QuantityTotal } from "@/components/grid/quantity-stack";
 import { buildShareItemsAttr, RETURN_QTY_PREFIX } from "@/lib/share-items";
-import { formatKstDate } from "@/lib/kst-date";
+import { formatKstDate, formatShortDate } from "@/lib/kst-date";
 import { checkPendingRowClass, rowDay, rowDayClass } from "@/lib/row-day";
 import { Fragment, useActionState, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -302,9 +302,7 @@ export function SalesGridTable({
   const activeSelection: OrderDetailSelection | null = activeRow
     ? {
         label: activeRow.customerName ?? "-",
-        dateLabel: activeRow.date
-          ? formatKstDate(activeRow.date)
-          : "-",
+        dateLabel: formatShortDate(activeRow.date),
         isReturn: activeRow.isReturn,
         ...salesRowChips(activeRow),
         meta: [
@@ -538,11 +536,7 @@ export function SalesGridTable({
       : row.customerId
         ? `/customers/${row.customerId}?back=${buildBackHref(resolveListHref("/sales", backParam))}`
         : null;
-    const dateLabel = row.date
-      ? usesShortDate({ compactSection: !!opts.compactDate, isCarryover: row.isCarryover, isFuture: rowDay(row.date) === "future" })
-        ? formatCarryoverDate(row.date)
-        : formatKstDate(row.date, { month: "2-digit", day: "2-digit" })
-      : "-";
+    const dateLabel = formatShortDate(row.date); // 모던 카드의 날짜는 모두 YY.MM.DD
 
     const body = (
       <>

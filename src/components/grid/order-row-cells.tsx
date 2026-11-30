@@ -1,9 +1,12 @@
+"use client";
+
 import { formatKstDate } from "@/lib/kst-date";
 import type { CSSProperties } from "react";
 import { GridBadge } from "@/components/grid/badge";
 import { CheckPendingBadge } from "@/components/grid/check-pending-badge";
 import { formatCarryoverDate, nextMonthLabel, usesShortDate } from "@/lib/carryover";
 import { rowDay } from "@/lib/row-day";
+import { useListDateFormat, useThemeFeatures } from "@/lib/erp-theme-features";
 
 // 매출/매입 목록 표(sales-grid-table / purchase-grid-table)가 글자 그대로 똑같이 들고 있던
 // 날짜·과세구분·배송방법 칸. 두 표가 같은 모양을 유지하도록 한 곳에서 그린다.
@@ -39,12 +42,17 @@ export function OrderDateCell({
   checkPending?: { kind: "sale" | "purchase"; id: string; partyName?: string | null } | null;
   style: CSSProperties | undefined;
 }) {
+  const { appChrome } = useThemeFeatures();
+  const listDate = useListDateFormat();
   return (
     <td style={style}>
+      {/* 모던은 모든 줄이 YY.MM.DD, 클래식(동결)은 기존대로 이월·예약 줄만 짧게 */}
       {date
-        ? usesShortDate({ compactSection: compact, isCarryover, isFuture: rowDay(date) === "future" })
-          ? formatCarryoverDate(date)
-          : formatKstDate(date)
+        ? appChrome
+          ? listDate(date)
+          : usesShortDate({ compactSection: compact, isCarryover, isFuture: rowDay(date) === "future" })
+            ? formatCarryoverDate(date)
+            : formatKstDate(date)
         : "-"}
       {isCarryover && date && <CarryoverBadge date={date} fromPrevMonth={compact} />}
       {checkPending && date && <CheckPendingBadge {...checkPending} date={date} />}

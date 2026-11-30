@@ -1,7 +1,7 @@
 "use client";
 
 import { SplitFilterColumn } from "@/components/erp/split-filter-column";
-import { formatKstDate } from "@/lib/kst-date";
+import { useListDateFormat } from "@/lib/erp-theme-features";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { GridBadge } from "@/components/grid/badge";
@@ -40,6 +40,7 @@ export function TenantListBody({
   selectedId?: string;
   basePath: string;
 }) {
+  const listDate = useListDateFormat();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PlanFilter>("all");
 
@@ -102,7 +103,7 @@ export function TenantListBody({
                 <span>
                   {row.slug} · {row.planLabel}
                 </span>
-                <span>{formatKstDate(row.createdAt)}</span>
+                <span>{listDate(row.createdAt)}</span>
               </div>
             </Link>
           ))}

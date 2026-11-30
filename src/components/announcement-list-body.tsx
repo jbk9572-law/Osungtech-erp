@@ -1,6 +1,6 @@
 "use client";
 
-import { formatKstDate } from "@/lib/kst-date";
+import { useListDateFormat } from "@/lib/erp-theme-features";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnnouncementCheckbox } from "@/components/announcement-checkbox";
@@ -64,6 +64,7 @@ export function AnnouncementListBody({
   // 버튼 없이 안내 문구만).
   writeHref?: string;
 }) {
+  const listDate = useListDateFormat();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<SortKey>("createdAt");
@@ -166,7 +167,7 @@ export function AnnouncementListBody({
               )}
               <div className="erp-split-list-row-sub erp-u-flex erp-u-justify-between erp-u-gap-6">
                 <span>
-                  {row.authorName ?? "-"} · {formatKstDate(row.createdAt)}
+                  {row.authorName ?? "-"} · {listDate(row.createdAt)}
                 </span>
                 <AnnouncementCheckbox id={row.id} read={row.read} label={row.title} />
               </div>

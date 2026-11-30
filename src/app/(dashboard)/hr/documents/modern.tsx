@@ -1,5 +1,5 @@
 import { NewButton } from "@/components/erp/list-toolbar";
-import { formatKstDate } from "@/lib/kst-date";
+import { formatShortDate } from "@/lib/kst-date";
 import { createClient } from "@/lib/supabase/server";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import Link from "next/link";
@@ -110,7 +110,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                   <GridBadge tone={d.status === "issued" ? "ok" : "warn"}>{d.status === "issued" ? "발급완료" : "초안"}</GridBadge>
                 </span>
                 <div className="erp-split-list-row-sub">
-                  {formatKstDate(d.created_at)}
+                  {formatShortDate(d.created_at)}
                   {d.profiles?.full_name ? ` · ${d.profiles.full_name}` : ""}
                 </div>
               </Link>

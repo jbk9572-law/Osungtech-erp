@@ -1,7 +1,7 @@
 import { NewButton } from "@/components/erp/list-toolbar";
 import Link from "next/link";
 import { createClient, getUser } from "@/lib/supabase/server";
-import { formatKstDate, formatKstDateTime, todayKstStr } from "@/lib/kst-date";
+import { formatKstDateTime, formatShortDate, todayKstStr } from "@/lib/kst-date";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader, SplitDetailEmpty, SplitListFiller } from "@/components/erp/page-header";
 import { GuardedLink } from "@/components/erp/guarded-link";
@@ -343,7 +343,7 @@ export default async function ApprovalsPage({
                     </span>
                   )}
                   <div className="erp-split-list-row-sub">
-                    {d.profiles?.full_name ?? "-"} · {formatKstDate(d.created_at)}
+                    {d.profiles?.full_name ?? "-"} · {formatShortDate(d.created_at)}
                     {d.progress ? ` · 결재 ${d.progress}` : ""}
                     {d.waitingFor ? ` · 대기 ${d.waitingFor}` : ""}
                   </div>

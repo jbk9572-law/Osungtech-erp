@@ -56,6 +56,15 @@ export function formatKstDate(value: KstInput = new Date(), options?: Intl.DateT
   return new Date(value).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", ...options });
 }
 
+/** 목록·카드·패널의 날짜 표시 — "26.11.18"(YY.MM.DD, 한국 시간). 공식 문서(인쇄물·세금계산서·엑셀)는 4자리 년도 그대로 formatKstDate 를 쓴다. 값이 비었거나 날짜가 아니면 "-". */
+export function formatShortDate(value: KstInput | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); // YYYY-MM-DD
+  return `${p.slice(2, 4)}.${p.slice(5, 7)}.${p.slice(8, 10)}`;
+}
+
 export function formatKstDateTime(value: KstInput = new Date(), options?: Intl.DateTimeFormatOptions): string {
   return new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", ...options });
 }

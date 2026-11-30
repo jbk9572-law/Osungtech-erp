@@ -27,9 +27,9 @@ const LINE_H = 22;
 const SUB_H = 18;
 const GAP = 8;
 
-type Row = { date: string; doc: string; main: string; left2: string; remark: string; isReturn: boolean };
+type Row = { date: string; spec: string; doc: string; main: string; left2: string; remark: string; isReturn: boolean };
 
-function rowOf(line: ShareLine, roles: readonly ItemRole[]): Row {
+function rowOf(line: ShareLine, roles: readonly ItemRole[], showSpec = false): Row {
   const has = (r: ItemRole) => roles.includes(r);
   const { entry, it } = line;
   const amount = has("amount") ? it.amount : "";
@@ -38,6 +38,7 @@ function rowOf(line: ShareLine, roles: readonly ItemRole[]): Row {
   const tax = has("tax") && it.tax ? `세액 ${it.tax}` : "";
   return {
     date: dateShortLabel(entry.date),
+    spec: showSpec && has("spec") && it.spec && it.spec !== "-" ? it.spec : "", // 묶음 안에서 규격이 서로 다를 때만 줄마다 규격을 적는다
     doc: [entry.docNo ? `전표 ${entry.docNo}` : "", ...entry.extras].filter(Boolean).join(" · "),
     main: amount || qty,
     left2: [amount ? qty : "", price, tax].filter(Boolean).join("  "),
@@ -77,10 +78,18 @@ export function buildGroupedPages(entries: ShareEntry[], roles: readonly ItemRol
     ctx.font = font(family, 700, 13.5);
     const dateW = ctx.measureText(r.date).width;
     ctx.fillText(r.date, x, y + 11);
+    let nx = x + dateW + 8;
+    if (r.spec) {
+      ctx.fillStyle = r.isReturn ? red : "#344054";
+      ctx.font = font(family, 600, 12.5);
+      const specShown = fit(ctx, r.spec, Math.max(40, (W - PAD - mainW - 12 - nx) * 0.7));
+      ctx.fillText(specShown, nx, y + 11);
+      nx += ctx.measureText(specShown).width + 8;
+    }
     if (r.doc) {
       ctx.fillStyle = "#98a2b3";
       ctx.font = font(family, 400, 11.5);
-      ctx.fillText(fit(ctx, r.doc, Math.max(30, W - PAD - mainW - 12 - (x + dateW + 8))), x + dateW + 8, y + 11);
+      ctx.fillText(fit(ctx, r.doc, Math.max(30, W - PAD - mainW - 12 - nx)), nx, y + 11);
     }
     if (r.left2 || r.remark) {
       const sub = y + LINE_H;
@@ -105,7 +114,7 @@ export function buildGroupedPages(entries: ShareEntry[], roles: readonly ItemRol
 
   // 묶음 한 덩어리(머리 + 날짜 줄들)
   const groupBlock = (g: ShareGroup, lines: ShareLine[], partyLabel: string | null): GroupBlock => {
-    const rows = lines.map((l) => rowOf(l, roles));
+    const rows = lines.map((l) => rowOf(l, roles, !g.spec));
     const single = rows.length === 1;
     const sub = nameSpec(g);
     const subtotal = has("qty") && !single ? sumQtyLabel(lines.map((l) => l.it.qty)) : "";
@@ -175,7 +184,7 @@ export function buildGroupedPages(entries: ShareEntry[], roles: readonly ItemRol
     let cur: ShareLine[] = [];
     let curH = 0;
     for (const l of g.lines) {
-      const hh = lineH(rowOf(l, roles));
+      const hh = lineH(rowOf(l, roles, !g.spec));
       if (cur.length && curH + hh > maxBodyH) {
         out.push(cur);
         cur = [];

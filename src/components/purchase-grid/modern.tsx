@@ -2,7 +2,7 @@
 
 import { QuantityChips, QuantityStack, QuantityTotal } from "@/components/grid/quantity-stack";
 import { buildShareItemsAttr } from "@/lib/share-items";
-import { formatKstDate } from "@/lib/kst-date";
+import { formatKstDate, formatShortDate } from "@/lib/kst-date";
 import { checkPendingRowClass, rowDay, rowDayClass } from "@/lib/row-day";
 import {
   Fragment,
@@ -295,9 +295,7 @@ export function PurchaseGridTable({
   const activeSelection: OrderDetailSelection | null = activeRow
     ? {
         label: activeRow.supplierName ?? "-",
-        dateLabel: activeRow.date
-          ? formatKstDate(activeRow.date)
-          : "-",
+        dateLabel: formatShortDate(activeRow.date),
         ...orderSelectionChips({
           kindLabel: activeRow.kind === "payment" ? "지급" : "매입",
           kindTone: activeRow.kind === "payment" ? "ok" : "info",
@@ -469,11 +467,7 @@ export function PurchaseGridTable({
       : row.supplierId
         ? `/suppliers/${row.supplierId}?back=${buildBackHref(resolveListHref("/purchases", backParam))}`
         : null;
-    const dateLabel = row.date
-      ? usesShortDate({ compactSection: !!opts.compactDate, isCarryover: row.isCarryover, isFuture: rowDay(row.date) === "future" })
-        ? formatCarryoverDate(row.date)
-        : formatKstDate(row.date, { month: "2-digit", day: "2-digit" })
-      : "-";
+    const dateLabel = formatShortDate(row.date); // 모던 카드의 날짜는 모두 YY.MM.DD
 
     const body = (
       <>
