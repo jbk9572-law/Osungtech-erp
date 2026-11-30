@@ -10042,6 +10042,78 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-col-w { width: var(--erp-col-w); }
 .erp-col-xw { width: var(--erp-col-xw); }
 
+/* ── 확인 필요 안내 막대(AttentionBar): "N건 확인하세요" 한 줄 + 펼치면 목록 — 화면마다 따로 만들지 않는다(개발헌법 3번) ───────────────── */
+.erp-attn {
+  --erp-attn-bg: var(--erp-warning-bg);
+  --erp-attn-border: var(--erp-warning-border);
+  --erp-attn-fg: var(--erp-warning);
+  margin-bottom: var(--erp-space-3);
+  background: var(--erp-attn-bg);
+  border: 1px solid var(--erp-attn-border);
+  border-radius: var(--erp-radius-2xl, 0);
+  color: var(--erp-attn-fg);
+  overflow: hidden;
+}
+.erp-attn[data-tone="info"] {
+  --erp-attn-bg: var(--erp-info-bg);
+  --erp-attn-border: var(--erp-info-border);
+  --erp-attn-fg: var(--erp-info-text);
+}
+.erp-attn[data-tone="danger"] {
+  --erp-attn-bg: var(--erp-danger-bg);
+  --erp-attn-border: var(--erp-danger-border);
+  --erp-attn-fg: var(--erp-danger);
+}
+.erp-attn-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--erp-space-2) var(--erp-space-3);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  font-size: var(--erp-font-base);
+}
+.erp-attn-title {
+  font-weight: 700;
+}
+.erp-attn-sp {
+  flex: 1 1 0;
+}
+.erp-attn-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+}
+.erp-attn-error {
+  margin: 0;
+  padding: 0 var(--erp-space-3) var(--erp-space-2);
+  font-size: var(--erp-font-sm);
+  color: var(--erp-danger);
+}
+.erp-attn-panel {
+  border-top: 1px solid var(--erp-attn-border);
+  background: var(--erp-panel);
+  color: var(--erp-text);
+}
+/* 펼친 목록: 5줄 높이까지만 보이고 나머지는 칸 안에서 스크롤(표 머리글은 위에 붙어 있다) */
+.erp-attn-list.erp-grid-wrap {
+  border: 0;
+  border-radius: 0;
+  max-height: calc(var(--erp-grid-head-h) + 5 * var(--erp-grid-row-h));
+}
+/* 좁은 화면에서 표가 옆으로 스크롤돼도 맨 오른쪽 작업 칸(보기·확인)은 항상 보이게 붙여 둔다 */
+.erp-attn-list .erp-grid th:last-child,
+.erp-attn-list .erp-grid td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--erp-grid-body-bg, var(--erp-panel));
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .erp-attn-sp {
+    flex-basis: 100%;
+  }
+}
+
 /* ── 상태 화면 카드(StateView): 오류·404·접근 제한·모달 오류 공용 ───────────────── */
 .erp-state {
   max-width: 560px;

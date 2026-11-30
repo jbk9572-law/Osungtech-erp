@@ -70,22 +70,6 @@ async function InventoryPage({
         때는 우측 상단 &quot;재고 실사&quot;를 사용하세요.
       </PageGuide>
 
-      <form method="get" className="erp-search-row erp-u-mb-12">
-        {q && <input type="hidden" name="q" value={q} />}
-        <div className="erp-field">
-          <label htmlFor="asof-date">기준일 재고 (그날까지의 입출고로 계산)</label>
-          <input id="asof-date" type="date" name="asof" autoComplete="off" defaultValue={asof ?? ""} className="erp-input" />
-        </div>
-        <button type="submit" className="erp-btn erp-btn-primary">
-          조회
-        </button>
-        {asof && (
-          <Link href={q ? `/inventory?q=${encodeURIComponent(q)}` : "/inventory"} className="erp-btn">
-            오늘 기준으로
-          </Link>
-        )}
-      </form>
-
       {!listFrameV2 && (
         <div className="erp-u-mb-12">
           <InventoryAdjustForm products={pickerProducts} warehouseId={warehouses[0]?.id ?? ""} warehouses={warehouses} stockLevels={stockLevels} />
@@ -95,6 +79,7 @@ async function InventoryPage({
       <ListFilterBar
         formId="inventory-search-form"
         basePath="/inventory"
+        asOf={asof ?? ""}
         q={q}
         searchPlaceholder="상품명, SKU, 규격, 카테고리, 공급처 검색…"
         legacy={
