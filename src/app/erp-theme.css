@@ -3888,9 +3888,17 @@ form.erp-field-grid {
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead th {
     top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3));
   }
-  .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead tr.erp-grid-group-row ~ tr th {
-    top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3) + var(--erp-grid-group-h));
+  /* 묶음 머리글 줄("금액(원)" 등)은 고정하지 않고 스크롤과 함께 올라가게 — 따라오는 건 열 이름 줄 하나뿐이라 화면을 덜 가린다 */
+  .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead tr.erp-grid-group-row th {
+    position: static;
   }
+}
+/* 머리글이 붙어 있는 동안 도구 줄(조회 박스)과 머리글을 한 덩어리로 — 도구 줄 아래 모서리를 직각으로 하고 그림자는 머리글 아래에만 둔다 */
+.erp-chrome-modern .erp-frame-v2 .erp-page:has([data-sticky-list][data-stuck]) .erp-listtoolbar {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: none;
+  border-bottom-color: var(--erp-border);
 }
 .erp-chrome-modern [data-sticky-list][data-stuck] .erp-grid thead tr:not(.erp-grid-group-row) th,
 .erp-chrome-modern .erp-float-head .erp-grid thead tr:not(.erp-grid-group-row) th {
@@ -9413,11 +9421,6 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 }
 
 /* 표 칸 작은 입력창 공용(CellPopover) — 비고 ✎ · 행 옵션 ⚙ · 계산식 fx */
-.erp-cell-pop-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1099;
-}
 .erp-cell-pop {
   position: fixed;
   z-index: 1100;

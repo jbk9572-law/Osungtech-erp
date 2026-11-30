@@ -25,7 +25,7 @@ export function RowOptionsButton({ options }: { options: RowOption[] }) {
         title={anyOn ? `행 옵션: ${options.filter((o) => o.checked).map((o) => o.label).join(", ")}` : "행 옵션"}
         aria-label="행 옵션"
         aria-haspopup="dialog"
-        onClick={() => setRect(btnRef.current?.getBoundingClientRect() ?? null)}
+        onClick={() => setRect((r) => (r ? null : (btnRef.current?.getBoundingClientRect() ?? null)))}
       >
         ⚙
       </button>

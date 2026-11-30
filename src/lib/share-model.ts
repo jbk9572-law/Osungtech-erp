@@ -97,7 +97,8 @@ export function groupShareByParty(entries: ShareEntry[], roles: readonly ItemRol
       parties.push(party);
     }
     for (const it of entry.items) {
-      const gk = [pk, norm(it.name), useSpec ? norm(it.spec) : "", useLot ? norm(it.lot) : ""].join("\u0001");
+      // 같은 거래처의 같은 품명(·LOT)이면 한 묶음 — 규격이 달라도 묶고, 규격은 줄마다 따로 보여 준다.
+      const gk = [pk, norm(it.name), useLot ? norm(it.lot) : ""].join("\u0001");
       let g = groupIndex.get(gk);
       if (!g) {
         g = { name: it.name, spec: useSpec ? it.spec : "", lot: useLot ? it.lot : "", lines: [] };
@@ -106,6 +107,10 @@ export function groupShareByParty(entries: ShareEntry[], roles: readonly ItemRol
       }
       g.lines.push({ entry, it });
     }
+  }
+  // 묶음 머리에 규격을 쓰는 건 모든 줄의 규격이 같을 때뿐이다 — 다르면 머리에서 빼고 줄마다 규격을 적는다.
+  if (useSpec) {
+    for (const p of parties) for (const g of p.groups) if (!g.lines.every((l) => norm(l.it.spec) === norm(g.lines[0].it.spec))) g.spec = "";
   }
   return parties;
 }
@@ -206,8 +211,10 @@ export function shareModelText(model: ShareModel): string {
   for (const p of groupShareByParty(includedEntries(model), model.roles)) {
     lines.push(p.party || "-");
     for (const g of p.groups) {
-      const head = [g.name, g.spec, g.lot ? `LOT ${g.lot}` : ""].filter((v) => v && v !== "-").join(" ");
       for (const l of g.lines) {
+        // 묶음 안에서 규격이 서로 다르면(g.spec 이 비어 있음) 줄마다 규격을 적는다.
+        const spec = g.spec || (model.roles.includes("spec") ? l.it.spec : "");
+        const head = [g.name, spec, g.lot ? `LOT ${g.lot}` : ""].filter((v) => v && v !== "-").join(" ");
         const qty = model.roles.includes("qty") ? l.it.qty : "";
         lines.push(`  ${[dateShortLabel(l.entry.date), head, qty && `: ${qty}`].filter(Boolean).join(" ")}`.replace(/ : /, " : "));
       }

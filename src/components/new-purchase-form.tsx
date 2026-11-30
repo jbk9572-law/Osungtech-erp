@@ -367,7 +367,7 @@ export function NewPurchaseForm({
           unitCost: item.unitCost,
           quantityFormula: item.quantityFormula ?? null,
           unitPriceFormula: item.unitPriceFormula ?? null,
-          manualPrice: (!item.productId && !!item.customName) || item.unitCost === 0,
+          manualPrice: true, // 수정 화면: 저장된 단가는 처음부터 바로 고칠 수 있다(공급처를 바꿔도 직접 입력한 단가는 덮어쓰지 않음). 새 전표만 공급처 단가 잠금
           remark: item.remark ?? "",
           saleQuantity: item.quantity,
           manualSaleQuantity: false,

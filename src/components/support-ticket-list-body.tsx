@@ -1,7 +1,8 @@
 "use client";
 
 import { SplitFilterColumn } from "@/components/erp/split-filter-column";
-import { formatKstDate, formatKstDateTime } from "@/lib/kst-date";
+import { formatKstDateTime } from "@/lib/kst-date";
+import { useListDateFormat } from "@/lib/erp-theme-features";
 import { useMemo, useState } from "react";
 import { RichTextView } from "@/components/erp/rich-text-view";
 import { GridBadge } from "@/components/grid/badge";
@@ -37,6 +38,7 @@ const STATUS_LABEL: Record<string, { label: string; tone: "ok" | "warn" | "muted
 // 충분하다(새로고침해도 어차피 "전체" 탭 + 선택 없음으로 돌아가는 게
 // 이 화면에서는 자연스럽다 — 문의함을 북마크해 둘 일은 없다).
 export function SupportTicketListBody({ tickets }: { tickets: SupportTicketRow[] }) {
+  const listDate = useListDateFormat();
   const [tenant, setTenant] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -86,7 +88,7 @@ export function SupportTicketListBody({ tickets }: { tickets: SupportTicketRow[]
                 </span>
                 <div className="erp-split-list-row-sub erp-u-flex erp-u-justify-between erp-u-gap-6">
                   <span>{t.tenantName}</span>
-                  <span>{formatKstDate(t.created_at)}</span>
+                  <span>{listDate(t.created_at)}</span>
                 </div>
               </button>
             );

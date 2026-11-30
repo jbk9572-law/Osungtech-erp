@@ -153,6 +153,7 @@ export function NumberInput({
           aria-label="계산식 입력(fx)"
           data-fx={activeFormula ? `${prettyFormula(activeFormula.slice(1))} → ${formatNumber(value)}` : undefined}
           onClick={() => {
+            if (fxRect) return closeFx(); // 열려 있을 때 다시 누르면 닫는다
             setExpr(activeFormula ? activeFormula.slice(1) : "");
             setFxRect(fxBtnRef.current?.getBoundingClientRect() ?? null);
           }}

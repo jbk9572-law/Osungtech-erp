@@ -126,6 +126,25 @@ describe("공유 이미지 묶기 (groupShareByParty)", () => {
     expect(parties[0].groups).toHaveLength(1);
   });
 
+  it("같은 거래처·같은 품명이면 규격이 달라도 한 묶음 — 규격은 줄마다(묶음 머리 규격은 비움), 규격이 모두 같으면 머리에 규격", async () => {
+    const { groupShareByParty, shareModelText } = await import("@/lib/share-model");
+    const roles = ["name", "spec", "qty"] as const;
+    const mixed = [
+      entry("2026. 11. 10.", "A", item("Micro Filter", "1µm * 500mm", "", "75 EA")),
+      entry("2026. 11. 10.", "A", item("Micro Filter", "100µm * 500mm", "", "375 EA")),
+      entry("2026. 11. 16.", "A", item("Micro Filter", "100µm * 250mm", "", "50 EA")),
+    ];
+    const parties = groupShareByParty(mixed, roles);
+    expect(parties[0].groups).toHaveLength(1);
+    expect(parties[0].groups[0].lines).toHaveLength(3);
+    expect(parties[0].groups[0].spec).toBe("");
+    const text = shareModelText({ title: "t", today: "", roles: [...roles], recognized: true, entries: mixed });
+    expect(text).toContain("Micro Filter 1µm * 500mm : 75 EA");
+    expect(text).toContain("Micro Filter 100µm * 250mm : 50 EA");
+    const same = groupShareByParty([entry("2026. 11. 3.", "A", item("X", "R3", "", "1 EA")), entry("2026. 11. 4.", "A", item("X", "R3", "", "2 EA"))], roles);
+    expect(same[0].groups[0].spec).toBe("R3");
+  });
+
   it("묶음 소계는 반품을 뺀다", async () => {
     const { sumQtyLabel } = await import("@/lib/share-model");
     expect(sumQtyLabel(["50 KG", "50 KG", "반품 20 KG"])).toBe("80 KG");
