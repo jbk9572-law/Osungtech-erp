@@ -6892,6 +6892,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: string | null;
       };
+      get_deleted_order_info: {
+        Args: { p_kind: string; p_ids: string[] };
+        Returns: { order_id: string; doc_no: number | null; party_name: string | null; order_date: string | null; deleted_at: string; deleted_by_name: string | null }[];
+      };
       get_stock_as_of: {
         Args: { p_date: string };
         Returns: { product_id: string; quantity: number }[];

@@ -1,10 +1,9 @@
-import { resolveInventoryReferences } from "@/lib/inventory-reference";
+import { kindOfPlainTx, resolveInventoryReferences, TX_KIND_BADGE } from "@/lib/inventory-reference";
 import { formatKstDate } from "@/lib/kst-date";
 import { buildXlsxResponse } from "@/lib/xlsx-response";
 import { requireAuthedApiUser } from "@/lib/require-auth";
 import { currentMonth, getMonthRange } from "@/lib/date-presets";
 
-const TYPE_LABEL: Record<string, string> = { in: "입고", out: "출고", adjustment: "조정" };
 
 // 수불부 엑셀 다운로드 — 화면(reports/ledger/page.tsx)과 같은 품목/창고/월
 // 필터를 그대로 받아, 이월(전월 이전 누적재고)부터 잔량까지 같은 방식으로 계산한다.
@@ -50,11 +49,11 @@ export async function GET(request: Request) {
     const delta = r.type === "out" ? -Math.abs(Number(r.quantity)) : Number(r.quantity);
     return {
       일시: formatKstDate(r.transaction_date),
-      구분: TYPE_LABEL[r.type] ?? r.type,
+      구분: TX_KIND_BADGE[(r.reference ? refInfo.get(r.reference)?.kind : undefined) ?? kindOfPlainTx(r.type)].label,
       수량: delta,
       잔량: r.balance_after,
       참조: (r.reference && refInfo.get(r.reference)?.label) || "-",
-      비고: r.note ?? "-",
+      비고: r.note ?? (r.reference ? refInfo.get(r.reference)?.detail : null) ?? "-",
     };
   });
 

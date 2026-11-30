@@ -195,3 +195,35 @@ describe("운영 데이터 점검·보정 SQL (scripts/sql) — MC10와 같은 �
   });
 });
 
+
+describe("삭제된 전표 정보 RPC (get_deleted_order_info)", () => {
+  it("감사 로그의 삭제 기록에서 거래처·전표번호·삭제한 사람을 돌려주고, 다른 회사 기록은 안 돌려준다", async () => {
+    const { latestFunctionSql } = await import("./pg-harness");
+    await h.db.exec(`
+      create table public.audit_logs (id uuid primary key default gen_random_uuid(), table_name text, record_id uuid, action text, actor uuid, old_data jsonb,
+        created_at timestamptz default now(), tenant_id uuid default public.current_tenant_id(), is_demo boolean not null default false);
+      alter table public.customers add column if not exists name text;
+      alter table public.customers add column if not exists tenant_id uuid default public.current_tenant_id();
+      alter table public.suppliers add column if not exists name text;
+      alter table public.suppliers add column if not exists tenant_id uuid default public.current_tenant_id();
+      alter table public.profiles add column if not exists full_name text;
+    `);
+    await h.db.exec(latestFunctionSql("get_deleted_order_info"));
+    await h.db.query(`update public.customers set name = '에이플랜트' where id = $1`, [h.ids.customer]);
+    await h.db.query(`update public.profiles set full_name = '김준법' where id = $1`, [h.ids.staff]);
+    const mine = crypto.randomUUID();
+    const other = crypto.randomUUID();
+    const otherTenant = crypto.randomUUID();
+    await h.db.query(`insert into public.tenants (id) values ($1)`, [otherTenant]);
+    await h.db.query(
+      `insert into public.audit_logs (table_name, record_id, action, actor, old_data, tenant_id) values
+        ('sales_orders', $1, 'delete', $3, $4::jsonb, $5), ('sales_orders', $2, 'delete', $3, $4::jsonb, $6)`,
+      [mine, other, h.ids.staff, JSON.stringify({ doc_no: 4924, customer_id: h.ids.customer, order_date: "2026-12-01" }), h.ids.tenant, otherTenant],
+    );
+    const r = await h.db.query<{ order_id: string; doc_no: string; party_name: string; deleted_by_name: string }>(
+      `select * from public.get_deleted_order_info('sale', array[$1::uuid, $2::uuid])`,
+      [mine, other],
+    );
+    expect(r.rows.map((x) => [x.order_id, Number(x.doc_no), x.party_name, x.deleted_by_name])).toEqual([[mine, 4924, "에이플랜트", "김준법"]]);
+  });
+});
