@@ -1479,6 +1479,35 @@ html:has(.erp) body {
 .erp-confirm {
   padding: var(--erp-space-4) var(--erp-space-4) var(--erp-space-3);
 }
+/* 예정 전표 확인 창(ConfirmOrderDateDialog)의 선택지 — 둘 중 하나를 고른다 */
+.erp-confirm-choice {
+  display: flex;
+  gap: var(--erp-space-2);
+  align-items: flex-start;
+  margin: var(--erp-space-2) 0;
+  padding: var(--erp-space-3);
+  border: 1px solid var(--erp-border-strong);
+  border-radius: var(--erp-radius-lg, 0);
+  cursor: pointer;
+}
+.erp-confirm-choice.on {
+  border-color: var(--erp-primary);
+  background: var(--erp-bg-subtle);
+}
+.erp-confirm-choice-sub {
+  display: block;
+  margin-top: var(--erp-space-1);
+  color: var(--erp-text-muted);
+  font-size: var(--erp-font-sm);
+}
+.erp-confirm-date {
+  height: var(--erp-control-h-sm);
+  padding: 0 var(--erp-space-2);
+  border: 1px solid var(--erp-border-strong);
+  border-radius: var(--erp-radius-md, 0);
+  background: var(--erp-panel);
+  color: var(--erp-text);
+}
 .erp-confirm-title {
   margin: 0 0 var(--erp-space-2);
   font-size: var(--erp-font-lg);

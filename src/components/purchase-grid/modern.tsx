@@ -495,7 +495,7 @@ export function PurchaseGridTable({
           <span className="erp-row-card-date">
             {dateLabel}
             {row.isCarryover && row.date && <CarryoverBadge date={row.date} fromPrevMonth={!!opts.compactDate} />}
-            {row.checkPending && row.orderId && <CheckPendingBadge kind="purchase" id={row.orderId} partyName={row.supplierName} />}
+            {row.checkPending && row.orderId && row.date && <CheckPendingBadge kind="purchase" id={row.orderId} partyName={row.supplierName} date={row.date} />}
           {rowDay(row.date) === "future" && (
             <GridBadge tone="muted" style={{ marginLeft: 4 }}>
               예약

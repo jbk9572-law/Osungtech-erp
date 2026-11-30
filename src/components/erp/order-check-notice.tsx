@@ -8,5 +8,5 @@ export async function OrderCheckNotice({ kind, id, orderDate, createdAt, editHre
   const supabase = await createClient();
   const { data, error } = await supabase.from("future_order_checks").select("id").eq("order_kind", kind).eq("order_id", id).maybeSingle();
   if (error || data) return null;
-  return <OrderCheckBar kind={kind} id={id} editHref={editHref} />;
+  return <OrderCheckBar kind={kind} id={id} orderDate={orderDate.slice(0, 10)} editHref={editHref} />;
 }
