@@ -387,6 +387,7 @@ export function SalesGridTable({
           date={row.date}
           compact={!!opts.compactDate}
           isCarryover={!!row.isCarryover}
+          checkPending={row.checkPending && row.orderId ? { kind: "sale", id: row.orderId, partyName: row.customerName } : null}
           style={opts.compactDate ? tdSticky2Carryover : tdSticky2}
         />
         <td style={colStyle("docNo", { color: "var(--erp-text-muted)" })}>
@@ -402,7 +403,6 @@ export function SalesGridTable({
           <GridBadge tone={isCollection ? "muted" : row.isReturn ? "danger" : row.isSample ? "warn" : "info"}>
             {isCollection ? "수금" : row.isReturn ? "반품" : row.isSample ? "샘플" : "매출"}
           </GridBadge>
-          {row.checkPending && <CheckPendingBadge />}
         </td>
         <TaxTypeCell taxType={row.taxType} style={colStyle("taxType")} />
         <td style={colStyle("evidenceType", { color: "var(--erp-text-muted)" })}>
@@ -564,6 +564,7 @@ export function SalesGridTable({
           <span className="erp-row-card-date">
             {dateLabel}
             {row.isCarryover && row.date && <CarryoverBadge date={row.date} fromPrevMonth={!!opts.compactDate} />}
+            {row.checkPending && row.orderId && <CheckPendingBadge kind="sale" id={row.orderId} partyName={row.customerName} />}
           {rowDay(row.date) === "future" && (
             <GridBadge tone="muted" style={{ marginLeft: 4 }}>
               예약
@@ -591,7 +592,6 @@ export function SalesGridTable({
           <GridBadge tone={isCollection ? "muted" : row.isReturn ? "danger" : row.isSample ? "warn" : "info"}>
             {isCollection ? "수금" : row.isReturn ? "반품" : row.isSample ? "샘플" : "매출"}
           </GridBadge>
-          {row.checkPending && <CheckPendingBadge />}
           {!isCollection &&
             (row.invoiceStatus === "issued" ? (
               <GridBadge tone="ok">계산서 발행</GridBadge>

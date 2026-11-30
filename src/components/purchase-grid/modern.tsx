@@ -373,6 +373,7 @@ export function PurchaseGridTable({
           date={row.date}
           compact={!!opts.compactDate}
           isCarryover={!!row.isCarryover}
+          checkPending={row.checkPending && row.orderId ? { kind: "purchase", id: row.orderId, partyName: row.supplierName } : null}
           style={opts.compactDate ? tdSticky2Carryover : tdSticky2}
         />
         <td style={colStyle("docNo", { color: "var(--erp-text-muted)" })}>
@@ -385,7 +386,6 @@ export function PurchaseGridTable({
           <GridBadge tone={isPayment ? "muted" : "info"}>
             {isPayment ? "지급" : "매입"}
           </GridBadge>
-          {row.checkPending && <CheckPendingBadge />}
         </td>
         <TaxTypeCell taxType={row.taxType} style={colStyle("taxType")} />
         <td style={colStyle("evidenceType", { color: "var(--erp-text-muted)" })}>
@@ -495,6 +495,7 @@ export function PurchaseGridTable({
           <span className="erp-row-card-date">
             {dateLabel}
             {row.isCarryover && row.date && <CarryoverBadge date={row.date} fromPrevMonth={!!opts.compactDate} />}
+            {row.checkPending && row.orderId && <CheckPendingBadge kind="purchase" id={row.orderId} partyName={row.supplierName} />}
           {rowDay(row.date) === "future" && (
             <GridBadge tone="muted" style={{ marginLeft: 4 }}>
               예약
@@ -514,7 +515,6 @@ export function PurchaseGridTable({
         </div>
         <div className="erp-row-card-badges">
           <GridBadge tone={isPayment ? "muted" : "info"}>{isPayment ? "지급" : "매입"}</GridBadge>
-          {row.checkPending && <CheckPendingBadge />}
           {!isPayment &&
             (row.invoiceReceived ? (
               <GridBadge tone="ok">세금계산서 수취</GridBadge>
