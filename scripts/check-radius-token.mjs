@@ -67,6 +67,7 @@ const EXEMPT_SELECTORS = new Set([
   ".erp-messenger-roster-head", // 사원목록 패널 안의 flush 머리글 — 부모(.erp-cat-sidebar)가 의도적으로 각진 사이드바라 머리글도 그대로
   ".erp-split-list-head", // .erp-split-list가 이미 border-radius 토큰 + overflow: hidden이라 부모가 모서리를 잘라줌
   ".erp-key-hint kbd", // 키보드 키캡 표시 — 클래식/모던 공통으로 늘 각진 디자인으로 둠(의도적, 테마 무관)
+  ".erp-attn-panel", // 확인 필요 안내 막대 안에 펼쳐지는 목록 — 둥근 부모(.erp-attn, overflow: hidden) 안에 flush로 붙는 칸(위쪽 선만 있는 칸막이), 모서리는 부모가 자른다
   ".erp-cat-sidebar", // 좌측 카테고리 사이드바 — .erp-tree와 같은 "내비게이션 레일" 취급으로 의도적으로 각짐
 ]);
 

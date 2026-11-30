@@ -197,5 +197,6 @@ export async function login(_prevState: { error: string } | undefined, formData:
 export async function signOut() {
   const supabase = await createClient();
   await logSlowSupabaseCall("logout.signOut", () => supabase.auth.signOut());
-  redirect("/login");
+  // out=1 — 로그아웃한 뒤의 로그인은 "보던 화면"이 아니라 메인으로(로그인 화면이 next 주소를 무시한다)
+  redirect("/login?out=1");
 }

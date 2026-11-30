@@ -15,6 +15,7 @@ import { ModifierSubmitGuard } from "@/components/erp/modifier-submit-guard";
 import { NavTimingReporter } from "@/components/erp/nav-timing-reporter";
 import { MidnightRefresh } from "@/components/erp/midnight-refresh";
 import { GridCellRangeStats } from "@/components/erp/grid-cell-range";
+import { StickyListHeads } from "@/components/erp/sticky-list-heads";
 import { NotificationToaster } from "@/components/erp/notification-toaster";
 import { findMenuItem } from "@/lib/erp-menu";
 import { pushRecentMenu } from "@/lib/erp-menu-history";
@@ -172,6 +173,7 @@ export function ErpShell({
       ))}
       <NotificationToaster />
       <GridCellRangeStats scope="list" />
+      <StickyListHeads />
       <RecentMenuTracker />
       <MidnightRefresh />
       {/* 모던 틀(넓은 화면): 리본 버튼은 상단바 오른쪽 아이콘으로, 화면 도구 줄은 상단바 바로 아래 전체 폭 한 줄로 둔다(시안은 두 줄). */}
@@ -201,7 +203,8 @@ export function ErpShell({
           <RouteProgressBar />
           <ModifierSubmitGuard />
           <NavTimingReporter />
-          <TabBar />
+          {/* 회사 전환·대신 보기가 바뀌면 열려 있던 탭(이전 회사 화면 주소)을 버리고 메인만 남긴다 — 안 그러면 탭을 눌러 이전 회사의 상세 주소로 가서 오류가 난다 */}
+          <TabBar key={`${companyName ?? ""}|${impersonatingTenantName ?? ""}`} />
           {/* pathname을 key로 줘서 이동할 때마다 이 div를 새로 마운트시킨다 —
               안 그러면(그냥 내용만 바뀌면) 최초 진입 때 딱 한 번만 애니메이션이
               재생되고, 그 다음부터는 메뉴를 옮겨도 다시 재생되지 않는다. */}

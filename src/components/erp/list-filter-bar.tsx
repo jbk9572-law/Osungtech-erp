@@ -17,6 +17,7 @@ export function ListFilterBar({
   from,
   to,
   month,
+  asOf,
   q,
   searchPlaceholder,
   actions,
@@ -36,6 +37,8 @@ export function ListFilterBar({
   to?: string;
   /** 기준월(YYYY-MM) 화면 — month를 주면 [◀ 2026년 11월 ▶] */
   month?: string;
+  /** 기준일(YYYY-MM-DD) 화면(예: 기준일 재고) — 주면 [기준일 ▢] 칸. 값이 없으면 ""(= 오늘 기준) */
+  asOf?: string;
   q?: string;
   /** 주면 검색 칸을 그린다(조건이 검색뿐이거나 기간이 없는 화면은 생략 가능) */
   searchPlaceholder?: string;
@@ -65,7 +68,7 @@ export function ListFilterBar({
           </>
         }
         tools={tools}
-        filters={<FilterControls formId={formId} basePath={basePath} from={from} to={to} month={month} q={q} searchPlaceholder={searchPlaceholder} presets={presets} monthButtons={monthButtons} showReset={showReset} extra={extra} />}
+        filters={<FilterControls formId={formId} basePath={basePath} from={from} to={to} month={month} asOf={asOf} q={q} searchPlaceholder={searchPlaceholder} presets={presets} monthButtons={monthButtons} showReset={showReset} extra={extra} />}
       />
       {after}
     </>
@@ -99,6 +102,7 @@ export function FilterControls({
   from,
   to,
   month,
+  asOf,
   q,
   searchPlaceholder,
   presets = [],
@@ -111,6 +115,7 @@ export function FilterControls({
   from?: string;
   to?: string;
   month?: string;
+  asOf?: string;
   q?: string;
   searchPlaceholder?: string;
   presets?: DatePreset[];
@@ -122,6 +127,7 @@ export function FilterControls({
     <>
       {((from && to) || presets.length > 0) && <PeriodControl formId={formId} basePath={basePath} from={from ?? ""} to={to ?? ""} presets={presets} monthButtons={monthButtons} showReset={!!showReset} />}
       {month && <MonthControl formId={formId} month={month} />}
+      {asOf !== undefined && <AsOfControl formId={formId} value={asOf} />}
       {extra}
       {searchPlaceholder && (
         <input
@@ -136,6 +142,41 @@ export function FilterControls({
         />
       )}
     </>
+  );
+}
+
+/** 기준일 칸 — 고르면 바로 조회한다. 값이 있으면 [오늘]로 지운다(오늘 기준으로 돌아감). 기준월(MonthControl)과 같은 모양의 공용 칸. */
+function AsOfControl({ formId, value }: { formId: string; value: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const submit = () => (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
+  return (
+    <span className="erp-fb-period">
+      <span className="erp-fb-label">기준일</span>
+      <input
+        ref={ref}
+        type="date"
+        name="asof"
+        form={formId}
+        className="erp-input"
+        autoComplete="off"
+        defaultValue={value}
+        aria-label="기준일 — 그날까지의 입출고로 계산한 재고"
+        title="그날까지의 입출고로 계산한 재고를 봅니다(조회용). 비우면 오늘 기준입니다."
+        onChange={submit}
+      />
+      {value && (
+        <button
+          type="button"
+          className="erp-btn erp-btn-sm"
+          onClick={() => {
+            if (ref.current) ref.current.value = "";
+            submit();
+          }}
+        >
+          오늘
+        </button>
+      )}
+    </span>
   );
 }
 

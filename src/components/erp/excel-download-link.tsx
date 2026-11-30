@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ModalOverlay } from "@/components/erp/modal-overlay";
+import { ConfirmDialog } from "@/components/erp/confirm-dialog";
 
 // "현재 화면 그대로 엑셀로 다운로드" 버튼 — 리포트/목록 화면 여러 곳이 같은 부품을 쓴다(개발헌법 3번).
 // 예전엔 일반 링크(<a href>)라서 ① 누르자마자 받아져 무엇을 받는지 확인할 수 없었고 ② 앱의 "이동 중…" 가림막이 켜졌는데 다운로드는 화면이
@@ -41,10 +41,9 @@ export function ExcelDownloadLink({
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
+  // 실패하면 Error 를 던진다 — ConfirmDialog 가 창 안에 이유를 보여 주고 [다시 받기]로 바꾼다.
   async function download() {
-    setError(null);
     setBusy(true);
     try {
       const res = await fetch(href, { credentials: "same-origin" });
@@ -59,10 +58,6 @@ export function ExcelDownloadLink({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setOpen(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "엑셀 파일을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
-      setOpen(true);
     } finally {
       setBusy(false);
     }
@@ -78,33 +73,20 @@ export function ExcelDownloadLink({
         aria-busy={busy}
         disabled={busy}
         style={pushRight ? { marginLeft: "auto" } : undefined}
-        onClick={() => {
-          setError(null);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
       >
         {busy ? "만드는 중…" : label}
       </button>
       {open && (
-        <ModalOverlay onClose={() => (busy ? undefined : setOpen(false))} sheet>
-          <div className="erp-confirm">
-            <h3 className="erp-confirm-title">엑셀 파일로 받을까요?</h3>
-            <p className="erp-confirm-body">{title.includes("엑셀") ? title : `${title} — 엑셀 파일(.xlsx)로 내려받습니다.`}</p>
-            {error && (
-              <p className="erp-confirm-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="erp-confirm-actions">
-              <button type="button" className="erp-btn" onClick={() => setOpen(false)} disabled={busy}>
-                취소
-              </button>
-              <button type="button" className="erp-btn erp-btn-primary" onClick={download} disabled={busy} autoFocus>
-                {busy ? "만드는 중…" : error ? "다시 받기" : "받기"}
-              </button>
-            </div>
-          </div>
-        </ModalOverlay>
+        <ConfirmDialog
+          title="엑셀 파일로 받을까요?"
+          body={title.includes("엑셀") ? title : `${title} — 엑셀 파일(.xlsx)로 내려받습니다.`}
+          confirmLabel="받기"
+          retryLabel="다시 받기"
+          busyLabel="만드는 중…"
+          onConfirm={download}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

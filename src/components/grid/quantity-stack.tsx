@@ -68,7 +68,7 @@ export function QuantityChips({ text }: { text: string | undefined }) {
   const p = text ? parts(text) : [];
   if (p.length === 0) return null;
   return (
-    <div className="erp-qty-chips" aria-label="단위별 수량 합계">
+    <div className="erp-qty-chips" data-list-summary aria-label="단위별 수량 합계">
       <span className="erp-qty-chips-label">수량 합계</span>
       {p.map((x, i) => (
         <span key={i} className="erp-qty-chip">

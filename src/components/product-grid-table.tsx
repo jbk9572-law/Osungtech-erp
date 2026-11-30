@@ -270,7 +270,7 @@ export function ProductGridTable({
       )}
       <div className={sideSplit ? "erp-master-detail" : undefined}>
       <div className={sideSplit ? "erp-master-detail-main" : undefined}>
-      <div className="erp-grid-wrap has-card-view">
+      <div className="erp-grid-wrap has-card-view" data-sticky-list>
         <table className="erp-grid">
         <thead>
           {/* 묶음 머리글 — 재고수량·상태·재고금액을 "재고"로 묶는다. 앞: [No]+SKU~판매가 9칸, 뒤: 상세 칸 */}

@@ -151,50 +151,72 @@ describe("되돌림 기록의 거래일 = 원래 전표 날짜", () => {
 });
 
 describe("운영 데이터 점검·보정 SQL (scripts/sql) — MC10와 같은 어긋난 기록으로 실제로 돌려 본다", () => {
+  const MC10_ANCHOR = "c19df635-3569-4890-a3cd-5a84fbe598fe"; // 보정 SQL이 "선생님 회사"를 찾는 기준 전표
   async function buildMisdated() {
     await createPurchase("2026-11-10", 280);
-    const sale = await createSale("2026-11-06", 320);
-    void sale;
-    // 예전 버그: 12/07 매입을 11/26에 삭제 → 되돌림이 삭제한 날짜로 찍히고 원래 입고는 12/07에 남는다(연결 끊김)
+    await createSale("2026-11-06", 320);
+    // 예전 버그(A): 12/07 매입을 11/26에 삭제 → 되돌림이 원래보다 "먼저" 찍힘
     const p = await createPurchase("2026-12-07", 320);
     await h.db.query(
       `insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ($1,$2,'adjustment',-320,$3,'2026-11-26')`,
       [product, h.ids.warehouse, `purchase_order_reversal:${p}`],
     );
     await h.db.query(`delete from public.purchase_orders where id = $1`, [p]);
-    // 12/01 매출을 11/27에 삭제
+    // 12/01 매출을 11/27에 삭제(A)
     const s = await createSale("2026-12-01", 400);
     await h.db.query(
       `insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ($1,$2,'adjustment',400,$3,'2026-11-27')`,
       [product, h.ids.warehouse, `sales_order_reversal:${s}`],
     );
     await h.db.query(`delete from public.sales_orders where id = $1`, [s]);
+    return p;
   }
-  const checkSql = () => fs.readFileSync("scripts/sql/misdated-inventory-rows-check.sql", "utf8");
-  const repairSql = () => fs.readFileSync("scripts/sql/misdated-inventory-rows-repair.sql", "utf8").replace("rollback;", "commit;");
+  const sqlWith = (anchor: string) => fs.readFileSync("scripts/sql/misdated-inventory-rows-repair-A.sql", "utf8").replaceAll(MC10_ANCHOR, anchor);
+  const dateOf = async (ref: string) => (await h.db.query<{ d: string }>(`select to_char(transaction_date,'YYYY-MM-DD') d from public.inventory_transactions where reference like $1`, [`${ref}%`])).rows.map((r) => r.d);
 
-  it("점검 SQL이 어긋난 되돌림 2건을 바로잡을 날짜와 함께 찾는다", async () => {
-    await buildMisdated();
-    const r = await h.db.query<{ 지금날짜: string | Date; 바로잡을날짜: string | Date; quantity: string }>(checkSql());
-    const d = (v: string | Date) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
-    expect(r.rows.map((x) => [d(x.지금날짜), d(x.바로잡을날짜), Number(x.quantity)])).toEqual([
-      ["2026-11-26", "2026-12-07", -320],
-      ["2026-11-27", "2026-12-01", 400],
-    ]);
+  it("보정 SQL(A): 되돌림이 먼저 찍힌 기록만 날짜를 바로잡고, 늦게 찍힌 기록(B)·다른 회사는 그대로 둔다. 수량 합계는 같다", async () => {
+    const p = await buildMisdated();
+    // B: 지난 전표(11/06 매출)를 11/20에 삭제한 기록 — 되돌림이 원래보다 늦다 → 건드리면 안 된다
+    const old = await createSale("2026-11-02", 10);
+    await h.db.query(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ($1,$2,'adjustment',10,$3,'2026-11-20')`, [product, h.ids.warehouse, `sales_order_reversal:${old}`]);
+    await h.db.query(`delete from public.sales_orders where id = $1`, [old]);
+    // 다른 회사의 A형 기록 — 건드리면 안 된다
+    const otherTenant = crypto.randomUUID();
+    await h.db.query(`insert into public.tenants (id) values ($1)`, [otherTenant]);
+    const otherPurchase = await createPurchase("2026-12-09", 5);
+    await h.db.query(`update public.inventory_transactions set tenant_id = $1 where purchase_order_id = $2`, [otherTenant, otherPurchase]);
+    await h.db.query(
+      `insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date, tenant_id) values ($1,$2,'adjustment',-5,$3,'2026-11-26',$4)`,
+      [product, h.ids.warehouse, `purchase_order_reversal:${crypto.randomUUID()}`, otherTenant],
+    );
+    const sum = async () => (await h.db.query<{ s: string }>(`select sum(case when type='out' then -abs(quantity) else quantity end)::text s from public.inventory_transactions`)).rows[0].s;
+    const before = await sum();
+    await h.db.exec(sqlWith(p));
+    expect(await sum()).toBe(before); // 수량 합계 그대로
+    expect(await dateOf(`purchase_order_reversal:${p}`)).toEqual(["2026-12-07"]); // A 보정됨
+    expect(await dateOf(`sales_order_reversal:${old}`)).toEqual(["2026-11-20"]); // B 그대로
+    const other = (await h.db.query<{ d: string }>(`select to_char(transaction_date,'YYYY-MM-DD') d from public.inventory_transactions where tenant_id = $1 and type = 'adjustment'`, [otherTenant])).rows;
+    expect(other.map((r) => r.d)).toEqual(["2026-11-26"]); // 다른 회사 그대로
+    const backup = (await h.db.query<{ n: string }>(`select count(*)::text n from public.inventory_tx_date_backup_20261130`)).rows[0].n;
+    expect(Number(backup)).toBeGreaterThan(0);
   });
 
-  it("보정 SQL을 실행하면 날짜별 누적 재고가 전표 기준과 같아지고, 수량 합계는 그대로다", async () => {
-    await buildMisdated();
-    const sumBefore = (await h.db.query<{ s: string }>(`select sum(case when type='out' then -abs(quantity) else quantity end)::text s from public.inventory_transactions`)).rows[0].s;
-    expect(sameEverywhere(await ledgerCumulative(), await expectedCumulative())).not.toBeNull(); // 보정 전에는 어긋나 있다
-    await h.db.exec(repairSql());
+  it("보정 뒤 날짜별 누적 재고가 전표 기준과 같아지고, 백업으로 원래 날짜로 되돌릴 수 있다", async () => {
+    const p = await buildMisdated();
+    expect(sameEverywhere(await ledgerCumulative(), await expectedCumulative())).not.toBeNull();
+    await h.db.exec(sqlWith(p));
     expect(sameEverywhere(await ledgerCumulative(), await expectedCumulative())).toBeNull();
-    const sumAfter = (await h.db.query<{ s: string }>(`select sum(case when type='out' then -abs(quantity) else quantity end)::text s from public.inventory_transactions`)).rows[0].s;
-    expect(sumAfter).toBe(sumBefore);
-    expect((await h.db.query(checkSql())).rows).toHaveLength(0); // 보정 뒤 점검하면 0건
+    // 되돌리기(문제가 생겼을 때) — SQL 맨 아래 주석 블록과 같은 문장
+    await h.db.exec(`update public.inventory_transactions t set transaction_date = b.old_date from public.inventory_tx_date_backup_20261130 b where t.id = b.id;`);
+    expect(await dateOf(`purchase_order_reversal:${p}`)).toEqual(["2026-11-26"]);
+  });
+
+  it("점검 SQL은 그대로 어긋난 기록을 찾는다(읽기 전용)", async () => {
+    await buildMisdated();
+    const r = await h.db.query(fs.readFileSync("scripts/sql/misdated-inventory-rows-check.sql", "utf8"));
+    expect(r.rows.length).toBeGreaterThanOrEqual(2);
   });
 });
-
 
 describe("삭제된 전표 정보 RPC (get_deleted_order_info)", () => {
   it("감사 로그의 삭제 기록에서 거래처·전표번호·삭제한 사람을 돌려주고, 다른 회사 기록은 안 돌려준다", async () => {

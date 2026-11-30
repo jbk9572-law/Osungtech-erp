@@ -4,7 +4,7 @@ export type ListSummaryItem = { label: string; value: string };
 
 export function ListSummaryBar({ items }: { items: ListSummaryItem[] }) {
   return (
-    <div className="erp-grid-toolbar">
+    <div className="erp-grid-toolbar" data-list-summary>
       <span className="erp-grid-stats">
         {items.map((s) => (
           <span key={s.label} className="erp-grid-stat">
