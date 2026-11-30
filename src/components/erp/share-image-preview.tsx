@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { renderSharePages } from "@/lib/share-render";
-import { dateBandLabel, shareTotals, type ShareModel } from "@/lib/share-model";
+import { dateBandLabel, shareModelText, shareTotals, type ShareModel } from "@/lib/share-model";
 
 // 공유 이미지가 한 장을 넘칠 때 뜨는 미리보기 창 — 포함할 전표·품목을 체크로 고르고, 장마다 복사하거나 [모두 저장]으로 여러 파일을 받는다.
 // 클립보드에는 이미지 한 장만 담을 수 있다(브라우저 한계) — 그래서 장마다 복사하거나, 저장한 파일 여러 개를 메신저 창에 한 번에 끌어놓는다.
@@ -55,6 +55,14 @@ export function ShareImagePreview({ model: initial, onClose }: { model: ShareMod
       flash(`${n + 1}장을 복사했습니다 — 메신저에 붙여넣으세요(Ctrl+V)`);
     } catch {
       flash("복사하지 못했습니다 — [모두 저장]을 써 주세요");
+    }
+  }
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(shareModelText(model));
+      flash("글로 복사했습니다 — 메신저에 붙여넣으세요(Ctrl+V)");
+    } catch {
+      flash("글 복사에 실패했습니다");
     }
   }
   function saveAll() {
@@ -121,6 +129,9 @@ export function ShareImagePreview({ model: initial, onClose }: { model: ShareMod
           <span className="erp-u-muted">{msg ?? "장마다 복사해 순서대로 붙이거나, [모두 저장] 후 파일을 한 번에 끌어놓으세요"}</span>
           <button type="button" className="erp-btn" onClick={onClose}>
             닫기
+          </button>
+          <button type="button" className="erp-btn" onClick={copyText} disabled={totals.count === 0}>
+            글 복사
           </button>
           <button type="button" className="erp-btn erp-btn-primary" onClick={saveAll} disabled={blobs.length === 0}>
             모두 저장

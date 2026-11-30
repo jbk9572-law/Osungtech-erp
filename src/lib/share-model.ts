@@ -200,6 +200,22 @@ export function groupRowsByName(items: ShareItem[]): ShareRow[] {
   return rows;
 }
 
+/** 공유 이미지와 같은 순서·묶음의 글(메신저에 글로 붙여넣기용). 반품은 "반품 수량"으로 이미 적혀 있다. */
+export function shareModelText(model: ShareModel): string {
+  const lines: string[] = [];
+  for (const p of groupShareByParty(includedEntries(model), model.roles)) {
+    lines.push(p.party || "-");
+    for (const g of p.groups) {
+      const head = [g.name, g.spec, g.lot ? `LOT ${g.lot}` : ""].filter((v) => v && v !== "-").join(" ");
+      for (const l of g.lines) {
+        const qty = model.roles.includes("qty") ? l.it.qty : "";
+        lines.push(`  ${[dateShortLabel(l.entry.date), head, qty && `: ${qty}`].filter(Boolean).join(" ")}`.replace(/ : /, " : "));
+      }
+    }
+  }
+  return lines.join("\n");
+}
+
 /** 포함된 전표·품목만 — 이미지와 합계가 이것을 쓴다. */
 export function includedEntries(model: ShareModel): ShareEntry[] {
   return model.entries

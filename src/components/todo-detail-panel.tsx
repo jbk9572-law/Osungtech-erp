@@ -266,7 +266,7 @@ export async function TodoDetailPanel({ id, mode = "edit" }: { id: string; mode?
             )}
             {items.length > 0 && (
               <>
-                <div className="erp-grid-wrap has-card-view">
+                <div className="erp-grid-wrap has-card-view erp-range-copy">
                   <table className="erp-grid">
                     <thead>
                       <tr>
