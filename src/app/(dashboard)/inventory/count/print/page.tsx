@@ -34,11 +34,12 @@ export default async function InventoryCountPrintPage({
       spec: string | null;
       unit: string;
       base_package_qty: number | null;
+      package_type: string | null;
       inventory: { quantity: number; warehouse_id: string }[];
     }>((from, to) =>
       supabase
         .from("products")
-        .select("id, sku, name, spec, unit, base_package_qty, inventory(quantity, warehouse_id)")
+        .select("id, sku, name, spec, unit, base_package_qty, package_type, inventory(quantity, warehouse_id)")
         .order("name")
         .range(from, to),
     ),
@@ -58,6 +59,7 @@ export default async function InventoryCountPrintPage({
       spec: p.spec,
       unit: p.unit,
       basePackageQty: p.base_package_qty,
+    packageType: p.package_type,
       systemQuantity: findWarehouseQuantity(p.inventory, selectedWarehouseId),
     }))
     .filter((r) => onlyNonZero !== "1" || r.systemQuantity !== 0);
@@ -102,7 +104,7 @@ export default async function InventoryCountPrintPage({
               <td style={cellStyle}>{row.name}</td>
               <td style={cellStyle}>{row.spec || ""}</td>
               <td style={cellStyle}>
-                {row.basePackageQty ? `${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}/${packageUnitLabel(row.unit)}` : ""}
+                {row.basePackageQty ? `${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}/${packageUnitLabel(row.unit, row.packageType)}` : ""}
               </td>
               <td className="erp-u-text-right" style={{ ...cellStyle }}>
                 {formatNumber(row.systemQuantity)} {row.unit ?? ""}

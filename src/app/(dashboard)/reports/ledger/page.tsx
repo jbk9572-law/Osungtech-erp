@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatKstDate } from "@/lib/kst-date";
-import { resolveInventoryReferences } from "@/lib/inventory-reference";
+import { kindOfPlainTx, resolveInventoryReferences } from "@/lib/inventory-reference";
+import { InventoryTxBadge } from "@/components/erp/inventory-tx-badge";
 import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
@@ -13,7 +14,6 @@ import { formatNumber } from "@/lib/format-number";
 import { ExcelDownloadLink } from "@/components/erp/excel-download-link";
 import { LedgerFilterSelects } from "@/components/ledger-filter-selects";
 
-const TYPE_LABEL: Record<string, string> = { in: "입고", out: "출고", adjustment: "조정" };
 
 export default async function InventoryLedgerPage({
   searchParams,
@@ -205,7 +205,7 @@ export default async function InventoryLedgerPage({
                   {ledgerRows.map((r) => (
                     <tr key={r.id}>
                       <td>{formatKstDate(r.date)}</td>
-                      <td>{TYPE_LABEL[r.type] ?? r.type}</td>
+                      <td><InventoryTxBadge kind={(r.reference ? refInfo.get(r.reference)?.kind : undefined) ?? kindOfPlainTx(r.type)} /></td>
                       <td className="num" style={{ color: r.delta < 0 ? "var(--erp-danger)" : "var(--erp-primary)" }}>
                         {r.delta > 0 ? "+" : ""}
                         {formatNumber(r.delta)}
@@ -218,7 +218,7 @@ export default async function InventoryLedgerPage({
                           return ref.href ? <Link href={ref.href}>{ref.label}</Link> : ref.label;
                         })()}
                       </td>
-                      <td className="erp-u-muted">{r.note ?? "-"}</td>
+                      <td className="erp-u-muted">{r.note ?? (r.reference ? refInfo.get(r.reference)?.detail : null) ?? "-"}</td>
                     </tr>
                   ))}
                 </tbody>

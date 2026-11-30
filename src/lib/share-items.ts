@@ -17,8 +17,12 @@ export type ShareItemInput = {
 
 export type ShareItem = { p: string; s: string; l: string; r: string; q: string; u: string; a: string; t: string };
 
+/** 반품 수량 표시 — 공유 이미지·복사 글에서 "+100"만으로는 반품인지 알 수 없어 앞에 "반품"을 붙인다(합계는 이 표시를 보고 뺀다). */
+export const RETURN_QTY_PREFIX = "반품 ";
+export const returnQtyText = (q: string) => `${RETURN_QTY_PREFIX}${q.replace(/^\+/, "")}`;
+
 /** 품목이 2건 이상일 때만 값을 돌려준다(한 건이면 펼칠 게 없다). */
-/** isReturn이면 화면 줄과 똑같이 수량 앞에 +, 금액·세액 앞에 −를 붙인다(합계가 반품을 더하지 않고 빼도록). */
+/** isReturn이면 화면 줄과 똑같이 수량 앞에 "반품", 금액·세액 앞에 −를 붙인다(합계가 반품을 더하지 않고 빼도록). */
 export function buildShareItemsAttr(items: readonly ShareItemInput[] | undefined, isReturn = false): string | undefined {
   if (!items || items.length < 2) return undefined;
   const out: ShareItem[] = items.map((i) => {
@@ -28,7 +32,7 @@ export function buildShareItemsAttr(items: readonly ShareItemInput[] | undefined
       s: i.spec && i.spec !== "-" ? i.spec : "",
       l: i.lotNumber ?? "",
       r: i.remark ?? "",
-      q: `${isReturn ? "+" : ""}${formatNumber(i.quantity)}${i.unit ? ` ${i.unit}` : ""}`,
+      q: isReturn ? returnQtyText(`${formatNumber(i.quantity)}${i.unit ? ` ${i.unit}` : ""}`) : `${formatNumber(i.quantity)}${i.unit ? ` ${i.unit}` : ""}`,
       u: price == null ? "" : formatNumber(price),
       a: `${isReturn ? "-" : ""}${formatNumber(i.supplyAmount)}`,
       t: `${isReturn ? "-" : ""}${formatNumber(i.taxAmount)}`,

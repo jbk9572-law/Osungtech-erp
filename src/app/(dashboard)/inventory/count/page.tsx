@@ -63,12 +63,13 @@ export default async function InventoryCountPage({
       unit: string;
       reorder_point: number | null;
       base_package_qty: number | null;
+      package_type: string | null;
       parent_product_id: string | null;
       inventory: { quantity: number; warehouse_id: string }[];
     }>((from, to) =>
       supabase
         .from("products")
-        .select("id, sku, name, spec, unit, reorder_point, base_package_qty, parent_product_id, inventory(quantity, warehouse_id)")
+        .select("id, sku, name, spec, unit, reorder_point, base_package_qty, package_type, parent_product_id, inventory(quantity, warehouse_id)")
         .order("name")
         .range(from, to),
     ),
@@ -132,6 +133,7 @@ export default async function InventoryCountPage({
     unit: p.unit,
     systemQuantity: findWarehouseQuantity(p.inventory, selectedWarehouseId),
     basePackageQty: p.base_package_qty,
+    packageType: p.package_type,
   }));
 
   // 안전재고 이하 경고는 실사 대상 창고와 무관하게 회사 전체(모든 창고

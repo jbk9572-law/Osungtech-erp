@@ -57,10 +57,11 @@ export default async function EditPurchasePage({
       unit: string;
       cost: number;
       base_package_qty: number | null;
+      package_type: string | null;
     }>((from, to) =>
       supabase
         .from("products")
-        .select("id, sku, name, spec, unit, cost, base_package_qty")
+        .select("id, sku, name, spec, unit, cost, base_package_qty, package_type")
         .is("parent_product_id", null)
         .order("name")
         .range(from, to),

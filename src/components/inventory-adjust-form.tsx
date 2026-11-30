@@ -16,7 +16,7 @@ type Product = {
   name: string;
   spec?: string | null;
   unit?: string | null;
-  base_package_qty?: number | null;
+  base_package_qty?: number | null; package_type?: string | null;
 };
 type StockLevel = { product_id: string; warehouse_id: string; quantity: number };
 
@@ -133,7 +133,7 @@ export function InventoryAdjustForm({
           id="adj-qty"
           quantity={amount}
           onQuantityChange={setAmount}
-          basePackageQty={selectedProduct?.base_package_qty}
+          basePackageQty={selectedProduct?.base_package_qty} packageType={selectedProduct?.package_type}
           unit={selectedProduct?.unit}
           allowFormula
           className="erp-input"

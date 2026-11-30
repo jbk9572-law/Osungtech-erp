@@ -17,6 +17,7 @@ export type StockLookupProduct = {
   unit: string;
   categoryName: string | null;
   basePackageQty: number | null;
+  packageType: string | null;
   reorderPoint: number | null;
   quantity: number;
 };
@@ -32,7 +33,7 @@ export function QuickStockLookup({ loadProducts }: { loadProducts: () => Promise
   const isLow = !!selected && isLowStock(selected.quantity, selected.reorderPoint);
   const boxCount =
     selected && shouldShowBoxCountOnDashboard(selected.name, selected.categoryName)
-      ? formatBoxCount(selected.quantity, selected.basePackageQty, selected.unit)
+      ? formatBoxCount(selected.quantity, selected.basePackageQty, selected.unit, selected.packageType)
       : null;
 
   const ensureLoaded = () => {

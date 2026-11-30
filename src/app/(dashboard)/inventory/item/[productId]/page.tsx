@@ -17,6 +17,8 @@ import { DetailPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { groupOrderCorrections, type InventoryHistoryRow } from "@/lib/inventory-history-grouping";
 import { formatNumber } from "@/lib/format-number";
+import { kindOfPlainTx, resolveInventoryReferences } from "@/lib/inventory-reference";
+import { InventoryTxBadge } from "@/components/erp/inventory-tx-badge";
 
 // 주소가 /inventory/item/[productId]인 이유: 재고관리 하위에는 이 상세
 // 화면 말고도 count, qr-labels, warehouses 같은 정적 형제 메뉴가 여럿
@@ -54,7 +56,7 @@ export default async function InventoryProductHistoryPage({
     supabase
       .from("products")
       .select(
-        "id, sku, name, spec, unit, reorder_point, base_package_qty, inventory(quantity)",
+        "id, sku, name, spec, unit, reorder_point, base_package_qty, package_type, inventory(quantity)",
       )
       .eq("id", productId)
       .maybeSingle(),
@@ -70,6 +72,8 @@ export default async function InventoryProductHistoryPage({
   }
 
   const ledgerRows = ledgerRowsRaw ?? [];
+  // 구분 딱지·거래처·삭제된 전표 설명은 수불부와 같은 공용 함수로 만든다(화면마다 따로 풀지 않는다).
+  const refInfo = await resolveInventoryReferences(supabase, ledgerRows.map((t) => t.reference));
 
   // 관리번호(lot)와 거래처명은 inventory_transactions/RPC 결과에 직접
   // 없고 각각 전표 품목줄(sales_order_items/purchase_order_items)과
@@ -156,7 +160,18 @@ export default async function InventoryProductHistoryPage({
 
   // get_product_ledger_rows가 이미 거래일자(transaction_date) 기준으로
   // [from, to] 안의 행만 돌려준다 — 화면 표시는 최신이 위로 오게 뒤집는다.
-  const rows = groupedTx.slice().reverse();
+  const rows = groupedTx
+    .slice()
+    .reverse()
+    .map((r) => {
+      const info = r.reference ? refInfo.get(r.reference) : undefined;
+      return {
+        ...r,
+        kind: info?.kind ?? kindOfPlainTx(r.type),
+        partnerName: r.partnerName ?? info?.party ?? null,
+        correctionNote: r.correctionNote ?? info?.detail ?? null,
+      };
+    });
   const presets = getQuickDatePresets();
   const monthButtons = getYearMonthButtons();
   // 창고가 여러 개면 [0]은 임의의 창고 하나만 가리켜, 아래 표에 보이는
@@ -182,7 +197,7 @@ export default async function InventoryProductHistoryPage({
           <>
             {product.sku} · {product.name}
             {product.spec && ` (${product.spec})`} · 현재 재고{" "}
-            <QtyWithBoxes quantity={currentQuantity} basePackageQty={product.base_package_qty} packUnit={product.unit} />
+            <QtyWithBoxes quantity={currentQuantity} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
             {product.unit ?? ""}
           </>
         }
@@ -324,6 +339,7 @@ export default async function InventoryProductHistoryPage({
           <thead>
             <tr>
               <th>날짜</th>
+              <th>구분</th>
               <th>입고처</th>
               <th className="num">입고</th>
               <th>출고처</th>
@@ -341,6 +357,7 @@ export default async function InventoryProductHistoryPage({
               const cells = (
                 <>
                   <td>{formatKstDate(row.date)}</td>
+                  <td><InventoryTxBadge kind={row.kind} /></td>
                   <td>{isIn ? (row.partnerName ?? "-") : <span className="erp-u-muted">-</span>}</td>
                   <td className="num" style={{ color: isIn ? "var(--erp-success)" : "var(--erp-text-muted)", fontWeight: isIn ? 700 : undefined }}>
                     {isIn ? formatNumber(Math.abs(row.signedQty)) : "-"}
@@ -365,7 +382,7 @@ export default async function InventoryProductHistoryPage({
                     {row.authorName ?? "-"}
                   </td>
                   <td className="num">
-                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} />
+                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
                   </td>
                 </>
               );
@@ -379,7 +396,7 @@ export default async function InventoryProductHistoryPage({
             })}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="erp-grid-empty">
+                <td colSpan={10} className="erp-grid-empty">
                   조건에 맞는 입출고 내역이 없습니다.
                 </td>
               </tr>
@@ -394,7 +411,7 @@ export default async function InventoryProductHistoryPage({
           const body = (
             <>
               <div className="erp-row-card-head">
-                <span className="erp-row-card-partner">{row.partnerName ?? "-"}</span>
+                <span className="erp-row-card-partner"><InventoryTxBadge kind={row.kind} /> {row.partnerName ?? "-"}</span>
                 <span className="erp-row-card-date">{formatKstDate(row.date)}</span>
               </div>
               <dl className="erp-order-item-fields">
@@ -407,7 +424,7 @@ export default async function InventoryProductHistoryPage({
                 <div>
                   <dt>재고 잔량</dt>
                   <dd>
-                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} />
+                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
                   </dd>
                 </div>
                 <div>

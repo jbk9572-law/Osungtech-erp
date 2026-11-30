@@ -286,6 +286,7 @@ export type Database = {
           spec: string | null;
           unit: string;
           base_package_qty: number | null;
+          package_type: string | null;
           price: number;
           cost: number;
           reorder_point: number;
@@ -307,6 +308,7 @@ export type Database = {
           spec?: string | null;
           unit?: string;
           base_package_qty?: number | null;
+          package_type?: string | null;
           price?: number;
           cost?: number;
           reorder_point?: number;
@@ -328,6 +330,7 @@ export type Database = {
           spec?: string | null;
           unit?: string;
           base_package_qty?: number | null;
+          package_type?: string | null;
           price?: number;
           cost?: number;
           reorder_point?: number;
@@ -2831,6 +2834,36 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      future_order_checks: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          order_kind: "sale" | "purchase";
+          order_id: string;
+          checked_by: string | null;
+          checked_at: string;
+          is_demo: boolean;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          order_kind: "sale" | "purchase";
+          order_id: string;
+          checked_by?: string | null;
+          checked_at?: string;
+          is_demo?: boolean;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          order_kind?: "sale" | "purchase";
+          order_id?: string;
+          checked_by?: string | null;
+          checked_at?: string;
+          is_demo?: boolean;
+        };
+        Relationships: [];
       };
       stock_loans: {
         Row: {
@@ -6858,6 +6891,14 @@ export type Database = {
       my_tenant_block_reason: {
         Args: Record<string, never>;
         Returns: string | null;
+      };
+      get_deleted_order_info: {
+        Args: { p_kind: string; p_ids: string[] };
+        Returns: { order_id: string; doc_no: number | null; party_name: string | null; order_date: string | null; deleted_at: string; deleted_by_name: string | null }[];
+      };
+      get_stock_as_of: {
+        Args: { p_date: string };
+        Returns: { product_id: string; quantity: number }[];
       };
     };
     Enums: Record<string, never>;

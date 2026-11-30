@@ -19,13 +19,14 @@ export async function loadStockLookupProducts(): Promise<StockLookupProduct[]> {
     spec: string | null;
     unit: string;
     base_package_qty: number | null;
+    package_type: string | null;
     reorder_point: number | null;
     categories: { name: string } | null;
     inventory: { quantity: number; warehouse_id: string }[];
   }>((from, to) =>
     supabase
       .from("products")
-      .select("id, sku, name, spec, unit, base_package_qty, reorder_point, categories(name), inventory(quantity, warehouse_id)")
+      .select("id, sku, name, spec, unit, base_package_qty, package_type, reorder_point, categories(name), inventory(quantity, warehouse_id)")
       .order("name")
       .range(from, to),
   );
@@ -37,6 +38,7 @@ export async function loadStockLookupProducts(): Promise<StockLookupProduct[]> {
     unit: p.unit,
     categoryName: p.categories?.name ?? null,
     basePackageQty: p.base_package_qty,
+    packageType: p.package_type,
     reorderPoint: p.reorder_point,
     quantity: sumInventoryQuantity(p.inventory),
   }));

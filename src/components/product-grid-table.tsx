@@ -21,6 +21,7 @@ import { GridToolbar } from "@/components/grid/grid-toolbar";
 import { ROW_NO_WIDTH, useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
 import { InventorySidePanel } from "@/components/grid/inventory-side-panel";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
+import { stockBreakdown, type PendingStock } from "@/lib/pending-stock";
 import { STOCK_STATUS_BADGE, isLowStock, stockStatus, type StockStatus } from "@/lib/stock-status";
 
 export type ProductGridRow = {
@@ -30,12 +31,15 @@ export type ProductGridRow = {
   spec: string | null;
   unit: string | null;
   basePackageQty: number | null;
+  packageType?: string | null;
   categoryName: string | null;
   supplierName: string | null;
   cost: number | null;
   price: number | null;
   reorderPoint: number | null;
   quantity: number;
+  /** 전표 날짜가 오늘 이후인 예정 입출고(없으면 비어 있음) — 모던 틀에서만 실재고/예정/판매 가능으로 나눠 보여 준다 */
+  pending?: PendingStock;
 };
 
 type SortKey = "sku" | "name" | "cost" | "price" | "reorderPoint" | "quantity";
@@ -159,7 +163,9 @@ export function ProductGridTable({
 
   // products 모드는 체크박스 칸이 하나 더 있고, inventory 모드는 대신
   // 재고수량/상태가 안전재고 한 칸 대신 두 칸이라 결과적으로 항상 12칸이다.
-  const colCount = 11 + (rowNumbers ? 1 : 0) + (insights ? 1 : 0);
+  // 미래 날짜 전표가 하나라도 있을 때만(모던 틀) 실재고·예정 입고·예정 출고·판매 가능 칸을 더한다 — 없으면 칸을 늘리지 않는다.
+  const showPending = insights && sortedRows.some((r) => r.pending && (r.pending.pendingIn || r.pending.pendingOut));
+  const colCount = 11 + (rowNumbers ? 1 : 0) + (insights ? 1 : 0) + (showPending ? 4 : 0);
 
   // 표의 각 행과 같은 데이터로 모바일 카드 한 장을 그린다 — 상품명/SKU/
   // 규격/단위와 재고모드의 재고수량·상태(또는 상품모드의 매입가·판매가)만
@@ -197,7 +203,7 @@ export function ProductGridTable({
           {mode === "inventory" ? (
             <>
               <span className="erp-row-card-qty">
-                <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} />
+                <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} packageType={row.packageType} />
               </span>
               <span className="erp-row-card-amount">{formatNumOrDash(row.price)}원</span>
             </>
@@ -208,6 +214,14 @@ export function ProductGridTable({
             </>
           )}
         </div>
+        {showPending && row.pending && (row.pending.pendingIn || row.pending.pendingOut) ? (
+          <div className="erp-row-card-item">
+            {(() => {
+              const b = stockBreakdown(row.quantity, row.pending);
+              return `실재고 ${formatNumber(b.onHand)}${b.pendingOut ? ` · 예정 출고 −${formatNumber(b.pendingOut)}` : ""}${b.pendingIn ? ` · 예정 입고 +${formatNumber(b.pendingIn)}` : ""} · 판매 가능 ${formatNumber(b.available)}`;
+            })()}
+          </div>
+        ) : null}
         {mode === "inventory" && (
           <div className="erp-row-card-badges">
             <GridBadge tone={STOCK_STATUS_BADGE[status].tone}>{STOCK_STATUS_BADGE[status].label}</GridBadge>
@@ -260,7 +274,7 @@ export function ProductGridTable({
         <table className="erp-grid">
         <thead>
           {/* 묶음 머리글 — 재고수량·상태·재고금액을 "재고"로 묶는다. 앞: [No]+SKU~판매가 9칸, 뒤: 상세 칸 */}
-          {insights && <GridGroupHeaderRow before={(rowNumbers ? 1 : 0) + 9} span={3} after={0} label="재고" />}
+          {insights && <GridGroupHeaderRow before={(rowNumbers ? 1 : 0) + 9} span={3 + (showPending ? 4 : 0)} after={0} label="재고" />}
           <tr>
             {allowBulkDelete && (
               <th style={thCheckbox}>
@@ -282,6 +296,14 @@ export function ProductGridTable({
             ) : (
               <>
                 {sortableHeader("재고수량", "quantity", undefined, "num")}
+                {showPending && (
+                  <>
+                    <th className="num">실재고</th>
+                    <th className="num">예정 입고</th>
+                    <th className="num">예정 출고</th>
+                    <th className="num">판매 가능</th>
+                  </>
+                )}
                 <th>상태</th>
                 {insights && <th className="num">재고금액</th>}
               </>
@@ -322,7 +344,7 @@ export function ProductGridTable({
                 <td className="erp-u-muted">{row.spec ?? "-"}</td>
                 <td className="erp-u-muted">{row.unit ?? "-"}</td>
                 <td className="erp-u-muted">
-                  {row.basePackageQty ? `1${packageUnitLabel(row.unit)} = ${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}` : "-"}
+                  {row.basePackageQty ? `1${packageUnitLabel(row.unit, row.packageType)} = ${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}` : "-"}
                 </td>
                 <td className="erp-u-muted">{row.categoryName ?? "-"}</td>
                 <td className="erp-u-muted">{row.supplierName ?? "-"}</td>
@@ -339,9 +361,20 @@ export function ProductGridTable({
                 ) : (
                   <>
                     <td className="num">
-                      <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} />
+                      <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} packageType={row.packageType} />
                       {insights && <StockLevelBar quantity={row.quantity} reorderPoint={row.reorderPoint} low={status === "low"} />}
                     </td>
+                    {showPending && (() => {
+                      const b = stockBreakdown(row.quantity, row.pending);
+                      return (
+                        <>
+                          <td className="num">{formatNumber(b.onHand)}</td>
+                          <td className="num erp-u-muted">{b.pendingIn ? `+${formatNumber(b.pendingIn)}` : "-"}</td>
+                          <td className="num erp-u-muted">{b.pendingOut ? `−${formatNumber(b.pendingOut)}` : "-"}</td>
+                          <td className={`num${b.available < 0 ? " erp-u-danger" : ""}`}>{formatNumber(b.available)}</td>
+                        </>
+                      );
+                    })()}
                     <td>
                       <GridBadge tone={STOCK_STATUS_BADGE[status].tone}>{STOCK_STATUS_BADGE[status].label}</GridBadge>
                     </td>

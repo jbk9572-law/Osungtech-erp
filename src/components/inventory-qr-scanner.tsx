@@ -272,6 +272,7 @@ export function InventoryQrScanner({
                         quantity={scanState.active.systemQuantity}
                         basePackageQty={scanState.active.basePackageQty}
                         unit={scanState.active.unit ?? ""}
+                        packageType={scanState.active.packageType}
                       />
                     </strong>
                   </div>

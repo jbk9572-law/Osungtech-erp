@@ -83,12 +83,13 @@ export default async function TodosPage({
         spec: string | null;
         unit: string;
         base_package_qty: number | null;
+        package_type: string | null;
         cost: number;
         price: number;
       }>((from, to) =>
         supabase
           .from("products")
-          .select("id, sku, name, spec, unit, base_package_qty, cost, price")
+          .select("id, sku, name, spec, unit, base_package_qty, package_type, cost, price")
           .order("name")
           .range(from, to),
       ),

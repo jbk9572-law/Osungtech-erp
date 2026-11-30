@@ -137,7 +137,7 @@ async function DashboardPage({
       supabase
         .from("sales_order_items")
         .select(
-          "id, line_no, quantity, unit_price, spec, remark, custom_name, sales_order_id, products(sku, name, unit, spec, base_package_qty, categories(name)), sales_orders!inner(order_date, is_return, is_carryover, created_at, customers(name))"
+          "id, line_no, quantity, unit_price, spec, remark, custom_name, sales_order_id, products(sku, name, unit, spec, base_package_qty, package_type, categories(name)), sales_orders!inner(order_date, is_return, is_carryover, created_at, customers(name))"
         )
         .gte("sales_orders.order_date", monthStart)
         .lte("sales_orders.order_date", monthEnd)
@@ -147,7 +147,7 @@ async function DashboardPage({
       supabase
         .from("purchase_order_items")
         .select(
-          "id, line_no, quantity, unit_cost, spec, remark, custom_name, purchase_order_id, products(sku, name, unit, spec, base_package_qty, categories(name)), purchase_orders!inner(purchase_date, is_carryover, created_at, suppliers(name))"
+          "id, line_no, quantity, unit_cost, spec, remark, custom_name, purchase_order_id, products(sku, name, unit, spec, base_package_qty, package_type, categories(name)), purchase_orders!inner(purchase_date, is_carryover, created_at, suppliers(name))"
         )
         .gte("purchase_orders.purchase_date", monthStart)
         .lte("purchase_orders.purchase_date", monthEnd)
@@ -161,7 +161,7 @@ async function DashboardPage({
       supabase
         .from("sales_order_items")
         .select(
-          "id, line_no, quantity, unit_price, spec, remark, custom_name, sales_order_id, products(sku, name, unit, spec, base_package_qty, categories(name)), sales_orders!inner(order_date, is_return, is_carryover, created_at, customers(name))"
+          "id, line_no, quantity, unit_price, spec, remark, custom_name, sales_order_id, products(sku, name, unit, spec, base_package_qty, package_type, categories(name)), sales_orders!inner(order_date, is_return, is_carryover, created_at, customers(name))"
         )
         .eq("sales_orders.is_carryover", true)
         .gte("sales_orders.created_at", workDateRange.start)
@@ -172,7 +172,7 @@ async function DashboardPage({
       supabase
         .from("purchase_order_items")
         .select(
-          "id, line_no, quantity, unit_cost, spec, remark, custom_name, purchase_order_id, products(sku, name, unit, spec, base_package_qty, categories(name)), purchase_orders!inner(purchase_date, is_carryover, created_at, suppliers(name))"
+          "id, line_no, quantity, unit_cost, spec, remark, custom_name, purchase_order_id, products(sku, name, unit, spec, base_package_qty, package_type, categories(name)), purchase_orders!inner(purchase_date, is_carryover, created_at, suppliers(name))"
         )
         .eq("purchase_orders.is_carryover", true)
         .gte("purchase_orders.created_at", workDateRange.start)
@@ -282,6 +282,7 @@ async function DashboardPage({
     unit: string;
     quantity: number;
     basePackageQty: number | null;
+    packageType: string | null;
     amount: number;
     orderId: string;
     // 이 줄의 원본 sales_order_items/purchase_order_items 행 id —
@@ -431,6 +432,7 @@ async function DashboardPage({
       unit: item.products?.unit ?? "",
       quantity: item.quantity,
       basePackageQty: item.products?.base_package_qty ?? null,
+      packageType: item.products?.package_type ?? null,
       amount,
       orderId: item.sales_order_id,
       itemId: item.id,
@@ -464,6 +466,7 @@ async function DashboardPage({
       unit: item.products?.unit ?? "",
       quantity: item.quantity,
       basePackageQty: item.products?.base_package_qty ?? null,
+      packageType: item.products?.package_type ?? null,
       amount,
       orderId: item.purchase_order_id,
       itemId: item.id,

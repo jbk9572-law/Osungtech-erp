@@ -52,6 +52,11 @@ describe("공유 이미지 재료", () => {
     const m: ShareModel = { title: "t", today: "", roles: ["name", "qty"], recognized: true, entries: [{ date: "", party: "A", docNo: "", extras: [], include: true, items: [item("225 ROLL · 532 KG"), item("100 KG")] }] };
     expect(shareTotals(m).qtyLabel).toBe("225 ROLL · 632 KG");
   });
+  it("반품 수량('반품 100 EA')은 수량 합계에서 빠진다", () => {
+    const item = (q: string) => ({ name: "x", spec: "", lot: "", qty: q, price: "", amount: "", tax: "", remark: "", include: true });
+    const m: ShareModel = { title: "t", today: "", roles: ["name", "qty"], recognized: true, entries: [{ date: "", party: "A", docNo: "", extras: [], include: true, items: [item("100 EA"), item("100 EA"), item("반품 100 EA")] }] };
+    expect(shareTotals(m).qtyLabel).toBe("100 EA");
+  });
   it("반품(−금액)은 합계에서 빠진다", () => {
     const item = (a: string) => ({ name: "x", spec: "", lot: "", qty: "", price: "", amount: a, tax: "", remark: "", include: true });
     const m: ShareModel = { title: "t", today: "", roles: ["name", "amount"], recognized: true, entries: [{ date: "", party: "A", docNo: "", extras: [], include: true, items: [item("1,000"), item("-300")] }] };
@@ -82,3 +87,48 @@ describe("공유 이미지 같은 품명 묶기 (groupRowsByName)", () => {
     expect(groupRowsByName([])).toEqual([]);
   });
 });
+
+describe("공유 이미지 전표 순서 (sortShareEntries)", () => {
+  it("이월이 맨 위, 그 아래는 날짜 오름차순(오래된 것 먼저), 같은 날짜는 고른 순서 유지", async () => {
+    const { sortShareEntries } = await import("@/lib/share-model");
+    const e = (date: string, n: string) => ({ date, n });
+    const out = sortShareEntries([e("2026. 11. 3.", "a"), e("2026. 11. 25.", "b"), e("10.28이월", "c"), e("2026. 11. 3.", "d"), e("2026. 11. 19.", "f")]);
+    expect(out.map((x) => x.n)).toEqual(["c", "a", "d", "f", "b"]);
+  });
+});
+
+describe("공유 이미지 묶기 (groupShareByParty)", () => {
+  const item = (name: string, spec: string, lot: string, qty: string) => ({ name, spec, lot, qty, price: "", amount: "", tax: "", remark: "", include: true });
+  const entry = (date: string, party: string, it: ReturnType<typeof item>) => ({ date, party, docNo: "", extras: [], include: true, items: [it] });
+
+  it("거래처 → 품명·규격·LOT이 같으면 한 묶음, LOT이 다르면 따로", async () => {
+    const { groupShareByParty } = await import("@/lib/share-model");
+    const parties = groupShareByParty(
+      [
+        entry("10.28이월", "A", item("KD240BI", "R3", "260602F", "100 KG")),
+        entry("2026. 11. 3.", "A", item("KD240BI", "R3", "260602F", "50 KG")),
+        entry("2026. 11. 10.", "A", item("KD240BI", "R3", "260811D", "30 KG")),
+        entry("2026. 11. 30.", "B", item("KD240BI", "R3", "260999X", "20 KG")),
+      ],
+      ["name", "spec", "lot", "qty"],
+    );
+    expect(parties.map((p) => p.party)).toEqual(["A", "B"]);
+    expect(parties[0].groups.map((g) => g.lines.length)).toEqual([2, 1]);
+    expect(parties[1].groups[0].lines).toHaveLength(1);
+  });
+
+  it("드래그하지 않은 LOT 열은 묶는 기준에서 뺀다", async () => {
+    const { groupShareByParty } = await import("@/lib/share-model");
+    const parties = groupShareByParty(
+      [entry("2026. 11. 3.", "A", item("X", "R3", "L1", "1 EA")), entry("2026. 11. 4.", "A", item("X", "R3", "L2", "1 EA"))],
+      ["name", "spec", "qty"],
+    );
+    expect(parties[0].groups).toHaveLength(1);
+  });
+
+  it("묶음 소계는 반품을 뺀다", async () => {
+    const { sumQtyLabel } = await import("@/lib/share-model");
+    expect(sumQtyLabel(["50 KG", "50 KG", "반품 20 KG"])).toBe("80 KG");
+  });
+});
+

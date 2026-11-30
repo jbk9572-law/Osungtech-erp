@@ -1,7 +1,7 @@
 "use client";
 
 import { QuantityChips, QuantityStack, QuantityTotal } from "@/components/grid/quantity-stack";
-import { buildShareItemsAttr } from "@/lib/share-items";
+import { buildShareItemsAttr, RETURN_QTY_PREFIX } from "@/lib/share-items";
 import { formatKstDate } from "@/lib/kst-date";
 import { rowDay, rowDayClass } from "@/lib/row-day";
 import { Fragment, useActionState, useMemo, useState, type CSSProperties } from "react";
@@ -368,6 +368,7 @@ export function SalesGridTable({
         key={row.key}
         className={`cursor-pointer${isRowSelected ? " selected" : isActive ? " master-active" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}
         data-share-items={buildShareItemsAttr(row.items, row.isReturn)}
+        data-share-return={row.isReturn ? "1" : undefined}
         onClick={() => opts.selectable && !hasTextSelection() && openRow(row.key, detailHref)}
       >
         <td style={opts.compactDate ? tdSticky1Carryover : tdSticky1}>
@@ -427,7 +428,7 @@ export function SalesGridTable({
         <td
           className="num"
           style={row.isReturn ? { color: "var(--erp-danger)" } : undefined}
-          data-copy-text={isCollection ? undefined : `${row.isReturn ? "+" : ""}${row.quantityLabel ?? `${formatNumber(row.quantity)} ${row.unit ?? ""}`}`}
+          data-copy-text={isCollection ? undefined : `${row.isReturn ? RETURN_QTY_PREFIX : ""}${row.quantityLabel ?? `${formatNumber(row.quantity)} ${row.unit ?? ""}`}`}
         >
           {isCollection ? (
             "-"

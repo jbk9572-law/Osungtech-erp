@@ -12,15 +12,18 @@ export function QtyWithBoxes({
   basePackageQty,
   unit,
   packUnit,
+  packageType,
 }: {
   quantity: number;
   basePackageQty: number | string | null | undefined;
   unit?: string;
   // 수량 옆에 단위 글자를 붙이지 않는 자리에서도 "박스/포" 라벨을 고르려고 품목 단위만 따로 넘길 때 쓴다.
   packUnit?: string | null;
+  /** 품목에 지정된 포장 종류(박스·포·파렛트 …) — 없으면 단위로 박스/포를 자동 선택 */
+  packageType?: string | null;
 }) {
   const qtyLabel = unit ? `${formatNumber(quantity)} ${unit}` : formatNumber(quantity);
-  const boxLabel = formatBoxCount(quantity, basePackageQty, packUnit ?? unit);
+  const boxLabel = formatBoxCount(quantity, basePackageQty, packUnit ?? unit, packageType);
   return (
     <>
       {qtyLabel}

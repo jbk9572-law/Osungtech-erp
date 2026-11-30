@@ -146,7 +146,8 @@ create table public.fifo_consumptions (
 create table public.inventory_transactions (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null, warehouse_id uuid, type text, quantity numeric, reference text,
-  sales_order_id uuid, purchase_order_id uuid, created_by uuid,
+  sales_order_id uuid, purchase_order_id uuid, created_by uuid, note text,
+  transaction_date date not null,
   created_at timestamptz not null default now(),
   tenant_id uuid default public.current_tenant_id()
 );
@@ -203,6 +204,11 @@ export async function createHarness(): Promise<Harness> {
   for (const name of FUNCTIONS_UNDER_TEST) {
     await db.exec(latestFunctionSql(name));
   }
+  // 거래일자 자동 채움·전표 날짜 연쇄 갱신 트리거(205) — 운영과 같은 정의를 파일에서 그대로 읽어 건다(수불부·기준일 재고가 이 날짜로 계산된다).
+  await db.exec(latestFunctionSql("set_inventory_transaction_date"));
+  await db.exec(latestFunctionSql("cascade_order_date_to_inventory_transactions"));
+  const ledgerSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000205_inventory_ledger_date_anchor.sql"), "utf8");
+  for (const t of ledgerSql.match(/create trigger [\s\S]*?;/g) ?? []) await db.exec(t);
   // 입고 불러오기 연결 수량 가드(242)의 트리거 정의도 마이그레이션 파일에서 그대로 읽어 건다.
   const guardSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000242_guard_purchase_link_capacity.sql"), "utf8");
   const trigger = guardSql.match(/create constraint trigger guard_purchase_link_capacity[\s\S]*?;/);

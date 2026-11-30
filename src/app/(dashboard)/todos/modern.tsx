@@ -3,6 +3,8 @@ import { NewButton } from "@/components/erp/list-toolbar";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { TodoCheckbox } from "@/components/todo-checkbox";
+import { TodoShareButton } from "@/components/todo-share-button";
+import type { TodoShareRow } from "@/lib/todo-share";
 import { TodoDetailPanel } from "@/components/todo-detail-panel";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { ListSearchForm } from "@/components/erp/list-search-form";
@@ -89,12 +91,13 @@ export default async function TodosPage({
         spec: string | null;
         unit: string;
         base_package_qty: number | null;
+        package_type: string | null;
         cost: number;
         price: number;
       }>((from, to) =>
         supabase
           .from("products")
-          .select("id, sku, name, spec, unit, base_package_qty, cost, price")
+          .select("id, sku, name, spec, unit, base_package_qty, package_type, cost, price")
           .order("name")
           .range(from, to),
       ),
@@ -106,6 +109,7 @@ export default async function TodosPage({
     ]);
 
   const productNameById = new Map(products.map((p) => [p.id, p.name]));
+  const productById = new Map(products.map((p) => [p.id, p]));
   const todayStr = todayKstStr();
 
   const keyword = q?.trim().toLowerCase();
@@ -140,6 +144,18 @@ export default async function TodosPage({
       ownerCounts.set(r.created_by, o);
     }
   }
+
+  // 공유 이미지·글 재료 — 지금 보이는 목록의 할일(품목이 있는 것)
+  const shareRows: TodoShareRow[] = rows.map((r) => ({
+    id: r.id,
+    date: r.due_date ?? r.ship_date ?? "",
+    party: r.suppliers?.name ?? r.customers?.name ?? r.title,
+    done: r.done,
+    items: (Array.isArray(r.items) ? (r.items as (TodoItemInput & { lotNumber?: string | null })[]) : []).map((it) => {
+      const p = productById.get(it.productId);
+      return { name: p?.name ?? "상품 미상", spec: it.spec || p?.spec || "", lot: it.lotNumber ?? "", quantity: Number(it.quantity), unit: p?.unit ?? "" };
+    }),
+  }));
 
   const listParams = new URLSearchParams();
   if (q) listParams.set("q", q);
@@ -224,6 +240,7 @@ export default async function TodosPage({
             <span className="erp-u-muted erp-u-normal">
               총 {formatNumber(rows.length)}건
             </span>
+            <TodoShareButton rows={shareRows} today={todayStr} />
           </div>
           <ListSearchForm
             formId="todos-search-form"

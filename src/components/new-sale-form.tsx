@@ -78,7 +78,7 @@ type Product = {
   unit?: string | null;
   price: number;
   stock?: number;
-  base_package_qty?: number | null; parent_product_id?: string | null;
+  base_package_qty?: number | null; package_type?: string | null; parent_product_id?: string | null;
 };
 type CustomerPrice = {
   customer_id: string;
@@ -1388,7 +1388,7 @@ export function NewSaleForm({
                         allowFormula
                         formula={row.quantityFormula}
                         onFormulaChange={(f) => updateRow(row.key, { quantityFormula: f })}
-                        basePackageQty={product?.base_package_qty}
+                        basePackageQty={product?.base_package_qty} packageType={product?.package_type}
                       />
                     </td>
                     <td className="num">
