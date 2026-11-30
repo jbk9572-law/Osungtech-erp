@@ -15,6 +15,9 @@ import { getTenantTheme } from "@/lib/tenant-theme";
 import { loadInventoryAdjustData } from "@/lib/inventory-adjust-data";
 import { matchesSearch } from "@/lib/search-match";
 import { sumInventoryQuantity } from "@/lib/inventory-quantity";
+import { DueFutureOrders, type DueOrderView } from "@/components/erp/due-future-orders";
+import { filterDueFutureOrders } from "@/lib/due-future-orders";
+import { selectInChunks } from "@/lib/fetch-all-rows";
 import { sumPendingByProduct, type PendingTx } from "@/lib/pending-stock";
 import { todayKstStr } from "@/lib/kst-date";
 
@@ -120,11 +123,53 @@ async function InventoryPage({
         }
       />
 
+      <Suspense fallback={null}>
+        <DueOrdersSection />
+      </Suspense>
+
       <Suspense fallback={<div className="erp-loading-panel"><div className="erp-loading-gauge" aria-hidden />품목 불러오는 중...</div>}>
         <InventoryGrid q={q} asof={asof} />
       </Suspense>
     </div>
   );
+}
+
+// 미리 입력해 둔(입력한 날보다 전표 날짜가 뒤인) 전표가 날짜에 도달했는데 아직 확인하지 않은 것 — 최근 45일만 본다.
+async function DueOrdersSection() {
+  const supabase = await createClient();
+  const today = todayKstStr();
+  const since = new Date(Date.parse(`${today}T00:00:00Z`) - 45 * 86400000).toISOString().slice(0, 10);
+  const [sales, purchases] = await Promise.all([
+    supabase
+      .from("sales_orders")
+      .select("id, order_date, created_at, doc_no, customers(name)")
+      .gte("order_date", since)
+      .lte("order_date", today)
+      .order("order_date", { ascending: false })
+      .limit(300),
+    supabase
+      .from("purchase_orders")
+      .select("id, purchase_date, created_at, doc_no, suppliers(name)")
+      .gte("purchase_date", since)
+      .lte("purchase_date", today)
+      .order("purchase_date", { ascending: false })
+      .limit(300),
+  ]);
+  if (sales.error || purchases.error) return null; // 보조 안내라 실패해도 재고현황 본 화면은 그대로 보여 준다
+  type Cand = DueOrderView & { createdAt: string };
+  const cands: Cand[] = [
+    ...(sales.data ?? []).map((o) => ({ kind: "sale" as const, id: o.id, orderDate: o.order_date, createdAt: o.created_at, partyName: o.customers?.name ?? "-", docNo: o.doc_no != null ? String(o.doc_no) : null })),
+    ...(purchases.data ?? []).map((o) => ({ kind: "purchase" as const, id: o.id, orderDate: o.purchase_date, createdAt: o.created_at, partyName: o.suppliers?.name ?? "-", docNo: o.doc_no != null ? String(o.doc_no) : null })),
+  ];
+  const due = filterDueFutureOrders(cands, today);
+  if (due.length === 0) return null;
+  const { data: checked, error: checkError } = await selectInChunks<{ order_kind: string; order_id: string }, string>(due.map((d) => d.id), (chunk) =>
+    supabase.from("future_order_checks").select("order_kind, order_id").in("order_id", chunk),
+  );
+  if (checkError) return null;
+  const checkedKeys = new Set(checked.map((c) => `${c.order_kind}:${c.order_id}`));
+  const items = due.filter((d) => !checkedKeys.has(`${d.kind}:${d.id}`)).map(({ createdAt: _c, ...rest }) => rest);
+  return <DueFutureOrders items={items} />;
 }
 
 // 카테고리/공급처 조인 + 재고 배열까지 붙는, 이 화면에서 제일 무거운

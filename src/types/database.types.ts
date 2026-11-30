@@ -2835,6 +2835,36 @@ export type Database = {
           },
         ];
       };
+      future_order_checks: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          order_kind: "sale" | "purchase";
+          order_id: string;
+          checked_by: string | null;
+          checked_at: string;
+          is_demo: boolean;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          order_kind: "sale" | "purchase";
+          order_id: string;
+          checked_by?: string | null;
+          checked_at?: string;
+          is_demo?: boolean;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          order_kind?: "sale" | "purchase";
+          order_id?: string;
+          checked_by?: string | null;
+          checked_at?: string;
+          is_demo?: boolean;
+        };
+        Relationships: [];
+      };
       stock_loans: {
         Row: {
           id: string;
