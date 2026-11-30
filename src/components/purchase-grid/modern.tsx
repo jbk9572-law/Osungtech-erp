@@ -3,7 +3,7 @@
 import { QuantityChips, QuantityStack, QuantityTotal } from "@/components/grid/quantity-stack";
 import { buildShareItemsAttr } from "@/lib/share-items";
 import { formatKstDate } from "@/lib/kst-date";
-import { rowDay, rowDayClass } from "@/lib/row-day";
+import { checkPendingRowClass, rowDay, rowDayClass } from "@/lib/row-day";
 import {
   Fragment,
   useActionState,
@@ -355,7 +355,7 @@ export function PurchaseGridTable({
     return (
       <tr
         key={row.key}
-        className={`cursor-pointer${isRowSelected ? " selected" : isActive ? " master-active" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}
+        className={`cursor-pointer${isRowSelected ? " selected" : isActive ? " master-active" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}${checkPendingRowClass(row.checkPending)}`}
         data-share-items={buildShareItemsAttr(row.items)}
         onClick={() => opts.selectable && !hasTextSelection() && openRow(row.key, detailHref)}
       >
@@ -527,13 +527,13 @@ export function PurchaseGridTable({
 
     if (!detailHref || (opts.selectable && mobileSelectMode)) {
       return (
-        <div key={row.key} className={`erp-row-card${isRowSelected ? " selected" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}>
+        <div key={row.key} className={`erp-row-card${isRowSelected ? " selected" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}${checkPendingRowClass(row.checkPending)}`}>
           {body}
         </div>
       );
     }
     return (
-      <Link key={row.key} href={detailHref} className={`erp-row-card${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}>
+      <Link key={row.key} href={detailHref} className={`erp-row-card${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}${checkPendingRowClass(row.checkPending)}`}>
         {body}
       </Link>
     );
@@ -566,7 +566,7 @@ export function PurchaseGridTable({
         <ColumnVisibilityMenu options={PURCHASE_HIDEABLE_COLUMNS} isHidden={isHidden} onToggle={toggleColumn} />
       </GridToolbar>
       <QuantityChips text={totalQuantityLabel} />
-      <GridRowLegend />
+      <GridRowLegend checkPending={rows.some((r) => r.checkPending)} />
 
       <div className="erp-grid-wrap has-card-view erp-range-copy" data-sticky-list>
         <table className="erp-grid">

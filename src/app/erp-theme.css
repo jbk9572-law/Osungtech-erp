@@ -3035,6 +3035,17 @@ form.erp-field-grid {
   background: var(--erp-bg);
   box-shadow: inset 4px 0 0 var(--erp-border-strong);
 }
+/* 미확인(미리 입력한 전표가 날짜가 됐는데 아직 확인 안 함) — 옅은 분홍. 다른 행 색(이월·오늘·예약)보다 위에 오게 뒤에 둔다. 확인하면 이 클래스가 빠져 색도 사라진다. */
+.erp-grid tbody tr.row-check-pending:not(.selected):not(.master-active) > td {
+  background: var(--erp-danger-bg) !important;
+}
+.erp-grid tbody tr.row-check-pending:not(.selected):not(.master-active) > td:first-child {
+  box-shadow: inset var(--erp-row-bar-w) 0 0 var(--erp-danger);
+}
+.erp-row-card.row-check-pending:not(.selected) {
+  background: var(--erp-danger-bg);
+  box-shadow: inset 4px 0 0 var(--erp-danger);
+}
 
 /* 아코디언으로 펼쳐진 품목내역을 담는 행(.erp-grid-accordion-row) —
    일반 데이터 행이 아니라 그 안에 패널을 담는 그릇일 뿐이라, 클릭 가능한
@@ -4217,6 +4228,7 @@ form.erp-field-grid {
 .erp-legend-carry-prev { --legend-dot: var(--erp-warning); }
 .erp-legend-carry-next { --legend-dot: var(--erp-carry-next-bar); }
 .erp-legend-future { --legend-dot: var(--erp-border); }
+.erp-legend-check { --legend-dot: var(--erp-danger); }
 
 .erp-badge-carry,
 .erp-badge-carry-prev,

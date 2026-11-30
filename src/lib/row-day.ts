@@ -20,3 +20,8 @@ export function rowDay(date: string | null | undefined, today: string = todayKst
 export function rowDayClass(day: RowDay): string {
   return day ? ` day-${day}` : "";
 }
+
+// 미리 입력한 전표가 날짜가 됐는데 아직 확인 안 한 줄 — 옅은 분홍(.row-check-pending). 확인하면 서버가 표시를 빼므로 색도 같이 사라진다.
+export function checkPendingRowClass(pending: boolean | undefined): string {
+  return pending ? " row-check-pending" : "";
+}
