@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { DueOrdersSection } from "@/components/erp/due-orders-section";
+import { loadDueFutureOrders, markCheckPending } from "@/lib/due-future-orders-query";
 import { NewButton } from "@/components/erp/list-toolbar";
 import { withPageTiming } from "@/lib/page-timing";
 import { GuardedLink } from "@/components/erp/guarded-link";
@@ -45,9 +46,9 @@ const LIST_LIMIT_STEP = 300;
 async function PurchasesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; q?: string; party?: string; spec?: string; limit?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; q?: string; party?: string; spec?: string; limit?: string; check?: string }>;
 }) {
-  const { from, to, q, party, spec, limit: limitParam } = await searchParams;
+  const { from, to, q, party, spec, limit: limitParam, check } = await searchParams;
   const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
   const limit =
     Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_LIST_LIMIT;
@@ -409,6 +410,10 @@ async function PurchasesPage({
     (b.date ?? "").localeCompare(a.date ?? ""),
   );
 
+  // 미리 입력한 전표가 날짜가 됐는데 아직 확인 안 한 것 — 위 안내 막대와 표의 "확인 대기" 딱지가 같은 목록을 쓴다.
+  const due = await loadDueFutureOrders(supabase, "purchase");
+  if (due) markCheckPending(rows, due);
+
   // 전표별 지급 상태(DB 선입선출) — 이번에 화면에 올라가는 전표(이월분 포함)만 한 번에 계산한다.
   const paymentStatusMap = await fetchPurchasePaymentStatus(
     supabase,
@@ -548,7 +553,7 @@ async function PurchasesPage({
         to={effectiveTo}
       />
       <Suspense fallback={null}>
-        <DueOrdersSection kind="purchase" />
+        <DueOrdersSection kind="purchase" items={due} open={check === "1"} />
       </Suspense>
 
       <form method="get" id="purchases-search-form" className="erp-field-grid">

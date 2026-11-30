@@ -3833,10 +3833,19 @@ form.erp-field-grid {
 .erp-chrome-modern .erp-grid-wrap {
   border-bottom-width: 2px;
 }
-/* 모던 목록 머리글 고정 — 표 박스(data-sticky-list)가 화면 남은 높이만큼만 차지하고 그 안에서 스크롤하므로, 머리글(th sticky top:0)이 도구 줄 바로 아래에 붙어 따라온다.
-   표 안을 스크롤하면 요약 줄(합계·수량 합계·행 색 안내, data-list-summary)은 접는다 — StickyListHeads(JS)가 .erp-page 에 data-list-compact 를 건다. 맨 위로 올리면 다시 보인다. */
-.erp-chrome-modern .erp-page[data-list-compact="true"] [data-list-summary] {
-  display: none;
+/* 모던 목록 머리글 고정 — 스크롤은 페이지 하나뿐. 표 박스(data-sticky-list)는 스크롤 칸이 아니라서(overflow: visible) 머리글(th sticky top:0)이 페이지 스크롤을 따라 도구 줄 바로 아래에 붙어 따라온다.
+   표가 박스보다 가로로 넓으면 StickyListHeads(JS)가 data-hscroll 을 걸어 박스가 가로 스크롤을 맡는다(이때는 세로 고정이 안 된다). */
+@media (min-width: 769px) {
+  .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) {
+    overflow: visible;
+  }
+  /* 머리글은 떠 있는 도구 줄(조회 박스) 바로 아래에 붙는다 — 도구 줄 높이는 ListToolbar가 --erp-detail-side-top 으로 넣는다 */
+  .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead th {
+    top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3)); /* 도구 줄 아래 여백(12px)은 빼서 머리글이 도구 줄에 딱 붙는다 — 여백이 있으면 그 틈으로 본문 줄이 비친다 */
+  }
+  .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead tr.erp-grid-group-row ~ tr th {
+    top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3) + var(--erp-grid-group-h));
+  }
 }
 .erp-chrome-modern .erp-grid:not(:has(tfoot)) tbody tr:last-child > td {
   border-bottom: 0;
@@ -4073,6 +4082,7 @@ form.erp-field-grid {
 
 /* 묶음 머리글 줄(GridGroupHeaderRow) — 아래 머리글 줄은 이 줄 높이만큼 아래에 붙는다 */
 .erp-grid thead tr.erp-grid-group-row th {
+  z-index: 2; /* 본문의 왼쪽 고정 칸(z-index 1)이 묶음 머리글 줄 위로 비쳐 올라오지 않게 */
   height: var(--erp-grid-group-h);
   padding: 0;
   background: var(--erp-grid-group-bg);

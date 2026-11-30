@@ -11,7 +11,7 @@ export type DueOrderView = { kind: "sale" | "purchase"; id: string; orderDate: s
 
 // 재고현황 위쪽 "확인할 예정 전표" — 미리 입력해 둔 전표의 날짜가 됐을 때 사람이 한 번 확인하게 한다(기록만 남김, 재고·원가는 그대로).
 // 한 줄 안내 막대(AttentionBar) + 펼치면 표. [모두 확인]은 확인 창(ConfirmDialog)을 거친다.
-export function DueFutureOrders({ items }: { items: DueOrderView[] }) {
+export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrderView[]; defaultOpen?: boolean }) {
   const [done, setDone] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [askAll, setAskAll] = useState(false);
@@ -39,7 +39,8 @@ export function DueFutureOrders({ items }: { items: DueOrderView[] }) {
     <>
       <AttentionBar
         title={`미리 입력한 ${single ?? ""} 전표 ${rows.length}건이 날짜가 됐습니다`}
-        description="실제로 나가거나 들어온 것이 맞는지 보고 [확인]을 눌러 주세요. 다르면 [보기]에서 확인·수정하세요. (재고·금액은 바뀌지 않습니다)"
+        defaultOpen={defaultOpen}
+        description={`${single === "매입" ? "입력해 둔 날짜에 물건이 실제로 들어왔는지" : single === "매출" ? "입력해 둔 날짜에 물건이 실제로 나갔는지" : "입력해 둔 날짜에 물건이 실제로 나가거나 들어왔는지"} 아래 표에서 전표를 보고, 맞으면 [확인], 다르면 [보기]에서 수정하세요. (재고·금액은 바뀌지 않습니다)`}
         error={error}
         actions={
           <button type="button" className="erp-btn erp-btn-primary" onClick={() => setAskAll(true)} disabled={pending}>
