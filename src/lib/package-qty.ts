@@ -18,9 +18,17 @@ export function formatPackageQty(
 // 단위가 리터 계열(L, ML, KL, 18L, 20L처럼 숫자·M·K가 붙은 L)이면 "박스"가 아니라 "포"로 부른다. "ROLL"처럼 글자가 더 붙은 단위는
 // L로 끝나도 해당하지 않는다(필름·테이프는 박스). 박스 라벨을 만드는 모든 자리가 이 함수 하나를 쓴다.
 const LITER_UNIT = /^(?:\d+(?:\.\d+)?\s*)?[MK]?L$/i;
-export function packageUnitLabel(unit?: string | null): "박스" | "포" {
+// 품목에 포장 종류(products.package_type: 박스·포·파렛트·봉지 등)가 지정돼 있으면 그것을 그대로 쓴다 — 같은 KG 품목도 박스로 포장하는 것, 포로 포장하는 것이 따로 있어서.
+// 지정하지 않은 품목(null)은 예전 규칙(리터 계열이면 포, 아니면 박스) 그대로다.
+export function packageUnitLabel(unit?: string | null, packageType?: string | null): string {
+  const t = packageType?.trim();
+  if (t) return t;
   return unit && LITER_UNIT.test(unit.trim()) ? "포" : "박스";
 }
+
+/** 포장 종류로 고를 수 있는 기본 목록(품목 등록 화면) — 이 밖의 이름은 직접 입력한다. */
+export const PACKAGE_TYPE_PRESETS = ["박스", "포", "파렛트", "봉지", "통", "캔", "드럼", "병"] as const;
+export const PACKAGE_TYPE_MAX_LEN = 8;
 
 // "1.5박스"처럼 박스 수만 뽑아 쓰고 싶은 자리(수량 입력칸 옆에 붙이는 등)를
 // 위해 분리해뒀다 — formatQuantityWithBoxes와 같은 계산을 여기서 한 번만 한다.
@@ -28,14 +36,15 @@ export function packageUnitLabel(unit?: string | null): "박스" | "포" {
 export function formatBoxCount(
   quantity: number,
   basePackageQty: number | string | null | undefined,
-  unit?: string | null
+  unit?: string | null,
+  packageType?: string | null
 ): string | null {
   const base = basePackageQty != null ? Number(basePackageQty) : null;
   if (!base) return null;
 
   const boxCount = quantity / base;
   const boxLabel = Number.isInteger(boxCount) ? formatNumber(boxCount) : boxCount.toFixed(1);
-  return `${boxLabel}${packageUnitLabel(unit)}`;
+  return `${boxLabel}${packageUnitLabel(unit, packageType)}`;
 }
 
 // 재고수량 옆에 몇 박스 분량인지 괄호로 같이 보여준다(예: "500 (10박스)").
@@ -46,9 +55,10 @@ export function formatBoxCount(
 export function formatQuantityWithBoxes(
   quantity: number,
   basePackageQty: number | string | null | undefined,
-  unit?: string
+  unit?: string,
+  packageType?: string | null
 ): string {
   const qtyLabel = unit ? `${formatNumber(quantity)} ${unit}` : formatNumber(quantity);
-  const boxLabel = formatBoxCount(quantity, basePackageQty, unit);
+  const boxLabel = formatBoxCount(quantity, basePackageQty, unit, packageType);
   return boxLabel ? `${qtyLabel} (${boxLabel})` : qtyLabel;
 }

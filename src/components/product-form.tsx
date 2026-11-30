@@ -7,6 +7,7 @@ import { PartySearchSelect } from "@/components/party-search-select";
 import { PackageQtyHistoryHint } from "@/components/package-qty-history-hint";
 import { ProductSearchSelect } from "@/components/product-search-select";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
+import { PACKAGE_TYPE_MAX_LEN, PACKAGE_TYPE_PRESETS } from "@/lib/package-qty";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { ErpSelect } from "@/components/erp/erp-select";
 
@@ -32,6 +33,7 @@ type ProductInitial = {
   cost?: number | null;
   reorder_point?: number | null;
   base_package_qty?: number | null;
+  package_type?: string | null;
   parent_product_id?: string | null;
 };
 
@@ -209,8 +211,8 @@ export function ProductForm({
       <div>
         <input
           name="base_package_qty"
-          placeholder="포장수량 (1박스당 수량, 예: 50)"
-          aria-label="포장수량 (1박스당 수량)"
+          placeholder="포장수량 (포장 1개당 수량, 예: 50)"
+          aria-label="포장수량 (포장 1개당 수량)"
           type="number"
           step="0.01"
           min="0"
@@ -220,6 +222,24 @@ export function ProductForm({
           title="포장(박스) 1개에 들어가는 기본 수량. 예: 1박스 = 50ea면 50을 입력. KG처럼 담기는 양에 따라 달라지는 품목은 아래 이력에서 이전 값으로 다시 채울 수 있습니다."
         />
         <PackageQtyHistoryHint history={packageQtyHistory} onSelect={setBasePackageQty} />
+      </div>
+      <div>
+        <input
+          name="package_type"
+          list="erp-package-type-list"
+          autoComplete="off"
+          placeholder="포장 종류 (박스·포·파렛트·봉지 …, 비우면 단위로 자동)"
+          aria-label="포장 종류"
+          maxLength={PACKAGE_TYPE_MAX_LEN}
+          defaultValue={initial?.package_type ?? ""}
+          className="erp-input erp-u-w-full"
+          title="이 품목을 어떤 포장으로 파는지. 예: KG 품목을 박스로 포장하면 박스, 포대로 포장하면 포. 전표·재고·오늘 리포트의 '(N박스)' 자리에 이 이름이 나옵니다. 비워 두면 단위로 자동(리터 계열 포, 그 외 박스)."
+        />
+        <datalist id="erp-package-type-list">
+          {PACKAGE_TYPE_PRESETS.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
       </div>
       {parentCandidates.length > 0 && (
         <div className="md:col-span-2">

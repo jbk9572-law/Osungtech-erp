@@ -59,12 +59,13 @@ export default async function EditSalePage({
       unit: string;
       price: number;
       base_package_qty: number | null;
+      package_type: string | null;
       parent_product_id: string | null;
       inventory: { quantity: number; warehouse_id: string }[];
     }>((from, to) =>
       supabase
         .from("products")
-        .select("id, sku, name, spec, unit, price, base_package_qty, parent_product_id, inventory(quantity, warehouse_id)")
+        .select("id, sku, name, spec, unit, price, base_package_qty, package_type, parent_product_id, inventory(quantity, warehouse_id)")
         .order("name")
         .range(from, to),
     ),

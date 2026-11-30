@@ -124,6 +124,7 @@ async function InventoryGrid({ q }: { q?: string }) {
     unit: string;
     reorder_point: number | null;
     base_package_qty: number | null;
+    package_type: string | null;
     cost: number;
     price: number;
     categories: { name: string } | null;
@@ -133,7 +134,7 @@ async function InventoryGrid({ q }: { q?: string }) {
     supabase
       .from("products")
       .select(
-        "id, sku, name, spec, unit, reorder_point, base_package_qty, cost, price, categories(name), suppliers(name), inventory(quantity, warehouse_id)"
+        "id, sku, name, spec, unit, reorder_point, base_package_qty, package_type, cost, price, categories(name), suppliers(name), inventory(quantity, warehouse_id)"
       )
       .order("name")
       .range(from, to),
@@ -155,6 +156,7 @@ async function InventoryGrid({ q }: { q?: string }) {
     spec: p.spec,
     unit: p.unit,
     basePackageQty: p.base_package_qty,
+    packageType: p.package_type,
     categoryName: p.categories?.name ?? null,
     supplierName: p.suppliers?.name ?? null,
     cost: p.cost,

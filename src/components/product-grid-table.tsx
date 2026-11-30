@@ -31,6 +31,7 @@ export type ProductGridRow = {
   spec: string | null;
   unit: string | null;
   basePackageQty: number | null;
+  packageType?: string | null;
   categoryName: string | null;
   supplierName: string | null;
   cost: number | null;
@@ -202,7 +203,7 @@ export function ProductGridTable({
           {mode === "inventory" ? (
             <>
               <span className="erp-row-card-qty">
-                <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} />
+                <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} packageType={row.packageType} />
               </span>
               <span className="erp-row-card-amount">{formatNumOrDash(row.price)}원</span>
             </>
@@ -343,7 +344,7 @@ export function ProductGridTable({
                 <td className="erp-u-muted">{row.spec ?? "-"}</td>
                 <td className="erp-u-muted">{row.unit ?? "-"}</td>
                 <td className="erp-u-muted">
-                  {row.basePackageQty ? `1${packageUnitLabel(row.unit)} = ${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}` : "-"}
+                  {row.basePackageQty ? `1${packageUnitLabel(row.unit, row.packageType)} = ${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}` : "-"}
                 </td>
                 <td className="erp-u-muted">{row.categoryName ?? "-"}</td>
                 <td className="erp-u-muted">{row.supplierName ?? "-"}</td>
@@ -360,7 +361,7 @@ export function ProductGridTable({
                 ) : (
                   <>
                     <td className="num">
-                      <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} />
+                      <QtyWithBoxes quantity={row.quantity} basePackageQty={row.basePackageQty} packUnit={row.unit} packageType={row.packageType} />
                       {insights && <StockLevelBar quantity={row.quantity} reorderPoint={row.reorderPoint} low={status === "low"} />}
                     </td>
                     {showPending && (() => {

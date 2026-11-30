@@ -72,7 +72,7 @@ type Product = {
   unit?: string | null;
   cost: number;
   price?: number;
-  base_package_qty?: number | null;
+  base_package_qty?: number | null; package_type?: string | null;
 };
 
 type Row = {
@@ -1420,7 +1420,7 @@ export function NewPurchaseForm({
                         allowFormula
                         formula={row.quantityFormula}
                         onFormulaChange={(f) => updateRow(row.key, { quantityFormula: f })}
-                        basePackageQty={product?.base_package_qty}
+                        basePackageQty={product?.base_package_qty} packageType={product?.package_type}
                       />
                     </td>
                     {alsoCreateSale && (
@@ -1433,7 +1433,7 @@ export function NewPurchaseForm({
                               manualSaleQuantity: true,
                             })
                           }
-                          basePackageQty={product?.base_package_qty}
+                          basePackageQty={product?.base_package_qty} packageType={product?.package_type}
                           label="출고수량"
                           className="erp-input w-full"
                         />

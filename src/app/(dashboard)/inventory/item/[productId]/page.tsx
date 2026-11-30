@@ -54,7 +54,7 @@ export default async function InventoryProductHistoryPage({
     supabase
       .from("products")
       .select(
-        "id, sku, name, spec, unit, reorder_point, base_package_qty, inventory(quantity)",
+        "id, sku, name, spec, unit, reorder_point, base_package_qty, package_type, inventory(quantity)",
       )
       .eq("id", productId)
       .maybeSingle(),
@@ -182,7 +182,7 @@ export default async function InventoryProductHistoryPage({
           <>
             {product.sku} · {product.name}
             {product.spec && ` (${product.spec})`} · 현재 재고{" "}
-            <QtyWithBoxes quantity={currentQuantity} basePackageQty={product.base_package_qty} packUnit={product.unit} />
+            <QtyWithBoxes quantity={currentQuantity} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
             {product.unit ?? ""}
           </>
         }
@@ -365,7 +365,7 @@ export default async function InventoryProductHistoryPage({
                     {row.authorName ?? "-"}
                   </td>
                   <td className="num">
-                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} />
+                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
                   </td>
                 </>
               );
@@ -407,7 +407,7 @@ export default async function InventoryProductHistoryPage({
                 <div>
                   <dt>재고 잔량</dt>
                   <dd>
-                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} />
+                    <QtyWithBoxes quantity={row.balance} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
                   </dd>
                 </div>
                 <div>

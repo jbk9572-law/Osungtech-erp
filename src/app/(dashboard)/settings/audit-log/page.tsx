@@ -87,6 +87,7 @@ const FIELD_LABELS: Record<string, Record<string, string>> = {
     spec: "규격",
     unit: "단위",
     base_package_qty: "포장수량",
+    package_type: "포장 종류",
     price: "판매가",
     cost: "매입가",
     reorder_point: "안전재고",

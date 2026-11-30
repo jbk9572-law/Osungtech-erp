@@ -286,6 +286,7 @@ export type Database = {
           spec: string | null;
           unit: string;
           base_package_qty: number | null;
+          package_type: string | null;
           price: number;
           cost: number;
           reorder_point: number;
@@ -307,6 +308,7 @@ export type Database = {
           spec?: string | null;
           unit?: string;
           base_package_qty?: number | null;
+          package_type?: string | null;
           price?: number;
           cost?: number;
           reorder_point?: number;
@@ -328,6 +330,7 @@ export type Database = {
           spec?: string | null;
           unit?: string;
           base_package_qty?: number | null;
+          package_type?: string | null;
           price?: number;
           cost?: number;
           reorder_point?: number;

@@ -49,6 +49,7 @@ export type ItemRow = {
   unit: string;
   quantity: number;
   basePackageQty: number | null;
+  packageType?: string | null;
   amount: number;
   orderId: string;
   itemId: string;
@@ -564,7 +565,7 @@ function buildProductLineGroups(product: ProductGroup, direction: "purchase" | "
       const displaySpec = stripFilterUnitsForCopy(spec, categoryName);
 
       group.lines.push(
-        `    ${displaySpec} : ${formatQuantityWithBoxes(quantity, basePackageQty, unit)}${carryoverSuffix}${returnSuffix}${noteSuffix}`,
+        `    ${displaySpec} : ${formatQuantityWithBoxes(quantity, basePackageQty, unit, lis[0]?.item.packageType)}${carryoverSuffix}${returnSuffix}${noteSuffix}`,
       );
       group.specCount += 1;
       group.totalQuantity += quantity;
@@ -678,7 +679,7 @@ function buildReportPartners(
         const first = group.items[0];
         const quantity = group.items.reduce((sum, item) => sum + item.quantity, 0);
         const boxes = shouldShowBoxCountOnDashboard(product.productName, first.categoryName)
-          ? formatBoxCount(quantity, first.basePackageQty, first.unit)
+          ? formatBoxCount(quantity, first.basePackageQty, first.unit, first.packageType)
           : null;
         return { spec: group.spec, quantity: `${formatNumber(quantity)}${first.unit}`, boxes, isReturn: first.isReturn };
       });

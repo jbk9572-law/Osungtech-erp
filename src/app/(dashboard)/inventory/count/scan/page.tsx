@@ -25,11 +25,12 @@ export default async function InventoryQrScanPage({
       spec: string | null;
       unit: string;
       base_package_qty: number | null;
+      package_type: string | null;
       inventory: { quantity: number; warehouse_id: string }[];
     }>((from, to) =>
       supabase
         .from("products")
-        .select("id, sku, name, spec, unit, base_package_qty, inventory(quantity, warehouse_id)")
+        .select("id, sku, name, spec, unit, base_package_qty, package_type, inventory(quantity, warehouse_id)")
         .order("name")
         .range(from, to),
     ),
@@ -48,6 +49,7 @@ export default async function InventoryQrScanPage({
     unit: p.unit,
     systemQuantity: findWarehouseQuantity(p.inventory, selectedWarehouseId),
     basePackageQty: p.base_package_qty,
+    packageType: p.package_type,
   }));
 
   return (

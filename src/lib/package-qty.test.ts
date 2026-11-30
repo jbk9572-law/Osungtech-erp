@@ -62,3 +62,17 @@ describe("packageUnitLabel / 박스·포 라벨", () => {
     expect(formatQuantityWithBoxes(240, 12, "ROLL")).toBe("240 ROLL (20박스)");
   });
 });
+
+describe("포장 종류 지정(package_type)", () => {
+  it("지정하면 그대로 쓰고, 비우면 단위로 자동(리터 계열 포, 그 외 박스)", async () => {
+    const { packageUnitLabel, formatBoxCount } = await import("./package-qty");
+    expect(packageUnitLabel("KG", "포")).toBe("포");
+    expect(packageUnitLabel("KG", "파렛트")).toBe("파렛트");
+    expect(packageUnitLabel("KG", null)).toBe("박스");
+    expect(packageUnitLabel("L", undefined)).toBe("포");
+    expect(packageUnitLabel("KG", "  ")).toBe("박스");
+    expect(formatBoxCount(250, 25, "KG", "포")).toBe("10포");
+    expect(formatBoxCount(250, 25, "KG")).toBe("10박스");
+  });
+});
+

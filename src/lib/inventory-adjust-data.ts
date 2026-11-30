@@ -13,10 +13,11 @@ export async function loadInventoryAdjustData(supabase: Supabase) {
       spec: string | null;
       unit: string;
       base_package_qty: number | null;
+      package_type: string | null;
     }>((from, to) =>
       supabase
         .from("products")
-        .select("id, sku, name, spec, unit, base_package_qty")
+        .select("id, sku, name, spec, unit, base_package_qty, package_type")
         .order("name")
         .range(from, to),
     ),

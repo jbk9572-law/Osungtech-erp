@@ -20,6 +20,7 @@ export type CountRow = {
   unit: string | null;
   systemQuantity: number;
   basePackageQty: number | null;
+  packageType?: string | null;
 };
 
 type SavedAdjustment = CountRow & { countedQuantity: number };
@@ -363,11 +364,11 @@ export function InventoryCountForm({
                   <td className="erp-u-muted">{row.spec || "-"}</td>
                   <td className="erp-u-muted">
                     {row.basePackageQty
-                      ? `1${packageUnitLabel(row.unit)} = ${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}`
+                      ? `1${packageUnitLabel(row.unit, row.packageType)} = ${formatNumber(Number(row.basePackageQty))}${row.unit ?? ""}`
                       : "-"}
                   </td>
                   <td className="num">
-                    <QtyWithBoxes quantity={systemQuantity} basePackageQty={row.basePackageQty} unit={row.unit ?? ""} />
+                    <QtyWithBoxes quantity={systemQuantity} basePackageQty={row.basePackageQty} unit={row.unit ?? ""} packageType={row.packageType} />
                   </td>
                   <td className="num">
                     <QuantityWithBoxInput
@@ -441,7 +442,7 @@ export function InventoryCountForm({
               {row.spec && <div className="erp-row-card-item">{row.spec}</div>}
               <div className="erp-row-card-foot erp-u-mt-6">
                 <span className="erp-row-card-qty">
-                  전산 <QtyWithBoxes quantity={systemQuantity} basePackageQty={row.basePackageQty} unit={row.unit ?? ""} />
+                  전산 <QtyWithBoxes quantity={systemQuantity} basePackageQty={row.basePackageQty} unit={row.unit ?? ""} packageType={row.packageType} />
                 </span>
                 <span
                   className="erp-row-card-amount"

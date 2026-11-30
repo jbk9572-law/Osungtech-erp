@@ -33,7 +33,7 @@ type Product = {
   name: string;
   spec?: string | null;
   unit?: string | null;
-  base_package_qty?: number | null;
+  base_package_qty?: number | null; package_type?: string | null;
   cost?: number | null;
   price?: number | null;
 };
@@ -451,7 +451,7 @@ export function TodoForm({
                       <QuantityWithBoxInput
                         quantity={row.quantity}
                         onQuantityChange={(n) => updateRow(row.key, { quantity: n })}
-                        basePackageQty={product?.base_package_qty}
+                        basePackageQty={product?.base_package_qty} packageType={product?.package_type}
                         unit={product?.unit}
                         formula={row.quantityFormula}
                         onFormulaChange={(f) => updateRow(row.key, { quantityFormula: f })}
