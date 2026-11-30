@@ -4,7 +4,7 @@
 // rowDayClass/carryoverRowClass를 쓰는 목록(매출/매입/거래처 주문)은 이 컴포넌트를 같이 둔다.
 export function GridRowLegend() {
   return (
-    <div className="erp-grid-legend" aria-label="행 색 안내">
+    <div className="erp-grid-legend" data-list-summary aria-label="행 색 안내">
       <span className="erp-grid-legend-title">행 색</span>
       <span className="erp-grid-legend-item erp-legend-today">오늘</span>
       <span className="erp-grid-legend-item erp-legend-carry-prev">전월 이월</span>

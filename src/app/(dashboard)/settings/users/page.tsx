@@ -97,7 +97,7 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
         </>
       )}
 
-      <div className="erp-grid-wrap has-card-view">
+      <div className="erp-grid-wrap has-card-view" data-sticky-list>
         <table className="erp-grid">
           <thead>
             <tr>

@@ -134,7 +134,7 @@ export default async function ApprovalsPage({
           <p className="erp-grid-empty">임시저장된 문서가 없습니다.</p>
         ) : (
           <>
-            <div className="erp-grid-wrap has-card-view">
+            <div className="erp-grid-wrap has-card-view" data-sticky-list>
               <table className="erp-grid">
                 <thead>
                   <tr>

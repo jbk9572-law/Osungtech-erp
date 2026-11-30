@@ -15,6 +15,7 @@ import { ModifierSubmitGuard } from "@/components/erp/modifier-submit-guard";
 import { NavTimingReporter } from "@/components/erp/nav-timing-reporter";
 import { MidnightRefresh } from "@/components/erp/midnight-refresh";
 import { GridCellRangeStats } from "@/components/erp/grid-cell-range";
+import { StickyListHeads } from "@/components/erp/sticky-list-heads";
 import { NotificationToaster } from "@/components/erp/notification-toaster";
 import { findMenuItem } from "@/lib/erp-menu";
 import { pushRecentMenu } from "@/lib/erp-menu-history";
@@ -172,6 +173,7 @@ export function ErpShell({
       ))}
       <NotificationToaster />
       <GridCellRangeStats scope="list" />
+      <StickyListHeads />
       <RecentMenuTracker />
       <MidnightRefresh />
       {/* 모던 틀(넓은 화면): 리본 버튼은 상단바 오른쪽 아이콘으로, 화면 도구 줄은 상단바 바로 아래 전체 폭 한 줄로 둔다(시안은 두 줄). */}

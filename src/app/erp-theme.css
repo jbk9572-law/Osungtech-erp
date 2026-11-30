@@ -3792,6 +3792,11 @@ form.erp-field-grid {
 .erp-chrome-modern .erp-grid-wrap {
   border-bottom-width: 2px;
 }
+/* 모던 목록 머리글 고정 — 표 박스(data-sticky-list)가 화면 남은 높이만큼만 차지하고 그 안에서 스크롤하므로, 머리글(th sticky top:0)이 도구 줄 바로 아래에 붙어 따라온다.
+   표 안을 스크롤하면 요약 줄(합계·수량 합계·행 색 안내, data-list-summary)은 접는다 — StickyListHeads(JS)가 .erp-page 에 data-list-compact 를 건다. 맨 위로 올리면 다시 보인다. */
+.erp-chrome-modern .erp-page[data-list-compact="true"] [data-list-summary] {
+  display: none;
+}
 .erp-chrome-modern .erp-grid:not(:has(tfoot)) tbody tr:last-child > td {
   border-bottom: 0;
 }
