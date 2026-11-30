@@ -336,6 +336,8 @@
      추가했다(지금까진 가로줄만 있었음) — 더존/이카운트류처럼 칸이
      사방으로 또렷이 나뉘어 보이게. */
   --erp-grid-header-bg: #c7cdd6;
+  --erp-grid-header-bg-stuck: var(--erp-grid-header-bg); /* 떠 있는 머리글 색 — 기본은 평소와 같고 모던 테마가 더 진하게 */
+  --erp-grid-head-stuck-shadow: none;
   /* 테마가 바꿀 수 있는 "구조" 토큰 — 값이 아니라 치수/굵기/상단바 색.
      기본값은 클래식 화면과 똑같아서 이 토큰을 쓰도록 바꿔도 클래식은 그대로다.
      테마 블록([data-theme])은 이 토큰 값만 바꾸고, 규칙을 따로 덮어쓰지 않는다. */
@@ -601,6 +603,8 @@
   /* 그리드 — 칸이 또렷이 보이되 힘을 뺀 톤(진한 박스·굵은 글씨 없음) */
   --erp-grid-line: #d3d8e0;
   --erp-grid-header-bg: #e9edf3;
+  --erp-grid-header-bg-stuck: #d8e1ef; /* 떠 있는 머리글 — 본문과 구분되게 한 단계 진하게 */
+  --erp-grid-head-stuck-shadow: 0 6px 8px -4px rgba(16, 24, 40, 0.3);
   --erp-grid-head-fg: #252d3b;
   --erp-grid-head-weight: 700;
   --erp-grid-cell-px: 8px;
@@ -3834,18 +3838,43 @@ form.erp-field-grid {
   border-bottom-width: 2px;
 }
 /* 모던 목록 머리글 고정 — 스크롤은 페이지 하나뿐. 표 박스(data-sticky-list)는 스크롤 칸이 아니라서(overflow: visible) 머리글(th sticky top:0)이 페이지 스크롤을 따라 도구 줄 바로 아래에 붙어 따라온다.
-   표가 박스보다 가로로 넓으면 StickyListHeads(JS)가 data-hscroll 을 걸어 박스가 가로 스크롤을 맡는다(이때는 세로 고정이 안 된다). */
+   표가 박스보다 가로로 넓으면 StickyListHeads(JS)가 data-hscroll 을 걸어 박스가 가로 스크롤을 맡고, 머리글은 복사본(.erp-float-head)이 대신 따라온다.
+   붙어 있는 동안(data-stuck)과 복사본은 머리글을 더 진한 바탕 + 아래 그림자로 — 떠 있다는 것이 한눈에 보이고 본문과 구분된다(색은 --erp-grid-header-bg-stuck 토큰). */
 @media (min-width: 769px) {
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) {
     overflow: visible;
   }
-  /* 머리글은 떠 있는 도구 줄(조회 박스) 바로 아래에 붙는다 — 도구 줄 높이는 ListToolbar가 --erp-detail-side-top 으로 넣는다 */
+  /* 머리글은 떠 있는 도구 줄(조회 박스) 바로 아래에 붙는다 — 도구 줄 높이는 ListToolbar가 --erp-detail-side-top 으로 넣는다. 도구 줄 아래 여백(12px)은 빼서 딱 붙인다(여백이 있으면 그 틈으로 본문 줄이 비친다) */
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead th {
-    top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3)); /* 도구 줄 아래 여백(12px)은 빼서 머리글이 도구 줄에 딱 붙는다 — 여백이 있으면 그 틈으로 본문 줄이 비친다 */
+    top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3));
   }
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead tr.erp-grid-group-row ~ tr th {
     top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3) + var(--erp-grid-group-h));
   }
+}
+.erp-chrome-modern [data-sticky-list][data-stuck] .erp-grid thead tr:not(.erp-grid-group-row) th,
+.erp-chrome-modern .erp-float-head .erp-grid thead tr:not(.erp-grid-group-row) th {
+  background: var(--erp-grid-header-bg-stuck, var(--erp-grid-header-bg)) !important; /* 왼쪽 고정 칸은 인라인 배경이 있어 !important 로 같은 색으로 맞춘다 */
+  border-bottom: 2px solid var(--erp-primary);
+  box-shadow: var(--erp-grid-head-stuck-shadow, none);
+}
+/* 옆 스크롤이 필요한 표의 머리글 복사본 — 도구 줄(z-index 5) 바로 아래에 화면 고정으로 뜬다. 클릭은 JS가 원래 머리글로 넘긴다. */
+.erp-float-head {
+  position: fixed;
+  z-index: 4;
+  display: none;
+  overflow: hidden;
+  border-top: 0;
+  border-bottom: 0;
+  border-radius: 0;
+}
+.erp-float-head .erp-grid thead th {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+}
+.erp-float-head .erp-col-resize-handle {
+  display: none;
 }
 .erp-chrome-modern .erp-grid:not(:has(tfoot)) tbody tr:last-child > td {
   border-bottom: 0;
