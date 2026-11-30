@@ -43,3 +43,9 @@ export async function loadDueFutureOrders(supabase: SupabaseClient<Database>, ki
   const checkedKeys = new Set(checked.map((c) => `${c.order_kind}:${c.order_id}`));
   return due.filter((d) => !checkedKeys.has(`${d.kind}:${d.id}`)).map(({ createdAt: _c, ...rest }) => rest);
 }
+
+/** 목록 줄에 "확인 대기" 표시를 붙인다 — 확인할 전표 목록(loadDueFutureOrders)과 같은 기준이라 안내 막대와 표가 어긋나지 않는다. */
+export function markCheckPending<T extends { orderId?: string; checkPending?: boolean }>(rows: T[], due: readonly DueOrderView[]): void {
+  const ids = new Set(due.map((d) => d.id));
+  for (const r of rows) if (r.orderId && ids.has(r.orderId)) r.checkPending = true;
+}

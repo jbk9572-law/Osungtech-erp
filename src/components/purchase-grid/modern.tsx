@@ -25,6 +25,7 @@ import {
   GRID_ACTION_COL_WIDTH,
 } from "@/lib/grid-sticky";
 import { GridBadge } from "@/components/grid/badge";
+import { CheckPendingBadge } from "@/components/grid/check-pending-badge";
 import { hasTextSelection } from "@/lib/has-text-selection";
 import { PaymentStatusCell } from "@/components/grid/payment-status-cell";
 import type { OrderPaymentStatus } from "@/lib/order-payment-status";
@@ -114,6 +115,7 @@ export type PurchaseRow = {
   // 매입일자(date)는 실제 처리일 그대로지만, 이 건이 월별 집계에서는
   // 다음 달 실적으로 잡힌다는 걸 날짜 옆 배지로 보여주기 위함.
   isCarryover?: boolean;
+  checkPending?: boolean; // 미리 입력한 전표가 날짜가 됐는데 아직 확인 안 함
   // 품목이 2건 이상인 명세표만 채워진다 — 아래 품목내역 패널에서 이 건을
   // 선택했을 때 보여줄 품목 목록.
   items?: PurchaseRowItem[];
@@ -383,6 +385,7 @@ export function PurchaseGridTable({
           <GridBadge tone={isPayment ? "muted" : "info"}>
             {isPayment ? "지급" : "매입"}
           </GridBadge>
+          {row.checkPending && <CheckPendingBadge />}
         </td>
         <TaxTypeCell taxType={row.taxType} style={colStyle("taxType")} />
         <td style={colStyle("evidenceType", { color: "var(--erp-text-muted)" })}>
@@ -511,6 +514,7 @@ export function PurchaseGridTable({
         </div>
         <div className="erp-row-card-badges">
           <GridBadge tone={isPayment ? "muted" : "info"}>{isPayment ? "지급" : "매입"}</GridBadge>
+          {row.checkPending && <CheckPendingBadge />}
           {!isPayment &&
             (row.invoiceReceived ? (
               <GridBadge tone="ok">세금계산서 수취</GridBadge>

@@ -23,7 +23,7 @@ export function GridToolbar({
         {total.toLocaleString("ko-KR")}줄 표시 중{selectedCount > 0 ? ` · ${selectedCount.toLocaleString("ko-KR")}건 선택` : ""}
       </span>
       {stats && stats.length > 0 && (
-        <span className="erp-grid-stats" data-list-summary>
+        <span className="erp-grid-stats">
           {stats.map((s) => (
             <span key={s.label} className="erp-grid-stat">
               {s.label} <b>{s.value}</b>
