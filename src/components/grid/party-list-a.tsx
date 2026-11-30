@@ -9,6 +9,7 @@ import { GridBadge } from "@/components/grid/badge";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { BalanceSidePanel } from "@/components/grid/balance-side-panel";
+import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
 import { useBulkDelete } from "@/components/erp/use-bulk-delete";
@@ -101,6 +102,8 @@ export function PartyListA({
   const { listFrameV2 } = useThemeFeatures();
   const [filter, setFilter] = useState<Filter>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const sheetCards = useSheetCards();
+  const [sheetId, setSheetId] = useState<string | null>(null);
 
   const counts = useMemo(
     () => ({
@@ -140,10 +143,31 @@ export function PartyListA({
   );
   const labelOf = (i: number) => (i === 1 ? partyLabel + "명" : i === 5 ? balanceLabel : PARTY_COLS[i]);
   const groupSpan = (g: { from: number; to: number }) => PARTY_COLS.slice(g.from, g.to + 1).filter((_, k) => isVisible(g.from + k)).length;
-  const activeRow: BalanceRow | null = active
-    ? { id: active.id, name: active.name, total: active.total, paid: active.paid, balance: active.balance, daysOverdue: active.daysOverdue }
-    : null;
   const paidWord = kind === "customer" ? "수금" : "지급";
+  // 오른쪽 패널(PC)과 카드 시트(좁은 화면)가 같은 내용을 쓴다 — 한 곳에서만 조립한다.
+  const renderPanel = (row: PartyListRow | null) => (
+    <BalanceSidePanel
+      kind={kind}
+      row={row ? { id: row.id, name: row.name, total: row.total, paid: row.paid, balance: row.balance, daysOverdue: row.daysOverdue } : null}
+      hrefBase={detailHrefBase}
+      badge={row ? creditBadge(row) : { tone: "ok", label: "정상" }}
+      totalLabel={kind === "customer" ? "매출" : "매입"}
+      paidLabel={paidWord}
+      profile={
+        row
+          ? {
+              code: row.code,
+              email: row.email,
+              businessNumber: row.businessNumber,
+              address: row.address,
+              paymentTerms: row.paymentTerms,
+              lastOrderDate: row.lastOrderDate,
+              editHref: `${hrefBase}/${row.id}`,
+            }
+          : null
+      }
+    />
+  );
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: "전체" },
     { key: "balance", label: kind === "customer" ? "미수 있음" : "미지급 있음" },
@@ -264,36 +288,14 @@ export function PartyListA({
           </div>
           {sideSplit && <GridFootBar count={rows.length} selected={selected.size} unit="곳" partial={partial} sumLabel={`${balanceLabel} 합계`} sumValue={balanceSum} />}
         </div>
-        {sideSplit && (
-          <BalanceSidePanel
-            kind={kind}
-            row={activeRow}
-            hrefBase={detailHrefBase}
-            badge={active ? creditBadge(active) : { tone: "ok", label: "정상" }}
-            totalLabel={kind === "customer" ? "매출" : "매입"}
-            paidLabel={paidWord}
-            profile={
-              active
-                ? {
-                    code: active.code,
-                    email: active.email,
-                    businessNumber: active.businessNumber,
-                    address: active.address,
-                    paymentTerms: active.paymentTerms,
-                    lastOrderDate: active.lastOrderDate,
-                    editHref: `${hrefBase}/${active.id}`,
-                  }
-                : null
-            }
-          />
-        )}
+        {sideSplit && renderPanel(active)}
       </div>
 
       <div className="erp-row-card-list">
         {ordered.map((r) => {
           const { tone, label } = creditBadge(r);
           return (
-            <Link key={r.id} href={`${hrefBase}/${r.id}`} className="erp-row-card">
+            <SheetCard key={r.id} href={`${hrefBase}/${r.id}`} onOpen={sheetCards ? () => setSheetId(r.id) : null}>
               <div className="erp-row-card-head">
                 <span className="erp-row-card-partner">{r.name}</span>
                 <GridBadge tone={tone}>{label}</GridBadge>
@@ -303,11 +305,12 @@ export function PartyListA({
                 <span className="erp-u-muted">{balanceLabel}</span>
                 <span className="erp-row-card-amount">{formatNumber(r.balance)}</span>
               </div>
-            </Link>
+            </SheetCard>
           );
         })}
         {!visible.length && <p className="erp-grid-empty">{emptyMessage}</p>}
       </div>
+      {sheetCards && sheetId && <MobileDetailSheet onClose={() => setSheetId(null)}>{renderPanel(ordered.find((r) => r.id === sheetId) ?? null)}</MobileDetailSheet>}
     </>
   );
 }
