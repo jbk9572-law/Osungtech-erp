@@ -80,17 +80,23 @@ export default async function ProductionPage({
   // 전혀 안 생기고도 성공한 것처럼 보이는 문제가 있었다(상세화면만 정상).
   const firstStepIsSubcontractorByOrder = buildFirstStepIsSubcontractorMap(stepRows);
 
+  const newOrderButton = <NewButton href="/production/new">생산지시 등록</NewButton>;
+  const lotLookupLink = (
+    <Link href="/inventory/lot-lookup" className="erp-btn">
+      품목·관리번호 통합조회
+    </Link>
+  );
+
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ F2: { href: "/production/new" }, Escape: { href: "/dashboard" } }} />
       <ListPageHeader
         title="생산관리 > 생산지시 내역"
+        actionsInFilterBar
         actions={
           <>
-            <NewButton href="/production/new">생산지시 등록</NewButton>
-            <Link href="/inventory/lot-lookup" className="erp-btn">
-              품목·관리번호 통합조회
-            </Link>
+            {newOrderButton}
+            {lotLookupLink}
           </>
         }
       />
@@ -102,6 +108,8 @@ export default async function ProductionPage({
       </PageGuide>
 
       <ListFilterBar
+        actions={newOrderButton}
+        tools={lotLookupLink}
         formId="production-search-form"
         basePath="/production"
         from={effectiveFrom}

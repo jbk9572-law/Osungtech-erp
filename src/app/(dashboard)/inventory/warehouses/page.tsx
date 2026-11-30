@@ -68,6 +68,7 @@ export default async function WarehousesPage({
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ F2: { href: "/inventory/transfers/new" }, Escape: { href: "/inventory" } }} />
+      {/* check-single-toolbar:ignore 아래 ListFilterBar는 "창고 이동 이력" 카드 안의 조회 막대라 페이지 맨 위 도구 줄과 별개다 */}
       <ListPageHeader
         title="재고관리 > 창고"
         actions={

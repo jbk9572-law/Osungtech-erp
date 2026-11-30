@@ -148,22 +148,22 @@ export default async function LotLookupPage({
   ]);
   const noHits = purchaseHits.length === 0 && saleHits.length === 0 && workOrderHits.length === 0;
 
+  const backToList = (
+    <Link href="/inventory" className="erp-btn erp-btn-dark">
+      ESC 목록으로
+    </Link>
+  );
+
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/inventory" } }} />
-      <ListPageHeader
-        title="재고관리 > 품목·관리번호 통합조회"
-        actions={
-          <Link href="/inventory" className="erp-btn erp-btn-dark">
-            ESC 목록으로
-          </Link>
-        }
-      />
+      <ListPageHeader title="재고관리 > 품목·관리번호 통합조회" actionsInFilterBar actions={backToList} />
       <PageGuide>
         불량/리콜 발생 시 관리번호(로트)나 품목으로 매입·매출·생산지시 내역을 한 화면에서 함께 추적합니다.
       </PageGuide>
 
       <ListFilterBar
+        actions={backToList}
         formId="lot-search-form"
         basePath="/inventory/lot-lookup"
         q={q ?? ""}
