@@ -1,3 +1,4 @@
+import { buildGroupedPages } from "@/lib/share-group-blocks";
 import { dateBandLabel, groupRowsByName, includedEntries, shareTotals, type ItemRole, type ShareEntry, type ShareItem, type ShareModel } from "@/lib/share-model";
 
 // "공유 이미지"를 폰에서 바로 읽기 좋은 그림(PNG)으로 그린다 — 폭 360px 고정(메신저가 폰 화면 폭에 맞춰 보여준다).
@@ -351,37 +352,43 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
   // ── 장 나누기
   const budget = SHARE_PAGE_H - HEAD_H - FOOT_LAST_H;
   type Page = { blocks: Block[]; h: number };
-  const pages: Page[] = [];
-  let cur: Page = { blocks: [], h: 0 };
-  let lastBand: string | null = null;
-  const startPage = () => {
-    cur = { blocks: [], h: 0 };
-    if (oneLine) {
-      const th = drawTableHead();
-      cur.blocks.push(th);
-      cur.h += th.h;
+  // 날짜·거래처가 있는 전표 목록은 승인된 "묶음" 모양(share-group-blocks.ts)으로, 아니면 예전 표·카드 모양으로 그린다.
+  const grouped = entries.some((e) => e.party.trim() !== "") && entries.some((e) => /\d/.test(e.date));
+  let pages: Page[] = [];
+  if (grouped) {
+    pages = buildGroupedPages(entries, roles, { W, PAD, budget, family, primary, text, red: RETURN_RED, font, fit, pill: drawReturnPill });
+  } else {
+    let cur: Page = { blocks: [], h: 0 };
+    let lastBand: string | null = null;
+    const startPage = () => {
+      cur = { blocks: [], h: 0 };
+      if (oneLine) {
+        const th = drawTableHead();
+        cur.blocks.push(th);
+        cur.h += th.h;
+      }
+      lastBand = null;
+    };
+    startPage();
+    for (const e of entries) {
+      const eb = entryBlock(e);
+      const needBand = eb.band !== lastBand;
+      const need = eb.h + (needBand ? BAND_H : 0);
+      if (cur.h + need > budget && cur.blocks.some((b) => b.isEntry)) {
+        pages.push(cur);
+        startPage();
+      }
+      if (eb.band !== lastBand) {
+        const band = drawBand(dateBandLabel(eb.band ?? ""));
+        cur.blocks.push(band);
+        cur.h += band.h;
+        lastBand = eb.band;
+      }
+      cur.blocks.push(eb);
+      cur.h += eb.h;
     }
-    lastBand = null;
-  };
-  startPage();
-  for (const e of entries) {
-    const eb = entryBlock(e);
-    const needBand = eb.band !== lastBand;
-    const need = eb.h + (needBand ? BAND_H : 0);
-    if (cur.h + need > budget && cur.blocks.some((b) => b.isEntry)) {
-      pages.push(cur);
-      startPage();
-    }
-    if (eb.band !== lastBand) {
-      const band = drawBand(dateBandLabel(eb.band ?? ""));
-      cur.blocks.push(band);
-      cur.h += band.h;
-      lastBand = eb.band;
-    }
-    cur.blocks.push(eb);
-    cur.h += eb.h;
+    pages.push(cur);
   }
-  pages.push(cur);
 
   const totals = shareTotals(model);
   const blobs: Blob[] = [];

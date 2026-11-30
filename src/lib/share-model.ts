@@ -68,9 +68,63 @@ export function sortShareEntries<T extends { date: string }>(entries: T[]): T[] 
     .map((x) => x.e);
 }
 
+/** "2026. 11. 3." → "11/3 (화)". 읽을 수 없는 형식(예: "10.28이월")은 그대로. */
+export function dateShortLabel(raw: string): string {
+  const m = raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (!m) return raw;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return `${mo}/${d} (${WEEK[new Date(y, mo - 1, d).getDay()]})`;
+}
+
+/** 공유 이미지의 묶음 구조 — 거래처 한 번 → (품명·규격·LOT이 같은 줄끼리) 묶음 → 날짜 줄들.
+ *  거래처·묶음의 순서는 "처음 나온 순서"(전표가 이미 이월→오래된 날짜순이라 가장 오래된 날짜가 앞선 순). 드래그하지 않은 열(규격·LOT)은 묶는 기준에서 뺀다. */
+export type ShareLine = { entry: ShareEntry; it: ShareItem };
+export type ShareGroup = { name: string; spec: string; lot: string; lines: ShareLine[] };
+export type ShareParty = { party: string; groups: ShareGroup[] };
+export function groupShareByParty(entries: ShareEntry[], roles: readonly ItemRole[]): ShareParty[] {
+  const useSpec = roles.includes("spec");
+  const useLot = roles.includes("lot");
+  const norm = (v: string) => (v.trim() === "-" ? "" : v.trim());
+  const parties: ShareParty[] = [];
+  const partyIndex = new Map<string, ShareParty>();
+  const groupIndex = new Map<string, ShareGroup>();
+  for (const entry of entries) {
+    const pk = norm(entry.party);
+    let party = partyIndex.get(pk);
+    if (!party) {
+      party = { party: entry.party, groups: [] };
+      partyIndex.set(pk, party);
+      parties.push(party);
+    }
+    for (const it of entry.items) {
+      const gk = [pk, norm(it.name), useSpec ? norm(it.spec) : "", useLot ? norm(it.lot) : ""].join("\u0001");
+      let g = groupIndex.get(gk);
+      if (!g) {
+        g = { name: it.name, spec: useSpec ? it.spec : "", lot: useLot ? it.lot : "", lines: [] };
+        groupIndex.set(gk, g);
+        party.groups.push(g);
+      }
+      g.lines.push({ entry, it });
+    }
+  }
+  return parties;
+}
+
 type Cells = HTMLTableCellElement[];
 const textOf = cellText;
 const blank = (v: string) => !v || v === "-";
+
+/** 고른 줄들을 공유 이미지와 같은 순서(이월 → 오래된 날짜)로 — 날짜 열이 없으면 그대로 둔다. 복사 글·표도 이미지와 같은 순서로 나가게 한다. */
+export function sortPickedRows(table: HTMLTableElement, picked: Cells[]): Cells[] {
+  const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
+  const dateTh = Array.from(headRow?.cells ?? []).find((th) => isDateHead((th.textContent ?? "").trim()));
+  if (!dateTh) return picked;
+  const wrapped = picked.map((cells) => {
+    const tr = cells[0].parentElement as HTMLTableRowElement;
+    return { cells, date: textOf(cellAtX(tr, cellCenterX(dateTh))) };
+  });
+  return sortShareEntries(wrapped).map((w) => w.cells);
+}
 
 /** 고른 줄들(줄마다 칸 묶음)로 공유 이미지 재료를 만든다. 칸 위치는 화면 좌표로 머리글과 맞춘다. */
 export function buildShareModel(table: HTMLTableElement, picked: Cells[]): ShareModel {
@@ -154,24 +208,25 @@ export function includedEntries(model: ShareModel): ShareEntry[] {
     .filter((e) => e.items.length > 0);
 }
 
+/** 수량 글("100 EA", "반품 100 EA", "225 ROLL · 532 KG")들을 단위별로 더한 글. 반품은 뺀다. */
+export function sumQtyLabel(qtys: string[]): string {
+  return quantityLabelByUnit(
+    // 이월 줄처럼 한 칸에 "225 ROLL · 532 KG"가 들어 있어도 단위별로 나눠 읽는다
+    qtys.flatMap((q) =>
+      q.split("·").map((part) => {
+        const isRet = part.trim().startsWith(RETURN_QTY_PREFIX.trim()); // 반품은 판매 수량에서 뺀다
+        const m = part.replace(RETURN_QTY_PREFIX.trim(), "").replace(/,/g, "").match(/^\s*([-+]?\d+(?:\.\d+)?)\s*(.*)$/);
+        return m ? { quantity: isRet ? -Math.abs(Number(m[1])) : Number(m[1]), unit: m[2].trim() } : { quantity: 0, unit: "" };
+      }),
+    ),
+  );
+}
+
 export type ShareTotals = { count: number; amount: number | null; amountLabel: string; qtyLabel: string | null };
 export function shareTotals(model: ShareModel): ShareTotals {
   const entries = includedEntries(model);
   const hasAmount = model.roles.includes("amount");
   const amount = hasAmount ? entries.reduce((s, e) => s + e.items.reduce((t, i) => t + (parseAmount(i.amount) ?? 0), 0), 0) : null;
-  const qtyLabel = model.roles.includes("qty")
-    ? quantityLabelByUnit(
-        entries.flatMap((e) =>
-          // 이월 줄처럼 한 칸에 "225 ROLL · 532 KG"가 들어 있어도 단위별로 나눠 읽는다
-          e.items.flatMap((i) =>
-            i.qty.split("·").map((part) => {
-              const isRet = part.trim().startsWith(RETURN_QTY_PREFIX.trim()); // 반품은 판매 수량에서 뺀다
-              const m = part.replace(RETURN_QTY_PREFIX.trim(), "").replace(/,/g, "").match(/^\s*([-+]?\d+(?:\.\d+)?)\s*(.*)$/);
-              return m ? { quantity: isRet ? -Math.abs(Number(m[1])) : Number(m[1]), unit: m[2].trim() } : { quantity: 0, unit: "" };
-            }),
-          ),
-        ),
-      )
-    : null;
+  const qtyLabel = model.roles.includes("qty") ? sumQtyLabel(entries.flatMap((e) => e.items.map((i) => i.qty))) : null;
   return { count: entries.length, amount, amountLabel: "공급가액", qtyLabel };
 }

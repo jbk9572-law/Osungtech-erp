@@ -5,7 +5,7 @@
 // 표의 칸은 입력칸(input)이라 화면에 보이는 값(input.value)을 읽는다. 그림은 선택 범위 위에 해당 열의 머리글 줄을 붙여 그린다.
 
 import { cellCenterX, cellText, headerCellAtX } from "@/lib/grid-range-select";
-import { buildShareModel, type ShareModel } from "@/lib/share-model";
+import { buildShareModel, sortPickedRows, type ShareModel } from "@/lib/share-model";
 import { renderSharePages } from "@/lib/share-render";
 
 export type RangeMatrix = { header: string[]; rows: string[][] };
@@ -101,7 +101,9 @@ export function renderRangePng(table: HTMLTableElement, rows: HTMLTableCellEleme
 export type CopyResult = { ok: boolean; image: boolean; /** 공유 이미지가 한 장을 넘어 미리보기 창이 필요한 경우 */ preview?: ShareModel };
 
 /** 표 형식(전표 입력 표) — 글자·표·그림 세 형식으로 바로 복사. */
-export async function copyRange(table: HTMLTableElement, rows: HTMLTableCellElement[][], mode: "table" | "share" = "table"): Promise<CopyResult> {
+export async function copyRange(table: HTMLTableElement, pickedRows: HTMLTableCellElement[][], mode: "table" | "share" = "table"): Promise<CopyResult> {
+  // 공유 이미지 복사는 글·표도 이미지와 같은 순서(이월 → 오래된 날짜)로 나가게 한다.
+  const rows = mode === "share" ? sortPickedRows(table, pickedRows) : pickedRows;
   const m = readCells(table, rows);
   const text = new Blob([toTsv(m)], { type: "text/plain" });
   const html = new Blob([toHtml(m)], { type: "text/html" });
