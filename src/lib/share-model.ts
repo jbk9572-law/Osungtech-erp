@@ -1,4 +1,4 @@
-import { parseShareItems } from "@/lib/share-items";
+import { parseShareItems, returnQtyText, RETURN_QTY_PREFIX } from "@/lib/share-items";
 import { quantityLabelByUnit } from "@/lib/quantity-by-unit";
 import { cellAtX, cellCenterX, cellText } from "@/lib/grid-range-select";
 
@@ -10,7 +10,7 @@ export type ItemRole = "name" | "spec" | "lot" | "qty" | "price" | "amount" | "t
 export const ITEM_ROLES: readonly ItemRole[] = ["name", "spec", "lot", "qty", "price", "amount", "tax", "remark"];
 
 export type ShareItem = Record<ItemRole, string> & { include: boolean };
-export type ShareEntry = { date: string; party: string; docNo: string; extras: string[]; items: ShareItem[]; include: boolean };
+export type ShareEntry = { date: string; party: string; docNo: string; extras: string[]; items: ShareItem[]; include: boolean; /** 반품 전표 — 이미지에서 빨간 딱지·빨간 글씨로 보여 준다 */ isReturn?: boolean };
 export type ShareModel = {
   title: string;
   today: string;
@@ -53,6 +53,19 @@ export function dateBandLabel(raw: string): string {
   if (!m) return raw;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   return `${mo}월 ${d}일 (${WEEK[new Date(y, mo - 1, d).getDay()]})`;
+}
+
+/** 공유 이미지의 전표 순서 — 이월 건이 맨 위, 그 아래는 날짜 내림차순(최근 날짜 먼저). 같은 날짜·같은 이월 안에서는 고른(입력) 순서를 지킨다.
+ *  드래그한 순서나 목록 정렬과 상관없이 늘 같은 순서로 나오게 하려는 것(순서를 바꾸고 싶으면 이 한 곳만 고친다). */
+export function sortShareEntries<T extends { date: string }>(entries: T[]): T[] {
+  const key = (d: string) => {
+    const m = d.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : null; // 연도가 없는 "10.28이월" 같은 값은 이월로 본다
+  };
+  return entries
+    .map((e, i) => ({ e, i, k: key(e.date) }))
+    .sort((a, b) => (a.k === null ? 0 : 1) - (b.k === null ? 0 : 1) || (a.k !== null && b.k !== null ? b.k - a.k : 0) || a.i - b.i)
+    .map((x) => x.e);
 }
 
 type Cells = HTMLTableCellElement[];
@@ -100,18 +113,19 @@ export function buildShareModel(table: HTMLTableElement, picked: Cells[]): Share
       const v = {} as ShareItem;
       for (const r of ITEM_ROLES) v[r] = at(thByRole.get(r)).replace(/^-$/, "");
       v.include = true;
+      if (tr.dataset.shareReturn && v.qty && !v.qty.startsWith(RETURN_QTY_PREFIX)) v.qty = returnQtyText(v.qty);
       return v;
     };
     const items: ShareItem[] = attr
       ? attr.map((it) => ({ name: it.p, spec: it.s, lot: it.l, qty: it.q, price: it.u, amount: it.a, tax: it.t, remark: it.r, include: true }))
       : [rowItem()];
     const extras = extraLabels.map((l) => at(findTh((h) => h === l))).filter((v) => !blank(v));
-    return { date: at(dateTh), party: at(partyTh), docNo: at(docTh), extras, items, include: true };
+    return { date: at(dateTh), party: at(partyTh), docNo: at(docTh), extras, items, include: true, isReturn: !!tr.dataset.shareReturn };
   });
 
   const title = (document.querySelector(".erp-h1")?.textContent ?? document.title ?? "목록").trim() || "목록";
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()).replace(/-/g, ".");
-  return { title, today, roles, entries, recognized: !!(dateTh || partyTh || thByRole.get("name")) };
+  return { title, today, roles, entries: sortShareEntries(entries), recognized: !!(dateTh || partyTh || thByRole.get("name")) };
 }
 
 /** 공유 이미지의 품목 줄 묶음 — 한 전표 안에서 입력 순서상 바로 이어진 같은 품명(2줄 이상)은 품명을 한 번만(head) 쓰고 나머지는 규격·수량만(sub).
@@ -151,8 +165,9 @@ export function shareTotals(model: ShareModel): ShareTotals {
           // 이월 줄처럼 한 칸에 "225 ROLL · 532 KG"가 들어 있어도 단위별로 나눠 읽는다
           e.items.flatMap((i) =>
             i.qty.split("·").map((part) => {
-              const m = part.replace(/,/g, "").match(/^\s*([-+]?\d+(?:\.\d+)?)\s*(.*)$/);
-              return m ? { quantity: Number(m[1]), unit: m[2].trim() } : { quantity: 0, unit: "" };
+              const isRet = part.trim().startsWith(RETURN_QTY_PREFIX.trim()); // 반품은 판매 수량에서 뺀다
+              const m = part.replace(RETURN_QTY_PREFIX.trim(), "").replace(/,/g, "").match(/^\s*([-+]?\d+(?:\.\d+)?)\s*(.*)$/);
+              return m ? { quantity: isRet ? -Math.abs(Number(m[1])) : Number(m[1]), unit: m[2].trim() } : { quantity: 0, unit: "" };
             }),
           ),
         ),

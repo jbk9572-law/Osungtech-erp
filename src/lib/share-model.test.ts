@@ -52,6 +52,11 @@ describe("공유 이미지 재료", () => {
     const m: ShareModel = { title: "t", today: "", roles: ["name", "qty"], recognized: true, entries: [{ date: "", party: "A", docNo: "", extras: [], include: true, items: [item("225 ROLL · 532 KG"), item("100 KG")] }] };
     expect(shareTotals(m).qtyLabel).toBe("225 ROLL · 632 KG");
   });
+  it("반품 수량('반품 100 EA')은 수량 합계에서 빠진다", () => {
+    const item = (q: string) => ({ name: "x", spec: "", lot: "", qty: q, price: "", amount: "", tax: "", remark: "", include: true });
+    const m: ShareModel = { title: "t", today: "", roles: ["name", "qty"], recognized: true, entries: [{ date: "", party: "A", docNo: "", extras: [], include: true, items: [item("100 EA"), item("100 EA"), item("반품 100 EA")] }] };
+    expect(shareTotals(m).qtyLabel).toBe("100 EA");
+  });
   it("반품(−금액)은 합계에서 빠진다", () => {
     const item = (a: string) => ({ name: "x", spec: "", lot: "", qty: "", price: "", amount: a, tax: "", remark: "", include: true });
     const m: ShareModel = { title: "t", today: "", roles: ["name", "amount"], recognized: true, entries: [{ date: "", party: "A", docNo: "", extras: [], include: true, items: [item("1,000"), item("-300")] }] };
@@ -80,5 +85,14 @@ describe("공유 이미지 같은 품명 묶기 (groupRowsByName)", () => {
     expect(kinds(groupRowsByName([item("", "a"), item("", "b"), item("-", "c"), item("-", "d")]))).toEqual(["-:a", "-:b", "-:c", "-:d"]);
     expect(kinds(groupRowsByName([item("X", "1")]))).toEqual(["-:1"]);
     expect(groupRowsByName([])).toEqual([]);
+  });
+});
+
+describe("공유 이미지 전표 순서 (sortShareEntries)", () => {
+  it("이월이 맨 위, 그 아래는 날짜 내림차순, 같은 날짜는 고른 순서 유지", async () => {
+    const { sortShareEntries } = await import("@/lib/share-model");
+    const e = (date: string, n: string) => ({ date, n });
+    const out = sortShareEntries([e("2026. 11. 3.", "a"), e("2026. 11. 25.", "b"), e("10.28이월", "c"), e("2026. 11. 3.", "d"), e("2026. 11. 19.", "f")]);
+    expect(out.map((x) => x.n)).toEqual(["c", "b", "f", "a", "d"]);
   });
 });

@@ -30,6 +30,20 @@ function fit(ctx: Ctx, text: string, max: number): string {
   while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
   return `${t}…`;
 }
+const RETURN_RED = "#d92d20";
+/** 반품 딱지 — 오른쪽 끝(right) 기준으로 왼쪽에 빨간 알약 모양을 그린다. */
+function drawReturnPill(ctx: Ctx, right: number, cy: number) {
+  ctx.font = "700 11px sans-serif";
+  const w = ctx.measureText("반품").width + 12;
+  ctx.fillStyle = RETURN_RED;
+  ctx.beginPath();
+  ctx.roundRect(right - w, cy - 8, w, 16, 4);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("반품", right - w / 2, cy + 0.5);
+}
 const font = (family: string, weight: number, size: number) => `${weight} ${size}px ${family}`;
 
 const ROLE_LABEL: Record<ItemRole, string> = { name: "품명", spec: "규격", lot: "관리번호", qty: "수량", price: "단가", amount: "금액", tax: "세액", remark: "비고" };
@@ -131,7 +145,7 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
             x += partyW;
             for (const r of roles) {
               const w = r === "name" ? nameW : colW.get(r)!;
-              ctx.fillStyle = r === "amount" ? text : "#334";
+              ctx.fillStyle = e.isReturn && RIGHT_ROLES.includes(r) ? RETURN_RED : r === "amount" ? text : "#334";
               ctx.font = font(family, r === "amount" || r === "name" ? 700 : 400, 13.5);
               // 입력 순서상 바로 위 줄과 품명이 같으면 품명은 한 번만 쓴다.
               const sameAsPrev = r === "name" && n > 0 && it.name.trim() !== "" && it.name.trim() === e.items[n - 1].name.trim();
@@ -217,12 +231,16 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
         ctx.font = font(family, 700, 15);
         ctx.textAlign = "left";
         ctx.fillText(fit(ctx, e.party || "-", innerW * 0.55), PAD + 2, y + PARTY_H / 2);
+        let extraLeft = W - PAD;
         if (extraText) {
           ctx.fillStyle = "#667085";
           ctx.font = font(family, 400, 12);
           ctx.textAlign = "right";
-          ctx.fillText(fit(ctx, extraText, innerW * 0.42), W - PAD, y + PARTY_H / 2);
+          const shown = fit(ctx, extraText, innerW * 0.42);
+          ctx.fillText(shown, W - PAD, y + PARTY_H / 2);
+          extraLeft = W - PAD - ctx.measureText(shown).width - 8;
         }
+        if (e.isReturn) drawReturnPill(ctx, extraLeft, y + PARTY_H / 2);
         let cy = y + PARTY_H + 4;
         const dashAbove = (indent: number) => {
           ctx.strokeStyle = "#eef0f3";
@@ -248,7 +266,7 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
             if (n > 0 && rows[n - 1].kind === "sub") dashAbove(20);
             ctx.textBaseline = "middle";
             ctx.textAlign = "right";
-            ctx.fillStyle = text;
+            ctx.fillStyle = e.isReturn ? RETURN_RED : text;
             ctx.font = font(family, 700, 13.5);
             const rightW = s.right ? ctx.measureText(s.right).width : 0;
             if (s.right) ctx.fillText(s.right, W - PAD, cy + 9);
@@ -258,8 +276,8 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
             ctx.fillText(fit(ctx, s.spec || "-", innerW - 20 - rightW - 10), PAD + 20, cy + 9);
             let sub = cy + 20;
             if (s.left2 || s.remark) {
-              ctx.fillStyle = "#556";
-              ctx.font = font(family, 400, 12.5);
+              ctx.fillStyle = e.isReturn ? RETURN_RED : "#556";
+              ctx.font = font(family, e.isReturn ? 700 : 400, 12.5);
               ctx.fillText(fit(ctx, s.left2, innerW - 20 - (s.remark ? 90 : 0)), PAD + 20, sub + 8);
               if (s.remark) {
                 const rw = Math.min(ctx.measureText(s.remark).width + 14, innerW * 0.4);
@@ -293,15 +311,15 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
           }
           if (l.amountText) {
             ctx.textAlign = "right";
-            ctx.fillStyle = text;
+            ctx.fillStyle = e.isReturn ? RETURN_RED : text;
             ctx.font = font(family, 700, 14);
             ctx.fillText(l.amountText, W - PAD, cy + 11);
           }
           let next = cy + 22;
           if (l.left2 || l.remark) {
             ctx.textAlign = "left";
-            ctx.fillStyle = "#556";
-            ctx.font = font(family, 400, 12.5);
+            ctx.fillStyle = e.isReturn ? RETURN_RED : "#556";
+            ctx.font = font(family, e.isReturn ? 700 : 400, 12.5);
             const remarkW = l.remark ? ctx.measureText(l.remark).width + 16 : 0;
             ctx.fillText(fit(ctx, l.left2, innerW - 8 - remarkW - 6), PAD + 8, next + 8);
             if (l.remark) {
