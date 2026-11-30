@@ -2844,6 +2844,8 @@ export type Database = {
           checked_by: string | null;
           checked_at: string;
           is_demo: boolean;
+          previous_date: string | null;
+          actual_date: string | null;
         };
         Insert: {
           id?: string;
@@ -2853,6 +2855,8 @@ export type Database = {
           checked_by?: string | null;
           checked_at?: string;
           is_demo?: boolean;
+          previous_date?: string | null;
+          actual_date?: string | null;
         };
         Update: {
           id?: string;
@@ -6899,6 +6903,10 @@ export type Database = {
       get_stock_as_of: {
         Args: { p_date: string };
         Returns: { product_id: string; quantity: number }[];
+      };
+      confirm_future_order: {
+        Args: { p_kind: string; p_id: string; p_actual_date?: string | null; p_expected_date?: string | null };
+        Returns: { status: "confirmed" | "changed" | "already_checked"; warnings?: string[] };
       };
     };
     Enums: Record<string, never>;

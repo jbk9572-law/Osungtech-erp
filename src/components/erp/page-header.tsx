@@ -90,9 +90,12 @@ export function ListPageHeader({
   actions,
   eyebrow,
   description,
+  actionsInFilterBar = false,
 }: {
   title: string;
   actions?: ReactNode;
+  /** 같은 화면의 ListFilterBar가 모던 틀에서 이 버튼들을 자기 도구 줄에 함께 그린다 — 그때는 제목줄 쪽에 도구 줄을 또 만들지 않는다(도구 줄은 화면에 하나). 클래식은 기존 그대로 여기서 그린다. */
+  actionsInFilterBar?: boolean;
   // 둘 다 선택값 — 안 넘기면 지금까지와 똑같이 제목 한 줄만 나온다.
   // 기존 36개 호출부를 전부 고치지 않아도 되게 하려고 선택값으로 둠.
   eyebrow?: ReactNode;
@@ -103,13 +106,14 @@ export function ListPageHeader({
   const inModal = useModalClose() !== null;
   if (listSidePanel) {
     // 모던 틀: "새 ○○" 같은 버튼은 제목줄 오른쪽이 아니라 모든 목록 화면 공통의 도구 줄에 둔다(R-007). 모달 안의 화면은 제자리.
-    const toolbarActions = appChrome && !inModal && actions;
+    const merged = actionsInFilterBar && appChrome && !inModal;
+    const toolbarActions = appChrome && !inModal && !merged && actions;
     return (
       <>
         {eyebrow && <span className="erp-eyebrow">{eyebrow}</span>}
         <div className="erp-page-head">
           <h1 className="erp-h1">{title}</h1>
-          {actions && !toolbarActions && <div className="erp-page-head-actions">{actions}</div>}
+          {actions && !toolbarActions && !merged && <div className="erp-page-head-actions">{actions}</div>}
         </div>
         {toolbarActions && <ListToolbar actions={actions} />}
         {description && <p className="erp-page-desc erp-u-mb-12">{description}</p>}

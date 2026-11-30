@@ -1,5 +1,6 @@
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
+import { ToolbarMenu } from "@/components/erp/toolbar-menu";
 import { withPageTiming } from "@/lib/page-timing";
 import Link from "next/link";
 import { GuardedLink } from "@/components/erp/guarded-link";
@@ -42,6 +43,7 @@ async function InventoryPage({
     <div>
       <ListPageHeader
         title="재고관리 > 재고현황"
+        actionsInFilterBar
         actions={
           <>
             {listFrameV2 && (
@@ -79,6 +81,28 @@ async function InventoryPage({
         basePath="/inventory"
         asOf={asof ?? ""}
         q={q}
+        actions={
+          <>
+            {listFrameV2 && (
+              <GuardedLink href="/inventory/adjust" className="erp-btn erp-btn-primary">
+                재고 조정
+              </GuardedLink>
+            )}
+            <Link href="/inventory/count" className="erp-btn erp-btn-primary">
+              재고 실사
+            </Link>
+          </>
+        }
+        tools={
+          <ToolbarMenu label="더보기">
+            <Link href="/inventory/lot-lookup" className="erp-colmenu-item">
+              품목·관리번호 통합조회
+            </Link>
+            <Link href="/inventory/reorder-suggestions" className="erp-colmenu-item">
+              재고 부족 자동 발주 제안
+            </Link>
+          </ToolbarMenu>
+        }
         searchPlaceholder="상품명, SKU, 규격, 카테고리, 공급처 검색…"
         legacy={
       <form method="get" className="erp-search-row">

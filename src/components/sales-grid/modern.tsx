@@ -3,7 +3,7 @@
 import { QuantityChips, QuantityStack, QuantityTotal } from "@/components/grid/quantity-stack";
 import { buildShareItemsAttr, RETURN_QTY_PREFIX } from "@/lib/share-items";
 import { formatKstDate } from "@/lib/kst-date";
-import { rowDay, rowDayClass } from "@/lib/row-day";
+import { checkPendingRowClass, rowDay, rowDayClass } from "@/lib/row-day";
 import { Fragment, useActionState, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { FormState } from "@/components/form-message";
@@ -368,7 +368,7 @@ export function SalesGridTable({
     return (
       <tr
         key={row.key}
-        className={`cursor-pointer${isRowSelected ? " selected" : isActive ? " master-active" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}
+        className={`cursor-pointer${isRowSelected ? " selected" : isActive ? " master-active" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}${checkPendingRowClass(row.checkPending)}`}
         data-share-items={buildShareItemsAttr(row.items, row.isReturn)}
         data-share-return={row.isReturn ? "1" : undefined}
         onClick={() => opts.selectable && !hasTextSelection() && openRow(row.key, detailHref)}
@@ -387,6 +387,7 @@ export function SalesGridTable({
           date={row.date}
           compact={!!opts.compactDate}
           isCarryover={!!row.isCarryover}
+          checkPending={row.checkPending && row.orderId ? { kind: "sale", id: row.orderId, partyName: row.customerName } : null}
           style={opts.compactDate ? tdSticky2Carryover : tdSticky2}
         />
         <td style={colStyle("docNo", { color: "var(--erp-text-muted)" })}>
@@ -402,7 +403,6 @@ export function SalesGridTable({
           <GridBadge tone={isCollection ? "muted" : row.isReturn ? "danger" : row.isSample ? "warn" : "info"}>
             {isCollection ? "수금" : row.isReturn ? "반품" : row.isSample ? "샘플" : "매출"}
           </GridBadge>
-          {row.checkPending && <CheckPendingBadge />}
         </td>
         <TaxTypeCell taxType={row.taxType} style={colStyle("taxType")} />
         <td style={colStyle("evidenceType", { color: "var(--erp-text-muted)" })}>
@@ -564,6 +564,7 @@ export function SalesGridTable({
           <span className="erp-row-card-date">
             {dateLabel}
             {row.isCarryover && row.date && <CarryoverBadge date={row.date} fromPrevMonth={!!opts.compactDate} />}
+            {row.checkPending && row.orderId && row.date && <CheckPendingBadge kind="sale" id={row.orderId} partyName={row.customerName} date={row.date} />}
           {rowDay(row.date) === "future" && (
             <GridBadge tone="muted" style={{ marginLeft: 4 }}>
               예약
@@ -591,7 +592,6 @@ export function SalesGridTable({
           <GridBadge tone={isCollection ? "muted" : row.isReturn ? "danger" : row.isSample ? "warn" : "info"}>
             {isCollection ? "수금" : row.isReturn ? "반품" : row.isSample ? "샘플" : "매출"}
           </GridBadge>
-          {row.checkPending && <CheckPendingBadge />}
           {!isCollection &&
             (row.invoiceStatus === "issued" ? (
               <GridBadge tone="ok">계산서 발행</GridBadge>
@@ -604,13 +604,13 @@ export function SalesGridTable({
 
     if (!detailHref || (opts.selectable && mobileSelectMode)) {
       return (
-        <div key={row.key} className={`erp-row-card${isRowSelected ? " selected" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}>
+        <div key={row.key} className={`erp-row-card${isRowSelected ? " selected" : ""}${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}${checkPendingRowClass(row.checkPending)}`}>
           {body}
         </div>
       );
     }
     return (
-      <Link key={row.key} href={detailHref} className={`erp-row-card${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}`}>
+      <Link key={row.key} href={detailHref} className={`erp-row-card${rowDayClass(rowDay(row.date))}${carryoverRowClass(row.isCarryover, !!opts.compactDate)}${checkPendingRowClass(row.checkPending)}`}>
         {body}
       </Link>
     );
@@ -643,7 +643,7 @@ export function SalesGridTable({
         <ColumnVisibilityMenu options={SALES_HIDEABLE_COLUMNS} isHidden={isHidden} onToggle={toggleColumn} />
       </GridToolbar>
       <QuantityChips text={totalQuantityLabel} />
-      <GridRowLegend />
+      <GridRowLegend checkPending={rows.some((r) => r.checkPending)} />
 
       <div className="erp-grid-wrap has-card-view erp-range-copy" data-sticky-list>
         <table className="erp-grid">

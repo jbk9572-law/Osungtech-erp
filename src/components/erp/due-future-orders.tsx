@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { confirmFutureOrders } from "@/app/(dashboard)/inventory/future-order-actions";
 import { AttentionBar } from "@/components/erp/attention-bar";
 import { ConfirmDialog } from "@/components/erp/confirm-dialog";
+import { ConfirmOrderDateDialog } from "@/components/erp/confirm-order-date-dialog";
 import { GridBadge } from "@/components/grid/badge";
 
 export type DueOrderView = { kind: "sale" | "purchase"; id: string; orderDate: string; partyName: string; docNo: string | null };
@@ -15,6 +16,7 @@ export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrde
   const [done, setDone] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [askAll, setAskAll] = useState(false);
+  const [target, setTarget] = useState<DueOrderView | null>(null);
   const [pending, startTransition] = useTransition();
   const rows = items.filter((i) => !done.has(`${i.kind}:${i.id}`));
   if (rows.length === 0) return null;
@@ -22,13 +24,6 @@ export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrde
   const single = rows.every((r) => r.kind === rows[0].kind) ? (rows[0].kind === "sale" ? "매출" : "매입") : null;
 
   const mark = (list: DueOrderView[]) => setDone((prev) => new Set([...prev, ...list.map((i) => `${i.kind}:${i.id}`)]));
-  const confirmOne = (r: DueOrderView) =>
-    startTransition(async () => {
-      setError(null);
-      const res = await confirmFutureOrders([{ kind: r.kind, id: r.id }]);
-      if (res.error) setError(res.error);
-      else mark([r]);
-    });
   const confirmAll = async () => {
     const res = await confirmFutureOrders(rows.map((r) => ({ kind: r.kind, id: r.id })));
     if (res.error) throw new Error(res.error);
@@ -74,7 +69,7 @@ export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrde
                     <Link href={`/${r.kind === "sale" ? "sales" : "purchases"}/${r.id}`} className="erp-btn erp-btn-sm">
                       보기
                     </Link>{" "}
-                    <button type="button" className="erp-btn erp-btn-sm erp-btn-primary" disabled={pending} onClick={() => confirmOne(r)}>
+                    <button type="button" className="erp-btn erp-btn-sm erp-btn-primary" disabled={pending} onClick={() => setTarget(r)}>
                       확인
                     </button>
                   </td>
@@ -84,11 +79,21 @@ export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrde
           </table>
         </div>
       </AttentionBar>
+      {target && (
+        <ConfirmOrderDateDialog
+          kind={target.kind}
+          id={target.id}
+          orderDate={target.orderDate}
+          partyName={target.partyName}
+          onDone={() => mark([target])}
+          onClose={() => setTarget(null)}
+        />
+      )}
       {askAll && (
         <ConfirmDialog
-          title={`${rows.length}건을 모두 확인 처리할까요?`}
-          body="실제로 나가거나 들어온 것이 전표와 맞는지 보셨다면 확인 처리합니다. 확인한 전표는 이 목록에서 사라지고 되돌릴 수 없습니다(재고·금액은 바뀌지 않습니다)."
-          confirmLabel="모두 확인"
+          title={`${rows.length}건의 날짜가 모두 맞다고 확인할까요?`}
+          body="모든 전표의 날짜가 실제와 맞다고 확인 처리합니다. 날짜가 다른 전표가 있다면 취소하고 그 줄의 [확인]에서 실제 날짜를 알려 주세요. 확인한 전표는 이 목록에서 사라집니다(재고·금액·날짜는 바뀌지 않습니다)."
+          confirmLabel="모두 맞음"
           retryLabel="다시 시도"
           busyLabel="처리 중…"
           onConfirm={confirmAll}

@@ -6,7 +6,8 @@ import path from "node:path";
 
 const OWNERS = {
   "erp-attn": ["src/components/erp/attention-bar.tsx"],
-  "erp-confirm": ["src/components/erp/confirm-dialog.tsx"],
+  // 확인 창 틀은 ConfirmDialog. 예정 전표 확인 창(ConfirmOrderDateDialog)은 선택지·결과 단계가 있는 전용 창이라 같은 클래스를 쓰는 것을 허용한다(안내·확인·선택지 모양은 .erp-confirm* 한 곳에서 정한다).
+  "erp-confirm": ["src/components/erp/confirm-dialog.tsx", "src/components/erp/confirm-order-date-dialog.tsx"],
 };
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

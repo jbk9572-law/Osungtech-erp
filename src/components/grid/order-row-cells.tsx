@@ -1,6 +1,7 @@
 import { formatKstDate } from "@/lib/kst-date";
 import type { CSSProperties } from "react";
 import { GridBadge } from "@/components/grid/badge";
+import { CheckPendingBadge } from "@/components/grid/check-pending-badge";
 import { formatCarryoverDate, nextMonthLabel, usesShortDate } from "@/lib/carryover";
 import { rowDay } from "@/lib/row-day";
 
@@ -27,12 +28,15 @@ export function OrderDateCell({
   date,
   compact,
   isCarryover,
+  checkPending,
   style,
 }: {
   date: string | null | undefined;
   // 이월/예약 줄처럼 "MM.DD" 짧은 날짜로 보여줄지(compactDate 옵션)
   compact: boolean;
   isCarryover: boolean;
+  /** 미리 입력한 전표가 날짜가 됐는데 아직 확인 안 함 — 날짜 옆에 "확인 필요" 딱지 */
+  checkPending?: { kind: "sale" | "purchase"; id: string; partyName?: string | null } | null;
   style: CSSProperties | undefined;
 }) {
   return (
@@ -43,6 +47,7 @@ export function OrderDateCell({
           : formatKstDate(date)
         : "-"}
       {isCarryover && date && <CarryoverBadge date={date} fromPrevMonth={compact} />}
+      {checkPending && date && <CheckPendingBadge {...checkPending} date={date} />}
       {rowDay(date) === "future" && (
         <GridBadge tone="reserve" style={{ marginLeft: 4 }} title="미리 등록해 둔 예약 건(아직 오지 않은 날짜)">
           예약
