@@ -15,6 +15,8 @@ import { getTenantTheme } from "@/lib/tenant-theme";
 import { loadInventoryAdjustData } from "@/lib/inventory-adjust-data";
 import { matchesSearch } from "@/lib/search-match";
 import { sumInventoryQuantity } from "@/lib/inventory-quantity";
+import { sumPendingByProduct, type PendingTx } from "@/lib/pending-stock";
+import { todayKstStr } from "@/lib/kst-date";
 
 async function InventoryPage({
   searchParams,
@@ -137,6 +139,15 @@ async function InventoryGrid({ q }: { q?: string }) {
       .range(from, to),
   );
 
+  // 전표 날짜가 오늘(KST) 뒤인 입출고 기록(미래 날짜 전표) — "예정 입고/출고"로 따로 보여 준다. 기록이 없으면 빈 목록이다.
+  const { data: pendingTx, error: pendingError } = await supabase
+    .from("inventory_transactions")
+    .select("product_id, type, quantity")
+    .gt("transaction_date", todayKstStr())
+    .limit(5000);
+  if (pendingError) throw new Error(`예정 재고를 불러오지 못했습니다: ${pendingError.message}`);
+  const pendingByProduct = sumPendingByProduct((pendingTx ?? []) as PendingTx[]);
+
   const allStockRows: ProductGridRow[] = products.map((p) => ({
     id: p.id,
     sku: p.sku,
@@ -152,6 +163,7 @@ async function InventoryGrid({ q }: { q?: string }) {
     // 창고가 여러 개면 [0]은 조회 순서에 따라 임의의 창고 하나만 골라와
     // 화면마다 다른 값이 보일 수 있었다 — 전체(모든 창고 합계)로 보여준다.
     quantity: sumInventoryQuantity(p.inventory),
+    pending: pendingByProduct.get(p.id),
   }));
 
   const keyword = q?.trim().toLowerCase();
