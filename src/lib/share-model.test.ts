@@ -89,10 +89,10 @@ describe("공유 이미지 같은 품명 묶기 (groupRowsByName)", () => {
 });
 
 describe("공유 이미지 전표 순서 (sortShareEntries)", () => {
-  it("이월이 맨 위, 그 아래는 날짜 내림차순, 같은 날짜는 고른 순서 유지", async () => {
+  it("이월이 맨 위, 그 아래는 날짜 오름차순(오래된 것 먼저), 같은 날짜는 고른 순서 유지", async () => {
     const { sortShareEntries } = await import("@/lib/share-model");
     const e = (date: string, n: string) => ({ date, n });
     const out = sortShareEntries([e("2026. 11. 3.", "a"), e("2026. 11. 25.", "b"), e("10.28이월", "c"), e("2026. 11. 3.", "d"), e("2026. 11. 19.", "f")]);
-    expect(out.map((x) => x.n)).toEqual(["c", "b", "f", "a", "d"]);
+    expect(out.map((x) => x.n)).toEqual(["c", "a", "d", "f", "b"]);
   });
 });

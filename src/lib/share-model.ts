@@ -55,7 +55,7 @@ export function dateBandLabel(raw: string): string {
   return `${mo}월 ${d}일 (${WEEK[new Date(y, mo - 1, d).getDay()]})`;
 }
 
-/** 공유 이미지의 전표 순서 — 이월 건이 맨 위, 그 아래는 날짜 내림차순(최근 날짜 먼저). 같은 날짜·같은 이월 안에서는 고른(입력) 순서를 지킨다.
+/** 공유 이미지의 전표 순서 — 이월 건이 맨 위, 그 아래는 날짜 오름차순(오래된 날짜 먼저, 이월이 가장 오래된 것). 같은 날짜·같은 이월 안에서는 고른(입력) 순서를 지킨다.
  *  드래그한 순서나 목록 정렬과 상관없이 늘 같은 순서로 나오게 하려는 것(순서를 바꾸고 싶으면 이 한 곳만 고친다). */
 export function sortShareEntries<T extends { date: string }>(entries: T[]): T[] {
   const key = (d: string) => {
@@ -64,7 +64,7 @@ export function sortShareEntries<T extends { date: string }>(entries: T[]): T[] 
   };
   return entries
     .map((e, i) => ({ e, i, k: key(e.date) }))
-    .sort((a, b) => (a.k === null ? 0 : 1) - (b.k === null ? 0 : 1) || (a.k !== null && b.k !== null ? b.k - a.k : 0) || a.i - b.i)
+    .sort((a, b) => (a.k === null ? 0 : 1) - (b.k === null ? 0 : 1) || (a.k !== null && b.k !== null ? a.k - b.k : 0) || a.i - b.i)
     .map((x) => x.e);
 }
 
