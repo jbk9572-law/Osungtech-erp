@@ -102,7 +102,7 @@ function RemarkPopoverButton({ remark, onRemarkChange }: { remark: string; onRem
         className={`erp-btn erp-btn-sm erp-u-minw-0 erp-u-mr-4 erp-row-action${remark ? " erp-row-action-on" : ""}`}
         title={remark ? `비고: ${remark}` : "비고 입력"}
         aria-label="비고 입력"
-        onClick={() => setRect(btnRef.current?.getBoundingClientRect() ?? null)}
+        onClick={() => setRect((r) => (r ? null : (btnRef.current?.getBoundingClientRect() ?? null)))}
       >
         ✎
       </button>

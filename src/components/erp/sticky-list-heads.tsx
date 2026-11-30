@@ -26,7 +26,7 @@ export function StickyListHeads() {
       let floatKey = "";
 
       const ensureFloat = (table: HTMLTableElement, thead: HTMLTableSectionElement) => {
-        const origCells = Array.from(thead.querySelectorAll("th"));
+        const origCells = Array.from(thead.querySelectorAll("tr:not(.erp-grid-group-row) th"));
         const key = `${thead.innerHTML.length}|${origCells.map((c) => Math.round(c.getBoundingClientRect().width)).join(",")}`;
         if (float && key === floatKey) return float;
         float?.remove();
@@ -37,6 +37,7 @@ export function StickyListHeads() {
         t.style.width = `${table.offsetWidth}px`;
         t.style.tableLayout = "fixed";
         const clone = thead.cloneNode(true) as HTMLTableSectionElement;
+        clone.querySelectorAll(".erp-grid-group-row").forEach((r) => r.remove()); // 묶음 줄은 따라오지 않는다
         const cloneCells = Array.from(clone.querySelectorAll("th"));
         cloneCells.forEach((c, i) => {
           const o = origCells[i];
@@ -94,8 +95,8 @@ export function StickyListHeads() {
         const inner = f.firstElementChild as HTMLElement;
         inner.style.transform = `translateX(${-wrap.scrollLeft}px)`;
         // 왼쪽에 붙어 있던 칸(번호·SKU 등)은 옆으로 밀려도 제자리에 있게 되돌려 놓는다.
-        const origCells = Array.from(thead.querySelectorAll("th"));
-        Array.from(inner.querySelectorAll("th")).forEach((c, i) => {
+        const origCells = Array.from(thead.querySelectorAll<HTMLElement>("tr:not(.erp-grid-group-row) th"));
+        Array.from(inner.querySelectorAll<HTMLElement>("th")).forEach((c, i) => {
           const o = origCells[i];
           c.style.transform = o && o.style.position === "sticky" ? `translateX(${wrap.scrollLeft}px)` : "";
         });
