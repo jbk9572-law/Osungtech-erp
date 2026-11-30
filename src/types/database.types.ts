@@ -6862,6 +6862,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: string | null;
       };
+      get_stock_as_of: {
+        Args: { p_date: string };
+        Returns: { product_id: string; quantity: number }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

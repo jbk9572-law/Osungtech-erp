@@ -21,9 +21,11 @@ import { todayKstStr } from "@/lib/kst-date";
 async function InventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; asof?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, asof: asofRaw } = await searchParams;
+  // 기준일(YYYY-MM-DD) — 형식이 틀리면 무시하고 오늘 기준으로 본다.
+  const asof = asofRaw && /^\d{4}-\d{2}-\d{2}$/.test(asofRaw) ? asofRaw : undefined;
   const supabase = await createClient();
   // 재고 조정 폼(위쪽)에 필요한 건 전체 품목 목록 + 현재 재고 수량뿐이라,
   // 카테고리/공급처까지 조인하는 아래 그리드용 무거운 쿼리를 기다리지
@@ -65,6 +67,22 @@ async function InventoryPage({
         때는 우측 상단 &quot;재고 실사&quot;를 사용하세요.
       </PageGuide>
 
+      <form method="get" className="erp-search-row erp-u-mb-12">
+        {q && <input type="hidden" name="q" value={q} />}
+        <div className="erp-field">
+          <label htmlFor="asof-date">기준일 재고 (그날까지의 입출고로 계산)</label>
+          <input id="asof-date" type="date" name="asof" autoComplete="off" defaultValue={asof ?? ""} className="erp-input" />
+        </div>
+        <button type="submit" className="erp-btn erp-btn-primary">
+          조회
+        </button>
+        {asof && (
+          <Link href={q ? `/inventory?q=${encodeURIComponent(q)}` : "/inventory"} className="erp-btn">
+            오늘 기준으로
+          </Link>
+        )}
+      </form>
+
       {!listFrameV2 && (
         <div className="erp-u-mb-12">
           <InventoryAdjustForm products={pickerProducts} warehouseId={warehouses[0]?.id ?? ""} warehouses={warehouses} stockLevels={stockLevels} />
@@ -103,7 +121,7 @@ async function InventoryPage({
       />
 
       <Suspense fallback={<div className="erp-loading-panel"><div className="erp-loading-gauge" aria-hidden />품목 불러오는 중...</div>}>
-        <InventoryGrid q={q} />
+        <InventoryGrid q={q} asof={asof} />
       </Suspense>
     </div>
   );
@@ -112,7 +130,7 @@ async function InventoryPage({
 // 카테고리/공급처 조인 + 재고 배열까지 붙는, 이 화면에서 제일 무거운
 // 쿼리는 이 컴포넌트 안에 가둬서 위쪽(재고 조정 폼)이 이걸 기다리지
 // 않고 먼저 뜨게 한다.
-async function InventoryGrid({ q }: { q?: string }) {
+async function InventoryGrid({ q, asof }: { q?: string; asof?: string }) {
   const supabase = await createClient();
   // 매입/매출/조정이 한 번도 없어 inventory 행이 아예 없는 상품도 수량 0으로
   // 표시하기 위해 products를 기준으로 재고를 왼쪽 조인한다.
@@ -141,6 +159,13 @@ async function InventoryGrid({ q }: { q?: string }) {
   );
 
   // 전표 날짜가 오늘(KST) 뒤인 입출고 기록(미래 날짜 전표) — "예정 입고/출고"로 따로 보여 준다. 기록이 없으면 빈 목록이다.
+  // 기준일을 골랐으면 그날까지의 입출고 합으로 수량을 대신하고(읽기 전용 조회), 예정 입출고 표시는 숨긴다.
+  let asofByProduct: Map<string, number> | null = null;
+  if (asof) {
+    const { data: asofRows, error: asofError } = await supabase.rpc("get_stock_as_of", { p_date: asof });
+    if (asofError) throw new Error(`기준일 재고를 불러오지 못했습니다: ${asofError.message}`);
+    asofByProduct = new Map((asofRows ?? []).map((r: { product_id: string; quantity: number }) => [r.product_id, Number(r.quantity)]));
+  }
   const { data: pendingTx, error: pendingError } = await supabase
     .from("inventory_transactions")
     .select("product_id, type, quantity")
@@ -164,8 +189,8 @@ async function InventoryGrid({ q }: { q?: string }) {
     reorderPoint: p.reorder_point,
     // 창고가 여러 개면 [0]은 조회 순서에 따라 임의의 창고 하나만 골라와
     // 화면마다 다른 값이 보일 수 있었다 — 전체(모든 창고 합계)로 보여준다.
-    quantity: sumInventoryQuantity(p.inventory),
-    pending: pendingByProduct.get(p.id),
+    quantity: asofByProduct ? (asofByProduct.get(p.id) ?? 0) : sumInventoryQuantity(p.inventory),
+    pending: asofByProduct ? undefined : pendingByProduct.get(p.id),
   }));
 
   const keyword = q?.trim().toLowerCase();
@@ -175,7 +200,12 @@ async function InventoryGrid({ q }: { q?: string }) {
       )
     : allStockRows;
 
-  return <ProductGridTable rows={stockRows} mode="inventory" keyword={keyword} />;
+  return (
+    <>
+      {asof && <PageGuide tone="warning">{asof} 기준 재고입니다(그날까지의 입출고 합, 조회용). 지금 재고는 [오늘 기준으로]를 누르세요.</PageGuide>}
+      <ProductGridTable rows={stockRows} mode="inventory" keyword={keyword} />
+    </>
+  );
 }
 
 export default withPageTiming("inventory", InventoryPage);
