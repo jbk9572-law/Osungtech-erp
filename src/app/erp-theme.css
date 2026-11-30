@@ -1431,6 +1431,47 @@ html:has(.erp) body {
   width: 380px;
   max-height: none;
 }
+/* 카드를 누르면 올라오는 읽기 전용 상세 시트(MobileDetailSheet) — 안쪽은 PC 오른쪽 패널(.erp-detail-side)을 그대로 쓰되, 시트 안에서는 고정 폭·붙는 위치를 풀고 화면 높이 안에서 스크롤한다. */
+.erp-modal-sheet .erp-detail-side {
+  display: flex;
+  position: static;
+  flex: 1 1 auto;
+  width: auto;
+  max-height: min(78vh, 640px);
+  border: 0;
+  border-radius: var(--erp-radius-3xl, 0) var(--erp-radius-3xl, 0) 0 0;
+}
+.erp-modal-sheet .erp-detail-side-actions .erp-btn {
+  min-height: 44px;
+}
+.erp-sheet-grab {
+  width: 40px;
+  height: 4px;
+  margin: var(--erp-space-2) auto 0;
+  border-radius: var(--erp-radius-pill, 2px);
+  background: var(--erp-border-strong);
+}
+.erp-sheet-close {
+  position: absolute;
+  top: var(--erp-space-2);
+  right: var(--erp-space-2);
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--erp-text-muted);
+  font-size: var(--erp-font-lg);
+  cursor: pointer;
+}
+/* 시트로 여는 카드는 <button>이라 버튼 기본 모양을 지우고 카드 모양 그대로 */
+.erp-row-card-btn {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
 .erp-confirm {
   padding: var(--erp-space-4) var(--erp-space-4) var(--erp-space-3);
 }

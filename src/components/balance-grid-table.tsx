@@ -13,6 +13,7 @@ import { useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
 import { ListToolbar } from "@/components/erp/list-toolbar";
 import { ListSummaryBar, type ListSummaryItem } from "@/components/grid/list-summary-bar";
 import { BalanceSidePanel } from "@/components/grid/balance-side-panel";
+import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
 
 export type BalanceRow = {
   id: string;
@@ -90,6 +91,8 @@ export function BalanceGridTable({
   const { rowNumbers, listFrameV2 } = useThemeFeatures();
   const sideSplit = useSideSplit() && !!detailKind;
   const [activeId, setActiveId] = useState<string | null>(null);
+  const sheetCards = useSheetCards() && !!detailKind;
+  const [sheetId, setSheetId] = useState<string | null>(null);
 
   // daysOverdue를 넘겨주는 화면(미수금현황)에서만 연체 열/필터를 보여준다.
   const showAging = rows.some((r) => r.daysOverdue !== undefined);
@@ -289,7 +292,7 @@ export function BalanceGridTable({
         {sortedRows.map((b) => {
           const { tone, label } = agingBadge(b.daysOverdue);
           return (
-            <Link key={b.id} href={rowHref(b.id)} className="erp-row-card">
+            <SheetCard key={b.id} href={rowHref(b.id)} onOpen={sheetCards ? () => setSheetId(b.id) : null}>
               <div className="erp-row-card-head">
                 <span className="erp-row-card-partner">{b.name}</span>
                 {showAging && <GridBadge tone={tone}>{label}</GridBadge>}
@@ -313,13 +316,25 @@ export function BalanceGridTable({
                   {formatNumber(b.balance)}
                 </span>
               </div>
-            </Link>
+            </SheetCard>
           );
         })}
         {!sortedRows.length && (
           <p className="erp-grid-empty">{query.trim() ? "검색 결과가 없습니다." : emptyLabel}</p>
         )}
       </div>
+      {sheetCards && detailKind && sheetId && (
+        <MobileDetailSheet onClose={() => setSheetId(null)}>
+          <BalanceSidePanel
+            kind={detailKind}
+            row={sortedRows.find((r) => r.id === sheetId) ?? null}
+            hrefBase={hrefBase}
+            badge={agingBadge(sortedRows.find((r) => r.id === sheetId)?.daysOverdue)}
+            totalLabel={totalLabel}
+            paidLabel={paidLabel}
+          />
+        </MobileDetailSheet>
+      )}
     </>
   );
 }
