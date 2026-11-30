@@ -17,6 +17,6 @@ export async function confirmFutureOrders(items: { kind: "sale" | "purchase"; id
     .from("future_order_checks")
     .upsert(items.map((i) => ({ order_kind: i.kind, order_id: i.id })), { onConflict: "tenant_id,order_kind,order_id", ignoreDuplicates: true });
   if (error) return { error: `확인 처리에 실패했습니다: ${error.message}` };
-  revalidatePath("/inventory");
+  for (const path of ["/inventory", "/sales", "/purchases"]) revalidatePath(path);
   return {};
 }

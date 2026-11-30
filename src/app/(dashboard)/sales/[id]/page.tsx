@@ -1,3 +1,4 @@
+import { OrderCheckNotice } from "@/components/erp/order-check-notice";
 import { attachFormulaRows } from "@/lib/item-formulas";
 import { loadInputFormulas } from "@/lib/input-formulas-server";
 import { formatKstDate } from "@/lib/kst-date";
@@ -136,6 +137,7 @@ export default async function SaleDetailPage({
           Escape: { href: closeHref },
         }}
       />
+      <OrderCheckNotice kind="sale" id={id} orderDate={order.order_date} createdAt={order.created_at} editHref={editHref} />
       <DetailPageHeader
         title={
           <>

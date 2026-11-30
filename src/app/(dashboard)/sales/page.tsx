@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { DueOrdersSection } from "@/components/erp/due-orders-section";
 import { NewButton } from "@/components/erp/list-toolbar";
 import { withPageTiming } from "@/lib/page-timing";
 import { GuardedLink } from "@/components/erp/guarded-link";
@@ -575,6 +577,9 @@ async function SalesPage({
         from={effectiveFrom}
         to={effectiveTo}
       />
+      <Suspense fallback={null}>
+        <DueOrdersSection kind="sale" />
+      </Suspense>
 
       <form method="get" id="sales-search-form" className="erp-field-grid">
         <div className="erp-field erp-span-2">
