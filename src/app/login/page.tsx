@@ -28,7 +28,8 @@ const LOGIN_PENDING_MESSAGES = [
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const next = searchParams.get("next");
+  // 로그아웃(out=1) 직후에는 보던 화면 주소(next)를 따르지 않고 메인으로 간다. 세션이 끊겨 튕긴 경우(링크로 바로 들어온 QR 등)만 next 로 되돌아간다.
+  const next = searchParams.get("out") ? null : searchParams.get("next");
   const signupCompanyCode = searchParams.get("signupCompanyCode");
   const signupUsername = searchParams.get("signupUsername");
   const otherSessionNotice = searchParams.get("notice") === "other_session";

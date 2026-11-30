@@ -203,7 +203,8 @@ export function ErpShell({
           <RouteProgressBar />
           <ModifierSubmitGuard />
           <NavTimingReporter />
-          <TabBar />
+          {/* 회사 전환·대신 보기가 바뀌면 열려 있던 탭(이전 회사 화면 주소)을 버리고 메인만 남긴다 — 안 그러면 탭을 눌러 이전 회사의 상세 주소로 가서 오류가 난다 */}
+          <TabBar key={`${companyName ?? ""}|${impersonatingTenantName ?? ""}`} />
           {/* pathname을 key로 줘서 이동할 때마다 이 div를 새로 마운트시킨다 —
               안 그러면(그냥 내용만 바뀌면) 최초 진입 때 딱 한 번만 애니메이션이
               재생되고, 그 다음부터는 메뉴를 옮겨도 다시 재생되지 않는다. */}

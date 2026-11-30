@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { reportClientError } from "@/lib/report-client-error";
-import Link from "next/link";
 import { StateView } from "@/components/erp/state-view";
 
 // (dashboard) 레이아웃(타이틀바/트리메뉴) 아래 화면 하나가 렌더링 중
@@ -20,10 +20,24 @@ export default function DashboardError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  const [tries, setTries] = useState(0);
+  const [pending, startTransition] = useTransition();
   useEffect(() => {
     console.error(error);
     reportClientError(error);
   }, [error]);
+
+  // reset() 만으로는 서버 데이터를 다시 받지 않아 같은 오류가 반복됐다 — router.refresh()와 함께 불러 서버 화면까지 새로 그린다.
+  const retry = () => {
+    setTries((n) => n + 1);
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  };
+  // 메인 화면으로는 "전체 새로고침"으로 이동한다 — 화면 안에 남은 이전 회사 정보·캐시를 모두 버린다(회사 전환 직후 오류가 안 풀리던 문제).
+  const goMain = () => window.location.assign("/dashboard");
 
   return (
     <StateView
@@ -44,16 +58,17 @@ export default function DashboardError({
       }
       actions={
         <>
-          <button type="button" onClick={() => reset()} className="erp-btn erp-btn-primary">
-            다시 시도
+          <button type="button" onClick={retry} disabled={pending} className={`erp-btn ${tries >= 2 ? "" : "erp-btn-primary"}`}>
+            {pending ? "다시 불러오는 중..." : "다시 시도"}
           </button>
-          <Link href="/dashboard" className="erp-btn">
+          <button type="button" onClick={goMain} className={`erp-btn ${tries >= 2 ? "erp-btn-primary" : ""}`}>
             메인 화면으로
-          </Link>
+          </button>
         </>
       }
     >
-      네트워크가 잠시 불안정했거나 데이터량이 많아 시간이 오래 걸렸을 수 있습니다. 아래 버튼으로 다시 시도해보세요. 같은 화면에서 반복되면 아래 내용과 함께 운영자에게 알려주세요.
+      네트워크가 잠시 불안정했거나 데이터량이 많아 시간이 오래 걸렸을 수 있습니다. 아래 버튼으로 다시 시도해보세요.
+      {tries >= 2 && <> 두 번 이상 같은 오류가 나면 [메인 화면으로]를 눌러 처음부터 다시 시작하세요(회사를 전환한 직후라면 특히 그렇습니다).</>} 같은 화면에서 반복되면 아래 내용과 함께 운영자에게 알려주세요.
     </StateView>
   );
 }

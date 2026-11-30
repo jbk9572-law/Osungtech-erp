@@ -1,5 +1,6 @@
 "use server";
 
+import { recordServerError } from "@/lib/server-error-log";
 import { provisionMetadata } from "@/lib/auth-provisioning";
 import { refreshLayout } from "@/lib/layout-cache";
 import { isPasswordLongEnough, PASSWORD_TOO_SHORT_MESSAGE } from "@/lib/password-policy";
@@ -773,7 +774,11 @@ export async function startTenantImpersonation(_prevState: FormState, formData: 
   if (!tenantId) return { error: "회사를 먼저 선택해주세요." };
 
   const { error } = await supabase.rpc("start_tenant_impersonation", { p_tenant_id: tenantId });
-  if (error) return { error: `들어가는 데 실패했습니다: ${error.message}` };
+  if (error) {
+    // 실패 로그(failure_logs)는 회사에 속한 사용자만 저장할 수 있어 회사 없는 운영자 상태의 실패는 서버 오류 기록(관리자 > 서버 오류)에 남긴다.
+    await recordServerError(new Error(`회사 전환(들어가기) 실패: ${error.message}`), { path: `tenant:${tenantId}`, routePath: "tenant_impersonation_start", routeType: "action" });
+    return { error: `들어가는 데 실패했습니다: ${error.message}` };
+  }
 
   // 캐시를 안 비우고 redirect만 하면 이미 보던 화면이 직전(이전 회사) 레이아웃을 재사용해 회사명·로고가 안 바뀐다(사용자 지적).
   refreshLayout();
