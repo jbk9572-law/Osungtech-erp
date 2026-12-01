@@ -12,10 +12,10 @@ export type OnHandBase = { pendingByProduct: Map<string, PendingStock> };
 /** 이 창고의 "아직 날짜가 안 된" 입출고를 품목별로 모은다. */
 export async function loadWarehousePending(supabase: SupabaseClient<Database>, warehouseId: string): Promise<Map<string, PendingStock>> {
   if (!warehouseId) return new Map();
-  const rows = await fetchAllRows<{ product_id: string; type: string; quantity: number }>((from, to) =>
+  const rows = await fetchAllRows<{ product_id: string; type: string; quantity: number; reference: string | null }>((from, to) =>
     supabase
       .from("inventory_transactions")
-      .select("product_id, type, quantity")
+      .select("product_id, type, quantity, reference")
       .eq("warehouse_id", warehouseId)
       .gt("transaction_date", todayKstStr())
       .order("id", { ascending: true })

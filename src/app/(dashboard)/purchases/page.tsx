@@ -551,6 +551,11 @@ async function PurchasesPage({
             </ToolbarMenu>
           </>
         }
+        after={
+          <Suspense fallback={null}>
+            <DueOrdersSection kind="purchase" items={due} open={check === "1"} />
+          </Suspense>
+        }
         legacy={
           <>
       <DateRangeQuickFilters

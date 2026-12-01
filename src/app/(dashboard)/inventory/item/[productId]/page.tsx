@@ -67,7 +67,7 @@ export default async function InventoryProductHistoryPage({
       p_to: to,
     }),
     // 오늘(KST) 뒤 날짜로 미리 입력한 입출고 — 맨 위 "현재 재고"에 포함돼 있어서, 실재고와 예정분을 나눠 보여 주려고 따로 읽는다.
-    supabase.from("inventory_transactions").select("product_id, type, quantity").eq("product_id", productId).gt("transaction_date", todayKstStr()),
+    supabase.from("inventory_transactions").select("product_id, type, quantity, reference").eq("product_id", productId).gt("transaction_date", todayKstStr()),
   ]);
 
   if (!product) {

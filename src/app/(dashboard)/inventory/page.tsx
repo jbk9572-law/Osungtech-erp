@@ -182,7 +182,7 @@ async function InventoryGrid({ q, asof }: { q?: string; asof?: string }) {
   }
   const { data: pendingTx, error: pendingError } = await supabase
     .from("inventory_transactions")
-    .select("product_id, type, quantity")
+    .select("product_id, type, quantity, reference")
     .gt("transaction_date", todayKstStr())
     .limit(5000);
   if (pendingError) throw new Error(`예정 재고를 불러오지 못했습니다: ${pendingError.message}`);
