@@ -36,6 +36,8 @@ const ALLOWLIST = {
   "lib/dev-seed/run.ts": ["system", "개발용 더미 데이터"],
   "lib/mail/sync-all.ts": ["system", "메일 동기화 크론"],
   "lib/messenger-system-alerts.ts": ["system", "메신저 알림 크론"],
+  "lib/messenger-all-channel.ts": ["system", "메신저 \"전체\" 채널 조회/생성 공용 함수(크론이 admin 클라이언트를 넘겨 받는다 — 호출하는 크론이 회사를 지정)"],
+  "lib/data-check-cron.ts": ["system", "매일 새벽 데이터 점검 크론(CRON_SECRET 인증 라우트에서만 호출, 회사별로 DB 함수 run_data_checks_for_tenant 실행)"],
   "lib/notify.ts": ["system", "푸시 알림"],
   "lib/server-error-log.ts": ["system", "서버 렌더 오류 기록(onRequestError, 쓰기 전용 — 조회는 플랫폼 관리자 RLS)"],
   "lib/portal-account-actions.ts": ["user", "포털 계정 관리(직원)"],

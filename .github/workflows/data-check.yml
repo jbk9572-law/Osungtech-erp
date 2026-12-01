@@ -1,0 +1,20 @@
+name: Data integrity check
+
+# 매일 새벽 회사마다 "데이터 점검"(재고·전표·원가 기록이 서로 맞는지 9가지, 읽기 전용)을 돌리고 결과를 이력에 남긴다.
+# 문제가 새로 생겼을 때만 메신저 "전체" 채널로 알린다. messenger-alerts.yml과 같은 이유(Cloudflare Cron Trigger를 못 씀)로
+# GitHub Actions 스케줄을 쓰고, 같은 SITE_URL/CRON_SECRET 시크릿을 재사용한다(추가 설정 불필요, 추가 비용 없음).
+on:
+  schedule:
+    - cron: "30 18 * * *" # 매일 한국시간 03:30 (UTC 18:30) — 거래가 뜸한 새벽
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger data check
+        # -L 없이는 308 같은 첫 홉 리다이렉트를 "성공"으로 오해할 수 있다(messenger-alerts.yml과 같은 이유).
+        run: |
+          curl -sS -f -L --max-redirs 5 -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/data-check"

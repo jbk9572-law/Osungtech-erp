@@ -134,6 +134,8 @@ export const MENU_GROUPS: MenuGroup[] = [
       // 빌려줬다가 돌려받는 거래(별도 장부) — 등록은 매출 전표 등록의 "일시반출" 탭, 반납·취소는 이 화면.
       { label: "일시반출 현황", href: "/inventory/loans" },
       { label: "재고 실사", href: "/inventory/count" },
+      // 재고·전표·원가 기록이 서로 맞는지 9가지를 검사(읽기 전용) — 예전 재고 실사 화면의 "무결성 검사 실행"을 확장해 옮겼다.
+      { label: "데이터 점검", href: "/inventory/data-check" },
       { label: "QR 자동실사", href: "/inventory/count/scan" },
       { label: "QR 라벨 인쇄", href: "/inventory/qr-labels" },
       { label: "재고 부족 자동 발주 제안", href: "/inventory/reorder-suggestions" },

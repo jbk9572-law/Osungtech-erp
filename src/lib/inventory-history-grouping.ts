@@ -80,12 +80,17 @@ export function groupOrderCorrections(
     }
 
     const earliest = bucket[0];
-    const anchor = bucket[bucket.length - 1];
+    const last = bucket[bucket.length - 1];
+    // 삭제 여부는 "마지막 줄이 되돌림인가"로 보지 않는다 — 전표를 수정하면 되돌림과 재반영이 같은 순간(같은 시각)에 한꺼번에 기록돼
+    // 줄 순서가 뒤바뀔 수 있고, 그러면 멀쩡한 전표가 "삭제됨"으로 보였다(12/8 입고 예정이 취소로 보이던 문제).
+    // 대신 이 전표로 남은 효과의 합계와 전표 연결로 판단한다: 전표가 살아 있으면(href) 또는 효과가 남아 있으면(합계 ≠ 0) 삭제가 아니다.
+    const net = bucket.reduce((sum, r) => sum + r.signedQty, 0);
+    const live = bucket.some((r) => r.href);
+    const wasDeleted = !live && net === 0;
+    // 보여 줄 줄: 삭제면 마지막 줄(되돌림), 수정이면 마지막 "재반영"(되돌림이 아닌) 줄. 잔량은 순서와 상관없이 이 전표의 마지막 줄 기준(전부 반영된 값).
+    const anchor = wasDeleted ? last : ([...bucket].reverse().find((r) => r.type !== "adjustment") ?? last);
     const origQty = Math.abs(earliest.signedQty);
     const finalQty = Math.abs(anchor.signedQty);
-    // 되돌림만 있고 재반영이 없으면(anchor 자체가 adjustment) 그 전표가
-    // 삭제된 것이다 — 재발행이 있으면 "N개→M개로 수정"으로 표현한다.
-    const wasDeleted = anchor.type === "adjustment";
     const correctionNote = wasDeleted
       ? `${formatKoreanDate(earliest.date)} 등록된 ${formatNumber(origQty)}개가 삭제됨`
       : `${formatKoreanDate(earliest.date)} 등록 시 ${formatNumber(origQty)}개 → ${formatNumber(finalQty)}개로 수정`;
@@ -96,6 +101,7 @@ export function groupOrderCorrections(
       // 건이었는지 알 수 있게 최초 등록분의 거래처로 보충한다.
       partnerName: anchor.partnerName ?? earliest.partnerName,
       lotNumber: anchor.lotNumber ?? earliest.lotNumber,
+      balance: last.balance,
       correctionNote,
     });
   }

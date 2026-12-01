@@ -7,6 +7,7 @@ import { InventoryQrScanner } from "@/components/inventory-qr-scanner";
 import { WarehouseQuerySelect } from "@/components/warehouse-query-select";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { findWarehouseQuantity } from "@/lib/inventory-quantity";
+import { loadWarehousePending, onHandFor } from "@/lib/inventory-on-hand";
 import type { ScanProduct } from "@/lib/qr-count-scan";
 
 export default async function InventoryQrScanPage({
@@ -41,13 +42,15 @@ export default async function InventoryQrScanPage({
 
   const selectedWarehouseId = warehouseIdParam || warehouses[0]?.id || "";
 
+  // 전산 재고 = 오늘까지의 실재고(미래 날짜 입출고 제외) — 재고 실사 화면·저장 계산과 같은 기준
+  const pendingByProduct = await loadWarehousePending(supabase, selectedWarehouseId);
   const scanProducts: ScanProduct[] = products.map((p) => ({
     productId: p.id,
     sku: p.sku,
     name: p.name,
     spec: p.spec,
     unit: p.unit,
-    systemQuantity: findWarehouseQuantity(p.inventory, selectedWarehouseId),
+    systemQuantity: onHandFor(findWarehouseQuantity(p.inventory, selectedWarehouseId), pendingByProduct.get(p.id)).onHand,
     basePackageQty: p.base_package_qty,
     packageType: p.package_type,
   }));

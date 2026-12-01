@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveAllChannel } from "@/lib/messenger-all-channel";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { toKstDateStr } from "@/lib/kst-date";
 import { computePartyBalance, orderTotalWithVat, RECEIVABLE_OVERDUE_DAYS } from "@/lib/ar-ap";
@@ -136,34 +137,17 @@ export async function syncMessengerSystemAlerts(): Promise<AlertSyncResult> {
 
   // 테넌트별로 "전체" 채널을 찾거나 만들고, 모아둔 메시지를 한 번에 올린다.
   const channelCache = new Map<TenantKey, string | null>();
-  async function resolveAllChannel(tenantId: string, isDemo: boolean): Promise<string | null> {
+  async function resolveChannelCached(tenantId: string, isDemo: boolean): Promise<string | null> {
     const key = tenantKey(tenantId, isDemo);
     if (channelCache.has(key)) return channelCache.get(key) ?? null;
-
-    const { data: existingChannel } = await admin
-      .from("messenger_channels")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .eq("is_demo", isDemo)
-      .eq("type", "all")
-      .maybeSingle();
-    let channelId = existingChannel?.id ?? null;
-    if (!channelId) {
-      const { data: created, error } = await admin
-        .from("messenger_channels")
-        .insert({ tenant_id: tenantId, is_demo: isDemo, type: "all" })
-        .select("id")
-        .single();
-      if (error) console.error("전체 채널 생성 실패:", error.message);
-      channelId = created?.id ?? null;
-    }
+    const channelId = await resolveAllChannel(admin, tenantId, isDemo);
     channelCache.set(key, channelId);
     return channelId;
   }
 
   let posted = 0;
   for (const msg of toPost) {
-    const channelId = await resolveAllChannel(msg.tenantId, msg.isDemo);
+    const channelId = await resolveChannelCached(msg.tenantId, msg.isDemo);
     if (!channelId) continue;
     const { error } = await admin
       .from("messenger_messages")

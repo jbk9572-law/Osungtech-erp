@@ -47,20 +47,31 @@ export function parseAmount(v: string): number | null {
 }
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
-/** "2026. 11. 16." → "11월 16일 (일)". 읽을 수 없는 형식(예: "11.16 이월")은 그대로. */
+/** 목록 칸의 날짜 글을 읽는다 — "26.11.18"(모던 YY.MM.DD)과 "2026. 11. 18."(클래식)을 둘 다 읽는다. 년도가 없거나("11.16 이월") 날짜가 아니면 null. 뒤에 붙은 "이월" 같은 딱지 글자는 무시한다. */
+export function parseListDate(raw: string): { y: number; mo: number; d: number } | null {
+  const m = raw.match(/(?<!\d)(\d{4}|\d{2})\D+(\d{1,2})\D+(\d{1,2})(?!\d)/);
+  if (!m) return null;
+  const y = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1]);
+  const [mo, d] = [Number(m[2]), Number(m[3])];
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? { y, mo, d } : null;
+}
+/** 이월 딱지가 붙은 날짜 칸인지 — 칸 글자에 "이월"이 들어 있다. */
+const isCarryoverText = (raw: string) => raw.includes("이월");
+
+/** "26.11.16" / "2026. 11. 16." → "11월 16일 (월)". 읽을 수 없는 형식(예: "11.16 이월")은 그대로. */
 export function dateBandLabel(raw: string): string {
-  const m = raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-  if (!m) return raw;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  return `${mo}월 ${d}일 (${WEEK[new Date(y, mo - 1, d).getDay()]})`;
+  const p = parseListDate(raw);
+  if (!p) return raw;
+  return `${p.mo}월 ${p.d}일 (${WEEK[new Date(p.y, p.mo - 1, p.d).getDay()]})`;
 }
 
 /** 공유 이미지의 전표 순서 — 이월 건이 맨 위, 그 아래는 날짜 오름차순(오래된 날짜 먼저, 이월이 가장 오래된 것). 같은 날짜·같은 이월 안에서는 고른(입력) 순서를 지킨다.
  *  드래그한 순서나 목록 정렬과 상관없이 늘 같은 순서로 나오게 하려는 것(순서를 바꾸고 싶으면 이 한 곳만 고친다). */
 export function sortShareEntries<T extends { date: string }>(entries: T[]): T[] {
   const key = (d: string) => {
-    const m = d.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-    return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : null; // 연도가 없는 "10.28이월" 같은 값은 이월로 본다
+    if (isCarryoverText(d)) return null; // 이월 딱지가 붙은 칸("26.11.30이월", 년도 없는 "10.28이월")은 이월로 본다
+    const p = parseListDate(d);
+    return p ? p.y * 10000 + p.mo * 100 + p.d : null;
   };
   return entries
     .map((e, i) => ({ e, i, k: key(e.date) }))
@@ -70,10 +81,10 @@ export function sortShareEntries<T extends { date: string }>(entries: T[]): T[] 
 
 /** "2026. 11. 3." → "11/3 (화)". 읽을 수 없는 형식(예: "10.28이월")은 그대로. */
 export function dateShortLabel(raw: string): string {
-  const m = raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-  if (!m) return raw;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  return `${mo}/${d} (${WEEK[new Date(y, mo - 1, d).getDay()]})`;
+  const p = parseListDate(raw);
+  if (!p) return raw;
+  const base = `${p.mo}/${p.d} (${WEEK[new Date(p.y, p.mo - 1, p.d).getDay()]})`;
+  return isCarryoverText(raw) ? `${base} 이월` : base;
 }
 
 /** 공유 이미지의 묶음 구조 — 거래처 한 번 → (품명·규격·LOT이 같은 줄끼리) 묶음 → 날짜 줄들.

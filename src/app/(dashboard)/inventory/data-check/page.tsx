@@ -1,0 +1,78 @@
+import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
+import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
+import { ListPageHeader } from "@/components/erp/page-header";
+import { PageGuide } from "@/components/erp/page-guide";
+import {
+  InventoryDataCheckView,
+  type CheckDetail,
+  type CheckHistoryRow,
+  type CheckRun,
+  type CheckSummary,
+} from "@/components/inventory-data-check-view";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentActor } from "@/lib/current-actor";
+
+const KIND_LABEL = { auto: "자동", manual: "수동", fix: "바로잡기" } as const;
+
+// 데이터 점검 — 재고·전표·원가 기록이 서로 맞는지 9가지를 보는 화면(마이그레이션 293). 열면 가장 최근 결과(오늘 새벽 자동 검사 또는 마지막 수동 검사)를 바로 보여주고,
+// 새로 검사는 [지금 검사]를 눌렀을 때만 한다(전체 기록을 훑는 무거운 검사라 화면을 열 때마다 돌리지 않는다).
+export default async function InventoryDataCheckPage() {
+  const supabase = await createClient();
+  const { isAdmin } = await getCurrentActor(supabase);
+
+  // 검사 결과 한 줄(요약+상세)과 이력 10줄은 서로 독립이라 같이 기다린다.
+  const [latestRes, historyRes] = await Promise.all([
+    supabase
+      .from("data_check_runs")
+      .select("id, run_at, trigger_kind, run_by, duration_ms, check_count, problem_count, info_count, summary, details, profiles:run_by(full_name)")
+      .neq("trigger_kind", "fix")
+      .order("run_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("data_check_runs")
+      .select("id, run_at, trigger_kind, check_count, problem_count, info_count, note")
+      .order("run_at", { ascending: false })
+      .limit(10),
+  ]);
+
+  const r = latestRes.data as
+    | (NonNullable<typeof latestRes.data> & { profiles: { full_name: string | null } | null })
+    | null;
+  const run: CheckRun | null = r
+    ? {
+        id: r.id,
+        runAt: r.run_at,
+        triggerKind: r.trigger_kind,
+        runByName: r.profiles?.full_name ?? null,
+        durationMs: r.duration_ms,
+        checkCount: r.check_count,
+        problemCount: r.problem_count,
+        infoCount: r.info_count,
+        summary: (r.summary ?? []) as unknown as CheckSummary[],
+        details: (r.details ?? []) as unknown as CheckDetail[],
+      }
+    : null;
+  const history: CheckHistoryRow[] = (historyRes.data ?? []).map((h) => ({
+    id: h.id,
+    runAt: h.run_at,
+    kindLabel: KIND_LABEL[h.trigger_kind],
+    checkCount: h.check_count,
+    problemCount: h.problem_count,
+    infoCount: h.info_count,
+    note: h.note,
+  }));
+
+  return (
+    <div>
+      <KeyboardShortcuts shortcuts={{ Escape: { href: "/inventory" } }} />
+      <ListPageHeader title="재고관리 > 데이터 점검" />
+      <InventorySubTabs />
+      <PageGuide>
+        재고·전표·원가 기록이 서로 맞는지 9가지를 검사합니다. 검사는 데이터를 바꾸지 않고(읽기만), 매일 새벽에도 자동으로 돌아 문제가 있을 때만 알려 드립니다.
+        &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 위 9가지에 대해서만입니다 — 금액·미수금·생산 전표는 아직 검사하지 않습니다.
+      </PageGuide>
+      <InventoryDataCheckView run={run} history={history} isAdmin={isAdmin} />
+    </div>
+  );
+}
