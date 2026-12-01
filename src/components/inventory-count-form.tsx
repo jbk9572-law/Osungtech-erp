@@ -19,6 +19,9 @@ export type CountRow = {
   spec: string | null;
   unit: string | null;
   systemQuantity: number;
+  /** 오늘 뒤 날짜로 미리 입력한 입출고(전산 재고에는 안 들어 있는 예정분) — 참고로만 보여 준다 */
+  pendingIn?: number;
+  pendingOut?: number;
   basePackageQty: number | null;
   packageType?: string | null;
 };
@@ -340,7 +343,7 @@ export function InventoryCountForm({
               <th className="erp-col-xl">규격</th>
               <th className="erp-col-xl">포장수량</th>
               <th className="num erp-col-xl">
-                전산 재고
+                전산 실재고
               </th>
               <th className="num erp-col-xl">
                 실사 수량
@@ -369,6 +372,13 @@ export function InventoryCountForm({
                   </td>
                   <td className="num">
                     <QtyWithBoxes quantity={systemQuantity} basePackageQty={row.basePackageQty} unit={row.unit ?? ""} packageType={row.packageType} />
+                    {(row.pendingIn || row.pendingOut) ? (
+                      <div className="erp-u-muted erp-u-text-compact">
+                        {row.pendingIn ? `예정 입고 +${formatNumber(row.pendingIn)}` : ""}
+                        {row.pendingIn && row.pendingOut ? " · " : ""}
+                        {row.pendingOut ? `예정 출고 −${formatNumber(row.pendingOut)}` : ""}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="num">
                     <QuantityWithBoxInput

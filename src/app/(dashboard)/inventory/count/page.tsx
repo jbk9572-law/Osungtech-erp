@@ -12,6 +12,7 @@ import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { RecalculateCacheButton } from "@/components/recalculate-cache-button";
 import { formatNumber } from "@/lib/format-number";
 import { findWarehouseQuantity, sumInventoryQuantity } from "@/lib/inventory-quantity";
+import { loadWarehousePending, onHandFor } from "@/lib/inventory-on-hand";
 import { getCurrentActor } from "@/lib/current-actor";
 
 type CountTxRow = {
@@ -125,16 +126,23 @@ export default async function InventoryCountPage({
   // 간다).
   const selectedWarehouseId = warehouseIdParam || warehouses[0]?.id || "";
 
-  const rows: CountRow[] = products.map((p) => ({
-    productId: p.id,
-    sku: p.sku,
-    name: p.name,
-    spec: p.spec,
-    unit: p.unit,
-    systemQuantity: findWarehouseQuantity(p.inventory, selectedWarehouseId),
-    basePackageQty: p.base_package_qty,
-    packageType: p.package_type,
-  }));
+  // 전산 재고 = 오늘까지의 실재고(미래 날짜로 미리 입력한 입출고는 뺀다) — 저장 쪽 계산 기준과 같다. 예정분은 따로 보여 준다.
+  const pendingByProduct = await loadWarehousePending(supabase, selectedWarehouseId);
+  const rows: CountRow[] = products.map((p) => {
+    const h = onHandFor(findWarehouseQuantity(p.inventory, selectedWarehouseId), pendingByProduct.get(p.id));
+    return {
+      productId: p.id,
+      sku: p.sku,
+      name: p.name,
+      spec: p.spec,
+      unit: p.unit,
+      systemQuantity: h.onHand,
+      pendingIn: h.pendingIn,
+      pendingOut: h.pendingOut,
+      basePackageQty: p.base_package_qty,
+      packageType: p.package_type,
+    };
+  });
 
   // 안전재고 이하 경고는 실사 대상 창고와 무관하게 회사 전체(모든 창고
   // 합계) 기준이다 — 알림종/대시보드 배너(src/lib/notifications.ts)와
@@ -238,7 +246,7 @@ export default async function InventoryCountPage({
       <ListPageHeader title="재고관리 > 재고 실사" />
       <InventorySubTabs />
       <PageGuide>
-        전산 재고와 실제 수량을 비교해 맞추고, 지금까지의 실사 이력을 함께 확인합니다.
+        전산 실재고(오늘까지 들어오고 나간 것만 합친 수량)와 실제로 센 수량을 비교해 맞추고, 지금까지의 실사 이력을 함께 확인합니다. 날짜가 아직 안 된 입출고(예: 12/8 입고 예정)는 실재고에 넣지 않고 수량 아래에 따로 적습니다.
       </PageGuide>
 
       <div className="erp-kpi-row">

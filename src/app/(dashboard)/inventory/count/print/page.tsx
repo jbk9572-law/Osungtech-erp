@@ -2,6 +2,7 @@ import { packageUnitLabel } from "@/lib/package-qty";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { findWarehouseQuantity } from "@/lib/inventory-quantity";
+import { loadWarehousePending, onHandFor } from "@/lib/inventory-on-hand";
 import { todayKstStr } from "@/lib/kst-date";
 import { formatNumber } from "@/lib/format-number";
 import { PrintToolbar } from "@/components/erp/print-toolbar";
@@ -51,6 +52,8 @@ export default async function InventoryCountPrintPage({
   const selectedWarehouseId = warehouseId || warehouses[0]?.id || "";
   const selectedWarehouseName = warehouses.find((w) => w.id === selectedWarehouseId)?.name ?? "";
 
+  // 인쇄하는 실사표의 전산 재고도 화면과 같은 기준(오늘까지의 실재고)
+  const pendingByProduct = await loadWarehousePending(supabase, selectedWarehouseId);
   const rows = products
     .map((p) => ({
       id: p.id,
@@ -60,7 +63,7 @@ export default async function InventoryCountPrintPage({
       unit: p.unit,
       basePackageQty: p.base_package_qty,
     packageType: p.package_type,
-      systemQuantity: findWarehouseQuantity(p.inventory, selectedWarehouseId),
+      systemQuantity: onHandFor(findWarehouseQuantity(p.inventory, selectedWarehouseId), pendingByProduct.get(p.id)).onHand,
     }))
     .filter((r) => onlyNonZero !== "1" || r.systemQuantity !== 0);
 
