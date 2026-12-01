@@ -25,6 +25,30 @@ beforeEach(async () => {
       updated_at timestamptz default now(),
       tenant_id uuid default public.current_tenant_id(), is_demo boolean not null default false
     );
+    alter table public.customers add column if not exists tenant_id uuid default public.current_tenant_id();
+    alter table public.suppliers add column if not exists tenant_id uuid default public.current_tenant_id();
+    alter table public.warehouses add column if not exists tenant_id uuid default public.current_tenant_id();
+    create table public.tax_invoices (
+      id uuid primary key default gen_random_uuid(), tenant_id uuid default public.current_tenant_id(), is_demo boolean not null default false,
+      sales_order_id uuid, customer_id uuid, issue_date date not null default '2026-12-01',
+      supply_amount numeric not null default 0, tax_amount numeric not null default 0, total_amount numeric not null default 0
+    );
+    create table public.tax_invoice_items (
+      id uuid primary key default gen_random_uuid(), tax_invoice_id uuid not null, supply_amount numeric not null default 0, tax_amount numeric not null default 0
+    );
+    create table public.purchase_received_invoices (
+      id uuid primary key default gen_random_uuid(), tenant_id uuid default public.current_tenant_id(), is_demo boolean not null default false,
+      issue_date date not null default '2026-12-01', supplier_name text not null default 'S',
+      supply_amount numeric not null default 0, tax_amount numeric not null default 0, total_amount numeric not null default 0
+    );
+    create table public.customer_payments (
+      id uuid primary key default gen_random_uuid(), tenant_id uuid default public.current_tenant_id(), is_demo boolean not null default false,
+      customer_id uuid, paid_at date not null default '2026-12-01', amount numeric not null
+    );
+    create table public.supplier_payments (
+      id uuid primary key default gen_random_uuid(), tenant_id uuid default public.current_tenant_id(), is_demo boolean not null default false,
+      supplier_id uuid, paid_at date not null default '2026-12-01', amount numeric not null
+    );
     alter table public.tenants add column if not exists allow_negative_stock boolean not null default false;
     alter table public.tenants add column if not exists is_sandbox boolean not null default false;
   `);
@@ -255,6 +279,58 @@ describe("일부러 망가뜨리면 그 항목이 잡힌다 (미탐 없음)", ()
   });
 });
 
+describe("2단계: 금액·세금계산서·수금/지급·회사 섞임", () => {
+  const exec = (q: string) => h.db.exec(q);
+
+  it("세금계산서 공급가액 + 세액 ≠ 합계 (발행·받은 모두)", async () => {
+    await exec(`insert into public.tax_invoices (customer_id, supply_amount, tax_amount, total_amount) values ('${h.ids.customer}', 1000, 100, 1200)`);
+    await exec(`insert into public.purchase_received_invoices (supply_amount, tax_amount, total_amount) values (500, 50, 560)`);
+    expect((await collect()).filter((f) => f.c_key === "invoice_total")).toHaveLength(2);
+    expect(await errorKeys()).toEqual(["invoice_total"]);
+  });
+
+  it("세금계산서 금액 ≠ 품목 줄 합계", async () => {
+    const id = (await h.db.query<{ id: string }>(`insert into public.tax_invoices (customer_id, supply_amount, tax_amount, total_amount) values ('${h.ids.customer}', 1000, 100, 1100) returning id`)).rows[0].id;
+    await exec(`insert into public.tax_invoice_items (tax_invoice_id, supply_amount, tax_amount) values ('${id}', 600, 60), ('${id}', 300, 30)`);
+    expect(await errorKeys()).toEqual(["invoice_items"]);
+    await exec(`insert into public.tax_invoice_items (tax_invoice_id, supply_amount, tax_amount) values ('${id}', 100, 10)`);
+    expect(await errorKeys()).toEqual([]); // 줄 합계가 맞으면 사라짐
+  });
+
+  it("줄이 없는 정상 계산서는 오류 아님", async () => {
+    await exec(`insert into public.tax_invoices (customer_id, supply_amount, tax_amount, total_amount) values ('${h.ids.customer}', 1000, 100, 1100)`);
+    expect(await errorKeys()).toEqual([]);
+  });
+
+  it("(참고) 발행 계산서 공급가액 ≠ 매출 전표 금액 — 오류가 아니라 참고", async () => {
+    await createPurchase("2026-12-01", 100);
+    const so = await createSale("2026-12-05", 10); // 단가 300 × 10 = 3000
+    await exec(`insert into public.tax_invoices (sales_order_id, customer_id, supply_amount, tax_amount, total_amount) values ('${so}', '${h.ids.customer}', 2000, 200, 2200)`);
+    const found = await collect();
+    expect(found.filter((f) => f.c_severity === "error")).toEqual([]);
+    expect(found.map((f) => f.c_key)).toContain("invoice_vs_order");
+    await exec(`update public.tax_invoices set supply_amount = 3000, tax_amount = 300, total_amount = 3300`);
+    expect((await collect()).map((f) => f.c_key)).not.toContain("invoice_vs_order");
+  });
+
+  it("(참고) 0원 이하 수금·지급", async () => {
+    await exec(`insert into public.customer_payments (customer_id, amount) values ('${h.ids.customer}', 0)`);
+    await exec(`insert into public.supplier_payments (supplier_id, amount) values ('${h.ids.supplier}', -5)`);
+    expect((await collect()).filter((f) => f.c_key === "payment_sign")).toHaveLength(2);
+    expect(await errorKeys()).toEqual([]);
+  });
+
+  it("다른 회사 거래처가 내 수금·세금계산서에 연결됨", async () => {
+    const other = crypto.randomUUID();
+    const foreignCustomer = crypto.randomUUID();
+    await exec(`insert into public.tenants (id) values ('${other}'); insert into public.customers (id, tenant_id) values ('${foreignCustomer}', '${other}');`);
+    await exec(`insert into public.customer_payments (customer_id, amount) values ('${foreignCustomer}', 100)`);
+    await exec(`insert into public.tax_invoices (customer_id, supply_amount, tax_amount, total_amount) values ('${foreignCustomer}', 100, 10, 110)`);
+    const f = (await collect()).filter((x) => x.c_key === "tenant_mix");
+    expect(f.map((x) => x.c_label).sort()).toEqual(["발행 세금계산서", "수금 기록"]);
+  });
+});
+
 describe("실행·이력·격리", () => {
   it("[지금 검사]는 이력 한 줄을 남기고, 항목별 요약에 검사 대상 수가 들어간다", async () => {
     await createPurchase("2026-12-01", 100);
@@ -263,7 +339,7 @@ describe("실행·이력·격리", () => {
       `select trigger_kind, check_count, problem_count, summary from public.data_check_runs where id = $1`, [id],
     )).rows[0];
     expect(run.trigger_kind).toBe("manual");
-    expect(run.check_count).toBe(9);
+    expect(run.check_count).toBe(14);
     expect(run.problem_count).toBe(0);
     expect(run.summary.find((s) => s.key === "order_net")?.target).toBe(1);
     expect(run.summary.find((s) => s.key === "cache_vs_ledger")?.target).toBe(1);
