@@ -1,8 +1,9 @@
-import { Fragment } from "react";
 import Link from "next/link";
+import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
+import { ViewTabs } from "@/components/erp/view-tabs";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { MonthNavigator } from "@/components/erp/month-navigator";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
@@ -60,26 +61,15 @@ export default async function MonthlyReportPage({
   const suffix = `${qSuffix}${viewSuffix}`;
 
   const viewTabs = (
-        <nav className="erp-subtabs" aria-label="보기 방식">
-        <Link
-          href={`/reports/monthly?month=${month}${qSuffix}`}
-          className={`erp-subtab${view === "product" ? " active" : ""}`}
-        >
-          품목별
-        </Link>
-        <Link
-          href={`/reports/monthly?month=${month}${qSuffix}&view=supplier`}
-          className={`erp-subtab${view === "supplier" ? " active" : ""}`}
-        >
-          매입처별
-        </Link>
-        <Link
-          href={`/reports/monthly?month=${month}${qSuffix}&view=customer`}
-          className={`erp-subtab${view === "customer" ? " active" : ""}`}
-        >
-          매출처별
-        </Link>
-      </nav>
+    <ViewTabs
+      ariaLabel="보기 방식"
+      active={view}
+      tabs={[
+        { key: "product", label: "품목별", href: `/reports/monthly?month=${month}${qSuffix}` },
+        { key: "supplier", label: "매입처별", href: `/reports/monthly?month=${month}${qSuffix}&view=supplier` },
+        { key: "customer", label: "매출처별", href: `/reports/monthly?month=${month}${qSuffix}&view=customer` },
+      ]}
+    />
   );
 
   return (
