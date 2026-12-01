@@ -7,7 +7,7 @@ import { Ribbon } from "@/components/erp/ribbon";
 import { TreeMenu } from "@/components/erp/tree-menu";
 import { TabBar } from "@/components/erp/tab-bar";
 import { ThemeFeaturesProvider } from "@/lib/erp-theme-features";
-import { getThemeFeatures } from "@/lib/erp-theme-config";
+import { getThemeFeatures, normalizeTheme } from "@/lib/erp-theme-config";
 import { TOOLBAR_SLOT_ID } from "@/components/erp/list-toolbar";
 import { StatusBar } from "@/components/erp/status-bar";
 import { RouteProgressBar } from "@/components/erp/route-progress-bar";
@@ -74,17 +74,16 @@ export function ErpShell({
   // 버튼을 띄운다.
   impersonatingTenantName?: string | null;
   // 이 회사에 플랫폼 운영자가 지정한 화면 테마(tenants.theme) — 루트 .erp에 data-theme으로 얹는다(erp-theme.css의 [data-theme="…"] 블록).
-  // 기본 테마(classic-light)는 속성을 달지 않는다 — :root 값이 곧 기본 테마다.
+  // 클래식은 삭제돼 항상 모던(grid-modern/grid-modern2) 속성을 단다 — 옛 값·빈 값은 normalizeTheme이 모던으로 바꾼다.
   theme?: string | null;
   children: React.ReactNode;
   modal?: React.ReactNode;
 }) {
   // 드롭다운·팝오버처럼 body로 포털되는 요소는 .erp 바깥에 그려져 [data-theme]을 못 물려받는다 — 그래서 같은 속성을 <html>에도 단다
-  // (테마 값 블록은 [data-theme="…"] 선택자라 html과 .erp 어느 쪽에 있어도 적용된다). 기본 테마는 속성이 없다.
+  // (테마 값 블록은 [data-theme="…"] 선택자라 html과 .erp 어느 쪽에 있어도 적용된다).
   useEffect(() => {
     const root = document.documentElement;
-    if (theme && theme !== "classic-light") root.dataset.theme = theme;
-    else delete root.dataset.theme;
+    root.dataset.theme = normalizeTheme(theme);
     return () => {
       delete root.dataset.theme;
     };
@@ -145,7 +144,7 @@ export function ErpShell({
 
   return (
     <ThemeFeaturesProvider theme={theme}>
-    <div className={`erp${getThemeFeatures(theme).appChrome ? " erp-chrome-modern" : ""}${getThemeFeatures(theme).listFrameV2 ? " erp-frame-v2" : ""}`} data-theme={theme && theme !== "classic-light" ? theme : undefined}>
+    <div className={`erp${getThemeFeatures(theme).appChrome ? " erp-chrome-modern" : ""}${getThemeFeatures(theme).listFrameV2 ? " erp-frame-v2" : ""}`} data-theme={normalizeTheme(theme)}>
       <a href="#erp-main-content" className="erp-skip-link">
         본문으로 바로가기
       </a>

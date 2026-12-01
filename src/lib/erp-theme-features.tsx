@@ -2,12 +2,12 @@
 
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { GRID_CHECKBOX_WIDTH } from "@/lib/grid-sticky";
-import { getThemeFeatures, CLASSIC_FEATURES, type ThemeFeatures } from "@/lib/erp-theme-config";
+import { getThemeFeatures, MODERN_FEATURES, type ThemeFeatures } from "@/lib/erp-theme-config";
 import { formatKstDate, formatShortDate } from "@/lib/kst-date";
 
 export type { ThemeFeatures };
 
-const ThemeFeaturesContext = createContext<ThemeFeatures>(CLASSIC_FEATURES);
+const ThemeFeaturesContext = createContext<ThemeFeatures>(MODERN_FEATURES);
 
 export function ThemeFeaturesProvider({ theme, children }: { theme?: string | null; children: ReactNode }) {
   const features = getThemeFeatures(theme);

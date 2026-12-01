@@ -8,8 +8,7 @@ import { ErpSelect } from "@/components/erp/erp-select";
 type TenantOption = { id: string; name: string; theme: string };
 
 const THEME_LABELS: Record<string, string> = {
-  "classic-light": "Classic Light (기본)",
-  "grid-modern": "Grid Modern (모던 밀집 그리드)",
+  "grid-modern": "Grid Modern (모던 밀집 그리드 · 기본)",
   "grid-modern2": "Grid Modern 2 (규칙표 적용 · 미리보기)",
 };
 
@@ -24,11 +23,11 @@ const THEME_LABELS: Record<string, string> = {
 export function TenantThemeForm({ tenants }: { tenants: TenantOption[] }) {
   const [state, action, pending] = useActionState(setTenantTheme, undefined);
   const [tenantId, setTenantId] = useState(tenants[0]?.id ?? "");
-  const [theme, setTheme] = useState(tenants[0]?.theme ?? "classic-light");
+  const [theme, setTheme] = useState(tenants[0]?.theme ?? "grid-modern");
 
   function handleTenantChange(nextId: string) {
     setTenantId(nextId);
-    setTheme(tenants.find((t) => t.id === nextId)?.theme ?? "classic-light");
+    setTheme(tenants.find((t) => t.id === nextId)?.theme ?? "grid-modern");
   }
 
   if (!tenants.length) {

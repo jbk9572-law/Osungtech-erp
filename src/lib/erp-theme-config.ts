@@ -3,7 +3,7 @@
 // 테마가 "값(색·크기)"이 아니라 "구조"까지 다르게 쓰는 기능의 단일 목록.
 // 색/치수는 erp-theme.css의 [data-theme] 토큰이 맡고, 마크업이 달라져야 하는 것만 여기서 켠다 —
 // 화면 코드가 테마 이름을 직접 비교(if theme === ...)하지 않고 이 플래그만 읽게 하려는 것이다.
-// 새 테마를 추가하면 여기에 한 줄 추가한다(없으면 클래식과 같은 기본값).
+// 새 테마를 추가하면 여기에 한 줄 추가한다(없으면 모던과 같은 기본값). 클래식 테마는 삭제됐다(2026-12-01 사용자 결정, migration 299).
 export type ThemeFeatures = {
   /** 명세표 인쇄의 기본 서식 — 주소에 ?form=이 없을 때 쓴다(N = 우리가 설계한 새 공용 서식, B형 = 엔택스 0707 원본 복제, A형 = 엔택스 A형 복제). */
   defaultInvoiceForm: "A" | "B" | "N";
@@ -35,16 +35,21 @@ export type ThemeFeatures = {
   listFrameV2: boolean;
 };
 
-export const CLASSIC_FEATURES: ThemeFeatures = { defaultInvoiceForm: "B", rowNumbers: false, groupedHeader: false, stockNear: false, partnerPaymentTerms: false, gridSelectionStats: false, paymentStatusColumn: false, voucherLayout: false, kpiStrip: false, stockInsights: false, listSidePanel: false, denseLists: false, appChrome: false, listFrameV2: false };
+export const MODERN_FEATURES: ThemeFeatures = { defaultInvoiceForm: "N", rowNumbers: true, groupedHeader: true, stockNear: true, partnerPaymentTerms: true, gridSelectionStats: true, paymentStatusColumn: true, voucherLayout: true, kpiStrip: true, stockInsights: true, listSidePanel: true, denseLists: true, appChrome: true, listFrameV2: true };
+
+export const DEFAULT_THEME = "grid-modern";
 
 export const THEME_FEATURES: Record<string, ThemeFeatures> = {
-  "classic-light": CLASSIC_FEATURES,
-  "grid-modern": { defaultInvoiceForm: "N", rowNumbers: true, groupedHeader: true, stockNear: true, partnerPaymentTerms: true, gridSelectionStats: true, paymentStatusColumn: true, voucherLayout: true, kpiStrip: true, stockInsights: true, listSidePanel: true, denseLists: true, appChrome: true, listFrameV2: true },
+  "grid-modern": MODERN_FEATURES,
+  // 모던 2(미리보기): 구조 플래그는 모던과 같고 값(토큰)만 규칙표(design/SPEC.md)를 따른다.
+  "grid-modern2": MODERN_FEATURES,
 };
 
-// 모던 2(미리보기): 구조 플래그는 모던과 같고 새 목록 틀(listFrameV2)만 더 켠다. 값(토큰)은 모던과 같은 규칙표(design/SPEC.md).
-THEME_FEATURES["grid-modern2"] = { ...THEME_FEATURES["grid-modern"], listFrameV2: true };
+/** 저장된 값이 없거나 옛 값(classic-light 등)이면 모던으로 본다 — 화면 틀·data-theme 속성·구조 플래그가 항상 같은 테마를 가리키게 하는 단일 관문. */
+export function normalizeTheme(theme: string | null | undefined): string {
+  return theme && THEME_FEATURES[theme] ? theme : DEFAULT_THEME;
+}
 
 export function getThemeFeatures(theme: string | null | undefined): ThemeFeatures {
-  return (theme && THEME_FEATURES[theme]) || CLASSIC_FEATURES;
+  return THEME_FEATURES[normalizeTheme(theme)];
 }
