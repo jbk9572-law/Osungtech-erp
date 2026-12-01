@@ -1,4 +1,5 @@
-import { formatKstDate } from "@/lib/kst-date";
+import { formatKstDate, todayKstStr } from "@/lib/kst-date";
+import { stockBreakdown, sumPendingByProduct } from "@/lib/pending-stock";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import Link from "next/link";
 import { GridBadgeLink } from "@/components/grid/badge";
@@ -52,7 +53,7 @@ export default async function InventoryProductHistoryPage({
   // 마이그레이션 주석 참고).
   const { from, to } = defaultListRange(fromParam, toParam);
 
-  const [{ data: product }, { data: ledgerRowsRaw }] = await Promise.all([
+  const [{ data: product }, { data: ledgerRowsRaw }, { data: pendingTx }] = await Promise.all([
     supabase
       .from("products")
       .select(
@@ -65,6 +66,8 @@ export default async function InventoryProductHistoryPage({
       p_from: from,
       p_to: to,
     }),
+    // 오늘(KST) 뒤 날짜로 미리 입력한 입출고 — 맨 위 "현재 재고"에 포함돼 있어서, 실재고와 예정분을 나눠 보여 주려고 따로 읽는다.
+    supabase.from("inventory_transactions").select("product_id, type, quantity").eq("product_id", productId).gt("transaction_date", todayKstStr()),
   ]);
 
   if (!product) {
@@ -177,6 +180,9 @@ export default async function InventoryProductHistoryPage({
   // 창고가 여러 개면 [0]은 임의의 창고 하나만 가리켜, 아래 표에 보이는
   // (모든 창고 입출고를 합산한) 재고 잔량과 값이 어긋날 수 있었다.
   const currentQuantity = (product.inventory ?? []).reduce((sum, inv) => sum + Number(inv.quantity), 0);
+  // 현재 재고(미래 날짜 전표 포함)를 실재고·예정 입고/출고로 나눈다 — 재고현황의 같은 칸과 같은 계산(pending-stock.ts).
+  const stock = stockBreakdown(currentQuantity, sumPendingByProduct(pendingTx ?? []).get(productId));
+  const hasPending = stock.pendingIn !== 0 || stock.pendingOut !== 0;
 
   // 재고실사(submitStockCount)가 남긴 조정만 골라서 최근 편차 이력을
   // 별도로 보여준다 — 아래 전체 입출고내역 표에도 같은 행이 섞여 있지만,
@@ -199,6 +205,15 @@ export default async function InventoryProductHistoryPage({
             {product.spec && ` (${product.spec})`} · 현재 재고{" "}
             <QtyWithBoxes quantity={currentQuantity} basePackageQty={product.base_package_qty} packUnit={product.unit} packageType={product.package_type} />
             {product.unit ?? ""}
+            {hasPending && (
+              <>
+                {" "}
+                · 실재고 <b>{formatNumber(stock.onHand)}</b>
+                {stock.pendingIn !== 0 && <> · 예정 입고 +{formatNumber(stock.pendingIn)}</>}
+                {stock.pendingOut !== 0 && <> · 예정 출고 −{formatNumber(stock.pendingOut)}</>}
+                <span className="erp-u-muted"> (현재 재고에는 날짜가 아직 안 된 전표가 포함돼 있습니다)</span>
+              </>
+            )}
           </>
         }
       />

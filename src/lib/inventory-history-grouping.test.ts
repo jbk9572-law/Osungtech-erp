@@ -113,4 +113,30 @@ describe("groupOrderCorrections", () => {
     const result = groupOrderCorrections(rows);
     expect(result).toHaveLength(2);
   });
+
+  it("같은 시각에 기록된 수정(되돌림이 재반영보다 뒤에 정렬돼도)은 삭제가 아니라 수정으로 보여 준다 — 12/8 입고 예정 사례", () => {
+    const rows = [
+      row({ id: "a", date: "2026-12-08", type: "in", reference: "purchase_order:p1", signedQty: 500, href: "/purchases/p1", balance: 500 }),
+      row({ id: "b", date: "2026-12-08", type: "in", reference: "purchase_order:p1", signedQty: 500, href: "/purchases/p1", balance: 1000 }),
+      row({ id: "c", date: "2026-12-08", type: "adjustment", reference: "purchase_order_reversal:p1", signedQty: -500, balance: 500 }),
+    ];
+    const result = groupOrderCorrections(rows);
+    expect(result).toHaveLength(1);
+    expect(result[0].type).toBe("in");
+    expect(result[0].signedQty).toBe(500);
+    expect(result[0].balance).toBe(500);
+    expect(result[0].correctionNote).toContain("수정");
+    expect(result[0].correctionNote).not.toContain("삭제");
+  });
+
+  it("삭제된 전표(입고 + 되돌림, 전표 연결 없음)는 삭제로 보인다", () => {
+    const rows = [
+      row({ id: "a", date: "2026-12-07", type: "in", reference: "purchase_order:p2", signedQty: 500, href: null, balance: 500 }),
+      row({ id: "b", date: "2026-12-07", type: "adjustment", reference: "purchase_order_reversal:p2", signedQty: -500, balance: 0 }),
+    ];
+    const result = groupOrderCorrections(rows);
+    expect(result).toHaveLength(1);
+    expect(result[0].correctionNote).toContain("삭제");
+    expect(result[0].balance).toBe(0);
+  });
 });
