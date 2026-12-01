@@ -7,7 +7,7 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { canViewPage } from "@/lib/department-page-access";
 import { AccessWall } from "@/components/erp/access-wall";
 import { ExcelDownloadLink } from "@/components/erp/excel-download-link";
-import { ListTitleBar } from "@/components/erp/page-header";
+import { ListPageHeader, ListTitleBar } from "@/components/erp/page-header";
 import { getTenantTheme } from "@/lib/tenant-theme";
 import { getThemeFeatures } from "@/lib/erp-theme-config";
 
@@ -59,9 +59,7 @@ export default async function SubcontractorPayablesPage() {
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between">
-        <h1 className="erp-h1">생산관리 &gt; 외주비정산</h1>
-      </div>
+      <ListPageHeader title="생산관리 > 외주비정산" />
       <PageToolbar tools={<ExcelDownloadLink href="/api/subcontractor-payables/export" />} />
 
       <PageGuide>

@@ -1,3 +1,4 @@
+import { ListPageHeader } from "@/components/erp/page-header";
 import { attachFormulaRows } from "@/lib/item-formulas";
 import { loadInputFormulas } from "@/lib/input-formulas-server";
 import { notFound } from "next/navigation";
@@ -112,9 +113,7 @@ export default async function EditPurchasePage({
         <KeyboardShortcuts
           shortcuts={{ Escape: { href: `/purchases/${id}` } }}
         />
-        <h1 className="mb-4 erp-h1">
-          매입 거래 수정
-        </h1>
+        <ListPageHeader title="매입 거래 수정" />
         <p className="erp-grid-empty erp-u-mt-24">
           본인이 등록한 거래만 수정할 수 있습니다.
         </p>
@@ -146,16 +145,14 @@ export default async function EditPurchasePage({
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: `/purchases/${id}` } }} />
-      <div className="mb-3 flex items-center justify-between">
-        <h1 className="erp-h1">
-          매입 거래 수정
-        </h1>
-        <div className="erp-toolbar erp-u-mb-0">
+      <ListPageHeader
+        title="매입 거래 수정"
+        actions={
           <PaperCalcNavLink href={`/paper-calc?purchaseOrderId=${id}`} className="erp-btn">
             모조지 계산
           </PaperCalcNavLink>
-        </div>
-      </div>
+        }
+      />
       <NewPurchaseForm
         suppliers={suppliers ?? []}
         products={products ?? []}
