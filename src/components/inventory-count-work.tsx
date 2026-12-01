@@ -9,6 +9,7 @@ import { useActionState, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useRouter } from "next/navigation";
 import { submitStockCount } from "@/app/(dashboard)/inventory/actions";
 import { AttentionBar } from "@/components/erp/attention-bar";
+import { ViewTabs } from "@/components/erp/view-tabs";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { ConfirmDialog } from "@/components/erp/confirm-dialog";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
@@ -344,21 +345,16 @@ export function InventoryCountWork({
         trailing={<progress className="erp-progress" max={Math.max(summary.total, 1)} value={summary.entered} aria-label="입력 진행률" />}
       />
 
-      <nav className="erp-subtabs" aria-label="보기">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className={`erp-subtab${tab === t.key ? " active" : ""}`}
-            onClick={() => {
-              setTab(t.key);
-              resetLimit();
-            }}
-          >
-            {t.label} {formatNumber(tabCount(t.key, summary))}
-          </button>
-        ))}
-        <span className="erp-subtabs-tools">
+      <ViewTabs
+        ariaLabel="보기"
+        active={tab}
+        tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: formatNumber(tabCount(t.key, summary)) }))}
+        onSelect={(k) => {
+          setTab(k as CountTab);
+          resetLimit();
+        }}
+        tools={
+          <>
           {categories.length > 0 && (
             <select
               className="erp-input"
@@ -389,8 +385,9 @@ export function InventoryCountWork({
               resetLimit();
             }}
           />
-        </span>
-      </nav>
+        </>
+        }
+      />
 
       <FormMessage state={state} />
 

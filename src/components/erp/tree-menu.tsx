@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { getVisibleMenuGroups } from "@/lib/erp-menu";
+import { activeMenuHref, getVisibleMenuGroups } from "@/lib/erp-menu";
 
 type LeafItem = { label: string; href?: string };
 type GroupItem = { label: string; items: LeafItem[] };
@@ -140,12 +140,12 @@ export function TreeMenu({
 }) {
   const pathname = usePathname();
   const TREE: GroupItem[] = getVisibleMenuGroups(disabledFeatures, isAdmin, isManagerOrAdmin);
+  // 켜 둘 항목은 주소마다 하나 — 항목마다 startsWith 로 따로 판단하면 /inventory 와 /inventory/count 가 같이 켜진다(lib/erp-menu.ts activeMenuHref).
+  const activeHref = activeMenuHref(pathname);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const group of TREE) {
-      initial[group.label] = group.items.some(
-        (i) => i.href && pathname.startsWith(i.href),
-      );
+      initial[group.label] = group.items.some((i) => i.href && i.href === activeHref);
     }
     return initial;
   });
@@ -204,7 +204,7 @@ export function TreeMenu({
                           </span>
                         );
                       }
-                      const active = pathname.startsWith(item.href);
+                      const active = item.href === activeHref;
                       return (
                         <Link
                           key={item.label}

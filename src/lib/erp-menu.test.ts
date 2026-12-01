@@ -91,3 +91,26 @@ describe("MENU_ITEMS", () => {
     expect(MENU_ITEMS.some((i) => i.href === "/inventory/transfers")).toBe(true);
   });
 });
+
+import { activeMenuHref } from "./erp-menu";
+describe("activeMenuHref — 트리 메뉴에서 켜 둘 항목은 주소마다 하나", () => {
+  it("상위 주소(/inventory)가 하위 화면(/inventory/count)과 같이 켜지지 않는다", () => {
+    expect(activeMenuHref("/inventory")).toBe("/inventory");
+    expect(activeMenuHref("/inventory/count")).toBe("/inventory/count");
+    expect(activeMenuHref("/inventory/count/scan")).toBe("/inventory/count/scan");
+    expect(activeMenuHref("/inventory/count/new")).toBe("/inventory/count"); // 새 실사 모달은 재고 실사 아래
+  });
+  it("글자만 앞부분이 같은 다른 주소는 일치로 보지 않는다(마디 단위)", () => {
+    expect(activeMenuHref("/inventoryx")).toBeNull();
+  });
+  it("메뉴에 안 보이는 화면은 지정한 보이는 항목을 켠다", () => {
+    expect(activeMenuHref("/inventory/transfers/abc")).toBe("/inventory/warehouses");
+    expect(activeMenuHref("/inventory/lot-lookup")).toBe("/inventory");
+    expect(activeMenuHref("/announcements")).toBe("/board");
+    expect(activeMenuHref("/approvals")).toBe("/board");
+    expect(activeMenuHref("/approvals/lines")).toBe("/approvals/lines"); // 보이는 항목이 더 길게 맞으면 그것
+  });
+  it("메뉴에 없는 주소는 아무것도 켜지 않는다", () => {
+    expect(activeMenuHref("/nowhere")).toBeNull();
+  });
+});

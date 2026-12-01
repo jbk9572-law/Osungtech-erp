@@ -1,3 +1,5 @@
+import { ListPageHeader } from "@/components/erp/page-header";
+import { ViewTabs } from "@/components/erp/view-tabs";
 import { PortalLinkBar } from "@/components/portal-link-bar";
 import { selectInChunks } from "@/lib/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +63,7 @@ export default async function CustomerOrdersPage({
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/dashboard" } }} />
-      <h1 className="mb-3 erp-h1">생산관리 &gt; 거래처 발주 승인</h1>
+      <ListPageHeader title="생산관리 > 거래처 발주 승인" />
 
       <PageGuide>
         거래처가 외부 포털에서 넣은 발주 요청입니다. 승인하면 품목이
@@ -72,18 +74,7 @@ export default async function CustomerOrdersPage({
 
       <PortalLinkBar audience="거래처" />
 
-      <nav className="erp-subtabs" aria-label="발주 상태">
-        {TABS.map((t) => (
-          <a
-            key={t.key}
-            href={`/customer-orders?status=${t.key}`}
-            className={`erp-subtab${activeTab === t.key ? " active" : ""}`}
-            aria-current={activeTab === t.key ? "page" : undefined}
-          >
-            {t.label}
-          </a>
-        ))}
-      </nav>
+      <ViewTabs ariaLabel="발주 상태" active={activeTab} tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: `/customer-orders?status=${t.key}` }))} />
 
       <div className="flex flex-col gap-3">
         {(orders ?? []).map((o) => {

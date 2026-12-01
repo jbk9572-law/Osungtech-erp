@@ -8,7 +8,7 @@ import { ExcelImportForm } from "@/components/excel-import-form";
 import { ROLE_LABELS } from "@/lib/user-roles";
 import { getCurrentActor } from "@/lib/current-actor";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { ListPageHeader, FormSection } from "@/components/erp/page-header";
 import { AccessWall } from "@/components/erp/access-wall";
 import { PageGuide } from "@/components/erp/page-guide";
 import { importEmployeesExcel } from "@/app/(dashboard)/settings/users/actions";
@@ -50,20 +50,14 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
         바꾸도록 안내해주세요.
       </PageGuide>
 
-      <div className="erp-detail erp-u-mt-0 erp-u-mb-12">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">새 계정 생성</span>
-        </div>
-        <div className="erp-detail-body">
+      <div className="erp-u-mb-12">
+      <FormSection tabLabel="새 계정 생성">
           <CreateUserForm />
-        </div>
+              </FormSection>
       </div>
 
-      <div className="erp-detail erp-u-mt-0 erp-u-mb-12">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">엑셀 일괄등록</span>
-        </div>
-        <div className="erp-detail-body">
+      <div className="erp-u-mb-12">
+      <FormSection tabLabel="엑셀 일괄등록">
           <PageGuide className="mb-2">
             아이디/이름은 필수, 부서(조직도에 미리 등록돼 있어야 함)·직급·
             입사일(YYYY-MM-DD)·역할은 선택입니다. 비밀번호는 자동
@@ -72,7 +66,7 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
             입사일/역할만 갱신합니다.
           </PageGuide>
           <ExcelImportForm action={importEmployeesExcel} templateHref="/templates/employees-template.xlsx" />
-        </div>
+              </FormSection>
       </div>
 
       {dense && (

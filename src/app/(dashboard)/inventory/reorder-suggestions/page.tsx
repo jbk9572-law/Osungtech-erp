@@ -4,7 +4,8 @@ import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { PageGuide } from "@/components/erp/page-guide";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { formatNumber } from "@/lib/format-number";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { FormSection, ListPageHeader } from "@/components/erp/page-header";
+import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 
 type SuggestionRow = {
   productId: string;
@@ -102,6 +103,16 @@ export default async function ReorderSuggestionsPage() {
         작성&quot;으로 보내세요.
       </PageGuide>
 
+      {groups.length > 0 && (
+        <ListSummaryBar
+          items={[
+            { label: "부족 품목", value: `${formatNumber(lowStock.length)}개` },
+            { label: "매입처", value: `${formatNumber(groups.length)}곳` },
+            { label: "예상 매입금액", value: `${formatNumber(Math.round(lowStock.reduce((sum, r) => sum + r.suggestedQty * r.cost, 0)))}원` },
+          ]}
+        />
+      )}
+
       {groups.length === 0 && (
         <p className="erp-grid-empty erp-u-mt-24">
           안전재고 이하로 떨어진 품목이 없습니다.
@@ -124,26 +135,24 @@ export default async function ReorderSuggestionsPage() {
           : null;
 
         return (
-          <div key={group.supplierId ?? "none"} className="erp-detail erp-u-mt-0 erp-u-mb-12">
-            <div className="erp-detail-tabs erp-u-justify-between">
-              <span className="erp-detail-tab active">
-                {group.supplierName} · {group.rows.length}개 품목
-              </span>
-              {purchaseHref && purchaseRequestHref ? (
-                <div className="flex flex-wrap items-center gap-2 erp-u-m-4">
-                  <Link href={purchaseRequestHref} className="erp-btn">
-                    이 매입처로 구매요청 작성
-                  </Link>
-                  <Link href={purchaseHref} className="erp-btn erp-btn-primary">
-                    이 매입처로 매입 등록
-                  </Link>
-                </div>
-              ) : (
-                <PageGuide tone="info" className="m-1">
-                  품목에 매입처가 지정되어 있지 않아 바로 등록할 수 없습니다.
-                </PageGuide>
-              )}
-            </div>
+          <div key={group.supplierId ?? "none"} className="erp-u-mb-12">
+            <FormSection
+              tabLabel={`${group.supplierName} · ${group.rows.length}개 품목`}
+              actions={
+                purchaseHref && purchaseRequestHref ? (
+                  <>
+                    <Link href={purchaseRequestHref} className="erp-btn">
+                      이 매입처로 구매요청 작성
+                    </Link>
+                    <Link href={purchaseHref} className="erp-btn erp-btn-primary">
+                      이 매입처로 매입 등록
+                    </Link>
+                  </>
+                ) : (
+                  <span className="erp-u-muted erp-u-text-compact">품목에 매입처가 지정되어 있지 않아 바로 등록할 수 없습니다.</span>
+                )
+              }
+            >
             <div className="erp-grid-wrap has-card-view erp-u-border-none erp-u-radius-0">
               <table className="erp-grid">
                 <thead>
@@ -236,6 +245,7 @@ export default async function ReorderSuggestionsPage() {
                 <span className="erp-row-card-amount">{formatNumber(Math.round(totalEstimate))}원</span>
               </div>
             </div>
+            </FormSection>
           </div>
         );
       })}

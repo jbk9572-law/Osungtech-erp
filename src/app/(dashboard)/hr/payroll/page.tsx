@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { FormSection, ListPageHeader } from "@/components/erp/page-header";
 import { AccessWall } from "@/components/erp/access-wall";
 import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
@@ -129,19 +129,16 @@ export default async function PayrollPage({
         갱신되지 않습니다. 연말정산(다음 해 2월 정산)은 이 화면의 범위 밖입니다.
       </PageGuide>
 
-      <div className="erp-detail erp-u-mt-0">
-        <div className="erp-detail-tabs erp-u-justify-between" style={{ paddingRight: 12 }}>
-          <span className="erp-detail-tab active">{rateYear}년 급여 기준</span>
-          <span
-            className="text-xs font-medium"
-            style={{ color: isStale ? "var(--erp-warning)" : "var(--erp-text-muted)" }}
-          >
+      <FormSection
+        tabLabel={`${rateYear}년 급여 기준`}
+        actions={
+          <span className={`erp-u-text-xs erp-u-semibold ${isStale ? "erp-u-color-warning" : "erp-u-muted"}`}>
             {rates?.last_confirmed_at
               ? `최종 확인 ${rates.last_confirmed_at}${isStale ? ` (${daysSinceConfirm}일 경과 — 재확인 필요)` : ""}`
               : `${rateYear}년 요율이 아직 확인/등록되지 않았습니다.`}
           </span>
-        </div>
-        <div className="erp-detail-body">
+        }
+      >
           <PayrollRateSettingsForm
             action={setPayrollRateSettings}
             initial={{
@@ -155,15 +152,10 @@ export default async function PayrollPage({
               sourceNote: rates?.source_note ?? null,
             }}
           />
-        </div>
-      </div>
+      </FormSection>
 
       <div className="erp-u-mt-14">
-        <div className="erp-detail erp-u-mt-0">
-          <div className="erp-detail-tabs">
-            <span className="erp-detail-tab active">직원 급여정보</span>
-          </div>
-          <div className="erp-detail-body">
+        <FormSection tabLabel="직원 급여정보">
             <PageGuide>
               월 기본급과 부양가족 수(본인 포함)를 설정합니다. 급여명세 생성 시
               기본급으로 4대보험을, 부양가족 수로 간이세액표를 조회해 소득세를
@@ -212,16 +204,11 @@ export default async function PayrollPage({
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+                  </FormSection>
       </div>
 
       <div className="erp-u-mt-14">
-        <div className="erp-detail erp-u-mt-0">
-          <div className="erp-detail-tabs">
-            <span className="erp-detail-tab active">간이세액표</span>
-          </div>
-          <div className="erp-detail-body">
+        <FormSection tabLabel="간이세액표">
             <PageGuide>
               근로소득 간이세액표(월급여 구간 × 부양가족 수별 소득세)입니다. 국세청
               홈택스에서 최신 표를 내려받아 아래 템플릿 형식에 맞춰 업로드하세요 —
@@ -264,16 +251,11 @@ export default async function PayrollPage({
                 deleteAction={deleteWithholdingBracket}
               />
             </div>
-          </div>
-        </div>
+                  </FormSection>
       </div>
 
       <div className="erp-u-mt-14">
-        <div className="erp-detail erp-u-mt-0">
-          <div className="erp-detail-tabs">
-            <span className="erp-detail-tab active">급여명세</span>
-          </div>
-          <div className="erp-detail-body">
+        <FormSection tabLabel="급여명세">
             <PageGuide>
               4대보험과 소득세/지방소득세(간이세액표 기준)가 반영된 급여명세입니다.
               확정 전까지는 다시 생성하면 값이 갱신되고, 확정 후에는 유지됩니다.
@@ -425,8 +407,7 @@ export default async function PayrollPage({
               </div>
               </>
             )}
-          </div>
-        </div>
+                  </FormSection>
       </div>
     </div>
   );

@@ -26,7 +26,14 @@ export function StickyListHeads() {
       const tb = toolbarOf(page);
       return tb && getComputedStyle(tb).position === "sticky" ? Math.ceil(tb.getBoundingClientRect().height) : 0;
     };
-    const stickTopOf = (page: HTMLElement) => page.getBoundingClientRect().top + stickOffsetOf(page);
+    // 머릿글 복사본(position: fixed)이 뜰 화면 위치 — 도구 줄이 붙어 있으면 그 "실제 아랫줄"에 맞춘다.
+    // 예전에는 페이지 윗선 + 도구 줄 높이로 계산해서, 페이지 안쪽 여백(--erp-page-pad 18px)만큼 도구 줄 뒤로 숨었다(도구 줄은 여백 아래에 붙는다).
+    // 도구 줄이 없으면 페이지 윗선 + 안쪽 윗여백 — CSS(th sticky)가 붙는 자리와 같다.
+    const stickTopOf = (page: HTMLElement) => {
+      const tb = toolbarOf(page);
+      if (tb && getComputedStyle(tb).position === "sticky") return Math.ceil(tb.getBoundingClientRect().bottom);
+      return page.getBoundingClientRect().top + (parseFloat(getComputedStyle(page).paddingTop) || 0);
+    };
 
     const bind = (wrap: HTMLElement) => {
       const page = wrap.closest<HTMLElement>(".erp-page");

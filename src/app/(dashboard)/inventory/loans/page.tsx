@@ -1,14 +1,12 @@
 import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
-import Link from "next/link";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
-import { GridBadge } from "@/components/grid/badge";
-import { DateRangeQuickFilters } from "@/components/erp/date-range-quick-filters";
-import { StockLoanActions } from "@/components/stock-loan-actions";
+import { ViewTabs } from "@/components/erp/view-tabs";
+import { LoanListA, type LoanListRow } from "@/components/grid/loan-list-a";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { formatNumber } from "@/lib/format-number";
 import { todayKstStr } from "@/lib/kst-date";
@@ -51,6 +49,29 @@ export default async function StockLoansPage({ searchParams }: { searchParams: P
     return q.order("loan_date", { ascending: false }).order("created_at", { ascending: false }).range(f, t);
   });
 
+  const rows: LoanListRow[] = loans.map((loan) => ({
+    id: loan.id,
+    loanDate: loan.loan_date,
+    dueDate: loan.due_date,
+    status: loan.status,
+    overdue: loan.status === "open" && !!loan.due_date && loan.due_date < today,
+    customerName: loan.customers?.name ?? null,
+    memo: loan.memo,
+    outstanding: loan.stock_loan_items.reduce((s, i) => s + (Number(i.quantity) - Number(i.returned_quantity)), 0),
+    itemsText: loan.stock_loan_items.map((i) => `${i.products?.name ?? "품목"}${i.products?.spec ? ` (${i.products.spec})` : ""} ${formatNumber(Number(i.quantity))}${i.products?.unit ?? ""}`).join(", "),
+    items: loan.stock_loan_items.map((i) => ({ id: i.id, name: i.products?.name ?? "품목", unit: i.products?.unit ?? "", quantity: Number(i.quantity), returned: Number(i.returned_quantity) })),
+  }));
+  const tabs = (
+    <ViewTabs
+      ariaLabel="반출 보기"
+      active={history ? "all" : "open"}
+      tabs={[
+        { key: "open", label: "반출 중", href: "/inventory/loans" },
+        { key: "all", label: "전체 이력", href: "/inventory/loans?view=all" },
+      ]}
+    />
+  );
+
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ F2: { href: "/sales/new" }, Escape: { href: "/inventory" } }} />
@@ -61,11 +82,7 @@ export default async function StockLoansPage({ searchParams }: { searchParams: P
         새 반출은 <GuardedLink href="/sales/new" className="underline">매출 전표 등록</GuardedLink>의 &quot;일시반출&quot; 탭에서 등록하세요.
       </PageGuide>
 
-      <nav className="erp-subtabs" aria-label="반출 보기">
-        <Link href="/inventory/loans" className={`erp-subtab${history ? "" : " active"}`} aria-current={history ? undefined : "page"}>반출 중</Link>
-        <Link href="/inventory/loans?view=all" className={`erp-subtab${history ? " active" : ""}`} aria-current={history ? "page" : undefined}>전체 이력</Link>
-      </nav>
-      {history && (
+      {history ? (
         <ListFilterBar
           formId="loans-search-form"
           basePath="/inventory/loans"
@@ -74,55 +91,13 @@ export default async function StockLoansPage({ searchParams }: { searchParams: P
           presets={getQuickDatePresets()}
           monthButtons={getYearMonthButtons()}
           hidden={{ view: "all" }}
-          legacy={<DateRangeQuickFilters basePath="/inventory/loans" presets={getQuickDatePresets()} monthButtons={getYearMonthButtons()} from={effectiveFrom} to={effectiveTo} extraParams={{ view: "all" }} />}
+          legacy={null}
+          after={tabs}
         />
+      ) : (
+        tabs
       )}
-
-      <div className="erp-grid-wrap">
-        <table className="erp-grid" style={{ width: "100%", minWidth: 960 }}>
-          <thead>
-            <tr>
-              <th className="erp-col-m">반출일</th>
-              <th className="erp-col-xxl">반출처</th>
-              <th>품목</th>
-              <th className="num erp-col-l">미반납 수량</th>
-              <th className="erp-col-xl">반납 예정일</th>
-              <th className="erp-col-m">상태</th>
-              <th className="erp-col-xw">처리</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loans.length === 0 && (
-              <tr>
-                <td colSpan={7} className="erp-grid-empty">
-                  {history ? "이 기간에 일시반출이 없습니다." : "반출 중인 물건이 없습니다."}
-                </td>
-              </tr>
-            )}
-            {loans.map((loan) => {
-              const outstanding = loan.stock_loan_items.reduce((s, i) => s + (Number(i.quantity) - Number(i.returned_quantity)), 0);
-              const overdue = loan.status === "open" && !!loan.due_date && loan.due_date < today;
-              const badge = STATUS_BADGE[loan.status];
-              return (
-                <tr key={loan.id}>
-                  <td>{loan.loan_date}</td>
-                  <td>{loan.customers?.name ?? "-"}</td>
-                  <td className="erp-u-wrap">
-                    {loan.stock_loan_items.map((i) => `${i.products?.name ?? "품목"}${i.products?.spec ? ` (${i.products.spec})` : ""} ${formatNumber(Number(i.quantity))}${i.products?.unit ?? ""}`).join(", ")}
-                    {loan.memo && <div className="erp-u-muted erp-u-text-xs">{loan.memo}</div>}
-                  </td>
-                  <td className="num">{loan.status === "open" ? formatNumber(outstanding) : "-"}</td>
-                  <td>
-                    {loan.due_date ?? "-"} {overdue && <GridBadge tone="danger">연체</GridBadge>}
-                  </td>
-                  <td><GridBadge tone={badge.tone}>{badge.label}</GridBadge></td>
-                  <td>{loan.status === "open" && <StockLoanActions loanId={loan.id} items={loan.stock_loan_items.map((i) => ({ id: i.id, name: i.products?.name ?? "품목", unit: i.products?.unit ?? "", outstanding: Number(i.quantity) - Number(i.returned_quantity), returned: Number(i.returned_quantity) }))} />}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <LoanListA rows={rows} history={history} />
     </div>
   );
 }

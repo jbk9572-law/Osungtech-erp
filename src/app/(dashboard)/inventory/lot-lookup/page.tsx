@@ -2,7 +2,7 @@ import { formatKstDate } from "@/lib/kst-date";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { FormSection, ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
 import { LotLookupSearchForm, LotLookupProductPicker } from "@/components/lot-lookup-search-form";
@@ -193,13 +193,7 @@ export default async function LotLookupPage({
             {formatNumber(totalIn - totalOut)}
           </PageGuide>
 
-          <div className="erp-detail erp-u-mt-0">
-            <div className="erp-detail-tabs">
-              <span className="erp-detail-tab active erp-u-cursor-default">
-                매입 이력 (입고) {purchaseHits.length}건
-              </span>
-            </div>
-            <div className="erp-detail-body">
+          <FormSection tabLabel={`매입 이력 (입고) ${purchaseHits.length}건`}>
               <div className="erp-grid-wrap has-card-view">
                 <table className="erp-grid">
                   <thead>
@@ -287,16 +281,10 @@ export default async function LotLookupPage({
                   </div>
                 )}
               </div>
-            </div>
-          </div>
+                      </FormSection>
 
-          <div className="erp-detail erp-u-mt-14">
-            <div className="erp-detail-tabs">
-              <span className="erp-detail-tab active erp-u-cursor-default">
-                매출 이력 (출고) {saleHits.length}건
-              </span>
-            </div>
-            <div className="erp-detail-body">
+          <div className="erp-u-mt-14">
+          <FormSection tabLabel={`매출 이력 (출고) ${saleHits.length}건`}>
               <div className="erp-grid-wrap has-card-view">
                 <table className="erp-grid">
                   <thead>
@@ -384,18 +372,11 @@ export default async function LotLookupPage({
                   </div>
                 )}
               </div>
-            </div>
+                      </FormSection>
           </div>
 
-          <div className="erp-detail erp-u-mt-14">
-            <div className="erp-detail-tabs">
-              <span className="erp-detail-tab active erp-u-cursor-default">
-                생산지시 이력 {workOrderHits.length}건
-                {workOrderMatchMode === "doc_no" && " · LOT 정확 일치"}
-                {workOrderMatchMode === "product" && " · 품목 기준(로트 단위 아님)"}
-              </span>
-            </div>
-            <div className="erp-detail-body">
+          <div className="erp-u-mt-14">
+          <FormSection tabLabel={`생산지시 이력 ${workOrderHits.length}건${workOrderMatchMode === "doc_no" ? " · LOT 정확 일치" : ""}${workOrderMatchMode === "product" ? " · 품목 기준(로트 단위 아님)" : ""}`}>
               <div className="erp-grid-wrap has-card-view">
                 <table className="erp-grid">
                   <thead>
@@ -466,7 +447,7 @@ export default async function LotLookupPage({
                 ))}
                 {workOrderHits.length === 0 && <p className="erp-grid-empty">생산지시 내역 없음</p>}
               </div>
-            </div>
+                      </FormSection>
           </div>
         </>
       )}

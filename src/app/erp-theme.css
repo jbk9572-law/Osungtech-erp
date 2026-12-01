@@ -11515,3 +11515,17 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
     min-width: 0;
   }
 }
+
+/* 카드 머리(FormSection) 오른쪽 끝의 버튼·상태 문구 자리 — 머리 줄은 탭 이름 왼쪽, 도구 오른쪽, 좁으면 줄바꿈 */
+.erp-detail-tabs-with-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: var(--erp-space-1);
+}
+.erp-detail-tabs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--erp-space-2);
+  padding-right: var(--erp-space-3);
+}
