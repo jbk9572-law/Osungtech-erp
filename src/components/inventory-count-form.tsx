@@ -24,6 +24,8 @@ export type CountRow = {
   pendingOut?: number;
   basePackageQty: number | null;
   packageType?: string | null;
+  /** 분류 이름 — 새 실사 작업 화면의 분류 거르기용(없어도 된다) */
+  categoryName?: string | null;
 };
 
 type SavedAdjustment = CountRow & { countedQuantity: number };

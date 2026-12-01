@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ALLOWLIST = {
-  "src/app/(dashboard)/inventory/count/page.tsx": "재고실사 회차 목록 — 구분이 재고실사로 정해져 있고 잔량 계산에만 이 함수를 쓴다",
+  "src/lib/inventory-count-data.ts": "재고실사 회차 목록(이력·상세 공용 조회) — 구분이 재고실사로 정해져 있고 잔량 계산에만 이 함수를 쓴다",
   "src/app/(dashboard)/settings/audit-log/page.tsx": "수기 재고 조정 탭 — 구분이 재고 조정으로 정해져 있고 잔량 계산에만 이 함수를 쓴다",
   "src/app/(dashboard)/inventory/actions.ts": "서버 액션(화면을 그리지 않음)",
 };
