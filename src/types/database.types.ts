@@ -2869,6 +2869,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      data_check_runs: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          is_demo: boolean;
+          run_at: string;
+          trigger_kind: "auto" | "manual" | "fix";
+          run_by: string | null;
+          duration_ms: number;
+          check_count: number;
+          problem_count: number;
+          info_count: number;
+          summary: Json;
+          details: Json;
+          note: string | null;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          run_at?: string;
+          trigger_kind: "auto" | "manual" | "fix";
+          run_by?: string | null;
+          duration_ms?: number;
+          check_count?: number;
+          problem_count?: number;
+          info_count?: number;
+          summary?: Json;
+          details?: Json;
+          note?: string | null;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          run_at?: string;
+          trigger_kind?: "auto" | "manual" | "fix";
+          run_by?: string | null;
+          duration_ms?: number;
+          check_count?: number;
+          problem_count?: number;
+          info_count?: number;
+          summary?: Json;
+          details?: Json;
+          note?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "data_check_runs_run_by_fkey";
+            columns: ["run_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stock_loans: {
         Row: {
           id: string;
@@ -6612,6 +6668,18 @@ export type Database = {
           cached: number;
           computed: number;
         }[];
+      };
+      run_data_checks: {
+        Args: Record<string, never>;
+        Returns: string;
+      };
+      run_data_checks_for_tenant: {
+        Args: { p_tenant: string };
+        Returns: string | null;
+      };
+      fix_order_date_mismatches: {
+        Args: Record<string, never>;
+        Returns: number;
       };
       recalculate_inventory_cache: {
         Args: Record<string, never>;

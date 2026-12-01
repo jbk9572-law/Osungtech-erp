@@ -1,6 +1,7 @@
 import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { formatKstDate, formatKstDateTime } from "@/lib/kst-date";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { InventoryCountForm, type CountRow } from "@/components/inventory-count-form";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
@@ -9,11 +10,9 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
 import { WarehouseQuerySelect } from "@/components/warehouse-query-select";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { RecalculateCacheButton } from "@/components/recalculate-cache-button";
 import { formatNumber } from "@/lib/format-number";
 import { findWarehouseQuantity, sumInventoryQuantity } from "@/lib/inventory-quantity";
 import { loadWarehousePending, onHandFor } from "@/lib/inventory-on-hand";
-import { getCurrentActor } from "@/lib/current-actor";
 
 type CountTxRow = {
   id: string;
@@ -48,12 +47,9 @@ export default async function InventoryCountPage({
   searchParams: Promise<{ session?: string; verify?: string; warehouseId?: string }>;
 }) {
   const { session: sessionParam, verify: verifyParam, warehouseId: warehouseIdParam } = await searchParams;
-  const verifyRequested = verifyParam === "1";
+  // 예전 "무결성 검사 실행"(?verify=1) 주소로 온 링크·즐겨찾기는 데이터 점검 화면으로 보낸다.
+  if (verifyParam === "1") redirect("/inventory/data-check");
   const supabase = await createClient();
-  // recalculate_inventory_cache()가 DB에서 관리자 전용으로 막힌다
-  // (migration 207) — 누르면 에러만 나는 버튼을 운영자(staff)에게
-  // 보여주지 않는다(adminOnly 메뉴 항목과 같은, 이 앱의 기존 관례).
-  const { isAdmin } = await getCurrentActor(supabase);
 
   const [products, warehouses, countTx] = await Promise.all([
     fetchAllRows<{
@@ -91,34 +87,6 @@ export default async function InventoryCountPage({
         .range(from, to),
     ),
   ]);
-
-  // "실사가 말도 안 되게 벌어진다"는 지적에 대한 실측 검증용 — products.
-  // inventory(캐시된 값, apply_inventory_transaction 트리거가 매번 갱신)와
-  // 전체 거래이력을 직접 다시 더한 값이 실제로 일치하는지 전수 비교한다.
-  // 둘이 다르면 캐시 자체가 잘못 갱신된 소프트웨어 버그이고, 둘이 같다면
-  // 실사에서 보이는 큰 차이는 코드 문제가 아니라 실제 현실(파손/누락 등)의
-  // 반영이라는 뜻이다 — DB에 직접 접근하지 않고도 화면에서 바로 확인된다.
-  //
-  // 예전엔 inventory_transactions 테이블 전체를 필터 없이 fetchAllRows로
-  // Worker까지 통째로 끌어와 JS에서 다시 더했다 — 거래 이력이 쌓인
-  // 테넌트에서 "무결성 검사 실행" 버튼을 누르면 Cloudflare Workers의
-  // 요청당 리소스 한도를 넘겨 "Worker exceeded resource limits"로 사이트
-  // 전체가 죽는 사고로 이어졌다. get_customer_balances()와 같은 방식으로
-  // 합산 자체를 SQL 집계로 DB 안에서 끝내는 RPC로 옮겨서, 불일치가 있는
-  // 품목 행만 받아온다(migration 155). 그래서 자동 실행 자체를 막을
-  // 필요도 없어졌지만, 평소엔 안 쓰는 검증 기능을 매번 계산할 이유는
-  // 없어서 버튼을 눌렀을 때(?verify=1)만 호출하는 것은 그대로 둔다.
-  const warehouseNameById = new Map(warehouses.map((w) => [w.id, w.name]));
-  const cacheMismatches = verifyRequested
-    ? ((await supabase.rpc("get_inventory_cache_mismatches")).data ?? []).map((m) => ({
-        sku: m.sku,
-        name: m.name,
-        spec: m.spec,
-        warehouseName: warehouseNameById.get(m.warehouse_id) ?? "-",
-        cached: Number(m.cached),
-        computed: Number(m.computed),
-      }))
-    : [];
 
   // 실사는 실제로 물건을 세는 그 창고 하나를 대상으로 한다 — 창고가
   // 1개면 그 창고, 2개 이상이면 쿼리 파라미터(?warehouseId=)로 고른
@@ -309,146 +277,11 @@ export default async function InventoryCountPage({
         </div>
       </div>
 
-      {/* "실사가 말도 안 되게 벌어진다"는 지적에 대한 실측 답변 — 화면에
-          보이는 전산 재고(products.inventory 캐시)가 전체 거래이력을 직접
-          다시 더한 값과 실제로 일치하는지 전 품목 전수 비교한다. 여기가
-          비어 있으면(정상) 실사에서 보이는 차이는 소프트웨어 버그가 아니라
-          실제 현실(파손/누락 등)이 그대로 반영된 것이라는 뜻이다.
-          inventory_transactions 전체를 훑는 무거운 검사라 페이지를 열
-          때마다 자동으로 돌리지 않고 버튼으로 직접 실행할 때만 계산한다
-          (allTx 선언부 주석 참고 — 자동 실행이 Cloudflare Workers 리소스
-          한도 초과 사고의 원인이었다). */}
-      <div
-        className="erp-detail erp-u-mt-0 erp-u-mb-16"
-        style={{ borderColor: verifyRequested
-            ? cacheMismatches.length > 0
-              ? "var(--erp-danger)"
-              : "var(--erp-success)"
-            : undefined }}
-      >
-        <div className="erp-detail-tabs erp-u-justify-between" style={{ paddingRight: 12 }}>
-          <span className="erp-detail-tab active erp-u-cursor-default" style={{ borderRight: "none" }}>
-            재고 캐시 정합성 검증
-          </span>
-          {verifyRequested ? (
-            <GridBadge tone={cacheMismatches.length > 0 ? "danger" : "ok"}>
-              {cacheMismatches.length > 0
-                ? `불일치 ${cacheMismatches.length}건 발견`
-                : `전체 ${products.length}개 품목 정상`}
-            </GridBadge>
-          ) : (
-            <Link
-              href={`/inventory/count?verify=1${sessionParam ? `&session=${encodeURIComponent(sessionParam)}` : ""}`}
-              className="erp-btn"
-              style={{ margin: 4 }}
-            >
-              무결성 검사 실행
-            </Link>
-          )}
-        </div>
-        <div className="erp-detail-body">
-          {!verifyRequested ? (
-            <PageGuide>
-              전체 입출고/조정 이력을 처음부터 다시 더해 화면에 보이는 전산 재고(캐시)와 맞는지
-              전 품목 비교합니다 — 거래 이력이 많을수록 시간이 걸릴 수 있어 버튼을 눌렀을 때만
-              실행됩니다.
-            </PageGuide>
-          ) : cacheMismatches.length === 0 ? (
-            <PageGuide>
-              화면에 보이는 전산 재고(캐시)와 입출고/조정 이력을 처음부터 전부 다시 더한 값을 전
-              품목 비교한 결과, 차이가 있는 품목이 없습니다. 즉 이 화면의 계산 로직 자체에는 문제가
-              없고, 실사에서 나오는 큰 차이는 실제 재고 유실·파손·누락 등 현실이 그대로 반영된
-              것입니다.
-            </PageGuide>
-          ) : (
-            <>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs erp-u-danger">
-                  ⚠ 아래 품목은 화면의 전산 재고와 실제 거래이력 합계가 다릅니다 — 소프트웨어
-                  계산/캐시 문제일 가능성이 있으니 실사보다 먼저 이 목록부터 확인하세요.
-                </p>
-                {isAdmin ? (
-                  <RecalculateCacheButton />
-                ) : (
-                  <span className="text-xs erp-u-muted erp-u-shrink-0">
-                    자동 교정은 관리자 전용 기능입니다.
-                  </span>
-                )}
-              </div>
-              <div className="erp-grid-wrap has-card-view">
-                <table className="erp-grid">
-                  <thead>
-                    <tr>
-                      <th>SKU</th>
-                      <th>품목명</th>
-                      <th>규격</th>
-                      <th>창고</th>
-                      <th className="num erp-col-xl">
-                        화면 전산 재고
-                      </th>
-                      <th className="num erp-col-xl">
-                        이력 합계(정답)
-                      </th>
-                      <th className="num erp-col-m">
-                        차이
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cacheMismatches.map((m) => (
-                      <tr key={`${m.sku}:${m.warehouseName}`}>
-                        <td>{m.sku}</td>
-                        <td>{m.name}</td>
-                        <td className="erp-u-muted">{m.spec || "-"}</td>
-                        <td>{m.warehouseName}</td>
-                        <td className="num">{formatNumber(m.cached)}</td>
-                        <td className="num">{formatNumber(m.computed)}</td>
-                        <td className="num erp-u-bold erp-u-danger">
-                          {(m.cached - m.computed > 0 ? "+" : "") + formatNumber((m.cached - m.computed))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="erp-row-card-list">
-                {cacheMismatches.map((m) => (
-                  <div className="erp-row-card" key={`${m.sku}:${m.warehouseName}`}>
-                    <div className="erp-row-card-head">
-                      <span className="erp-row-card-partner">{m.name}</span>
-                      <span className="erp-row-card-date">{m.sku}</span>
-                    </div>
-                    <dl className="erp-order-item-fields">
-                      <div>
-                        <dt>규격</dt>
-                        <dd>{m.spec || "-"}</dd>
-                      </div>
-                      <div>
-                        <dt>창고</dt>
-                        <dd>{m.warehouseName}</dd>
-                      </div>
-                      <div>
-                        <dt>화면 전산 재고</dt>
-                        <dd>{formatNumber(m.cached)}</dd>
-                      </div>
-                      <div>
-                        <dt>이력 합계(정답)</dt>
-                        <dd>{formatNumber(m.computed)}</dd>
-                      </div>
-                      <div>
-                        <dt>차이</dt>
-                        <dd className="erp-u-bold erp-u-danger">
-                          {(m.cached - m.computed > 0 ? "+" : "") + formatNumber(m.cached - m.computed)}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+      {/* 재고 캐시 정합성 검증은 "데이터 점검" 화면(재고관리 > 데이터 점검)으로 옮겨 9가지 검사로 넓혔다. 이 화면에서는 안내만 한다. */}
+      <PageGuide>
+        저장 재고와 입출고 기록이 서로 맞는지는 <Link href="/inventory/data-check" className="underline">데이터 점검</Link>에서 확인합니다(전표·원가 기록까지 9가지 검사).
+      </PageGuide>
+
 
       <div className="mb-2 mt-6 flex items-baseline justify-between">
         <h2 className="text-sm font-bold text-[var(--erp-text)]">실사 이력</h2>

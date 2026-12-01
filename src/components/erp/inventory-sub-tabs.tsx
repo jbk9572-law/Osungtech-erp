@@ -11,6 +11,7 @@ const TABS = [
   { label: "재고현황", href: "/inventory", exact: true },
   { label: "일시반출", href: "/inventory/loans" },
   { label: "재고 실사", href: "/inventory/count" },
+  { label: "데이터 점검", href: "/inventory/data-check" },
   { label: "창고", href: "/inventory/warehouses" },
 ] as const;
 

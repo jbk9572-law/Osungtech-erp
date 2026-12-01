@@ -1,0 +1,497 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { FormMessage, type FormState } from "@/components/form-message";
+import { GridBadge } from "@/components/grid/badge";
+import { PageGuide } from "@/components/erp/page-guide";
+import {
+  MobileDetailSheet,
+  SheetCard,
+  useSheetCards,
+} from "@/components/grid/mobile-detail-sheet";
+import { formatNumber } from "@/lib/format-number";
+import { formatKstDateTime } from "@/lib/kst-date";
+import {
+  fixOrderDateMismatches,
+  recalculateAndRecheck,
+  runDataChecks,
+} from "@/app/(dashboard)/inventory/data-check/actions";
+
+export type CheckSummary = {
+  key: string;
+  label: string;
+  severity: "error" | "info";
+  target: number;
+  count: number;
+};
+export type CheckDetail = {
+  key: string;
+  severity: "error" | "info";
+  product_id: string | null;
+  warehouse_id: string | null;
+  ref_id: string | null;
+  label: string;
+  expected: number | null;
+  actual: number | null;
+  detail: string | null;
+};
+export type CheckRun = {
+  id: string;
+  runAt: string;
+  triggerKind: "auto" | "manual" | "fix";
+  runByName: string | null;
+  durationMs: number;
+  checkCount: number;
+  problemCount: number;
+  infoCount: number;
+  summary: CheckSummary[];
+  details: CheckDetail[];
+};
+export type CheckHistoryRow = {
+  id: string;
+  runAt: string;
+  kindLabel: string;
+  checkCount: number;
+  problemCount: number;
+  infoCount: number;
+  note: string | null;
+};
+
+// 항목마다 "무슨 뜻인지"와 눌러서 할 수 있는 조치. 날짜·재고 합계 두 가지만 버튼으로 고치고 나머지는 사람이 판단한다(자동으로 고치면 더 큰 문제가 될 수 있어서).
+const HELP: Record<
+  string,
+  { meaning: string; fix?: "dates" | "cache"; hint?: string }
+> = {
+  cache_vs_ledger: {
+    meaning: "화면에 보이는 저장 재고가 입출고 기록을 전부 더한 값과 다릅니다.",
+    fix: "cache",
+  },
+  order_date: {
+    meaning:
+      "수정·삭제로 생긴 되돌림 기록의 날짜가 원래 전표 날짜와 달라, 입출고내역의 순서와 잔량이 틀어질 수 있습니다.",
+    fix: "dates",
+  },
+  order_net: {
+    meaning: "전표 수량과 그 전표에 딸린 입출고 기록의 합이 맞지 않습니다.",
+    hint: "전표를 열어 수량을 확인하고, 필요하면 전표를 한 번 수정해 저장하면 기록이 다시 만들어집니다.",
+  },
+  fifo_layer: {
+    meaning:
+      "입고분의 남은 수량이 (입고 수량 − 출고에 쓴 수량)과 다릅니다. 원가(선입선출) 계산에 영향이 있습니다.",
+    hint: "해당 매입 전표와 그 입고분을 쓴 매출을 확인해 주세요.",
+  },
+  fifo_overuse: {
+    meaning: "한 출고 줄이 쓴 입고분의 합이 그 줄의 출고 수량보다 많습니다.",
+    hint: "해당 매출 전표를 열어 확인해 주세요.",
+  },
+  transfer_net: {
+    meaning: "창고 이동의 출발·도착 기록 합이 0이 아닙니다.",
+    hint: "창고 화면의 이동 이력에서 해당 이동을 확인해 주세요.",
+  },
+  negative_stock: {
+    meaning:
+      "재고가 0보다 작은 품목입니다(마이너스 허용 회사에서는 정상일 수 있어 '참고'로만 알려드립니다).",
+  },
+  pending_future: {
+    meaning:
+      "날짜가 아직 안 된 입출고(예정분)가 있어 '재고수량'과 '실재고'가 다르게 보이는 품목입니다. 오류가 아닙니다.",
+  },
+  tenant_mix: {
+    meaning:
+      "다른 회사 품목이 우리 회사의 전표·기록에 연결돼 있습니다. 보안과 관련된 문제라 바로 알려주세요.",
+    hint: "즉시 플랫폼 운영자에게 알려 주세요.",
+  },
+};
+
+const SHORT_TIME = {
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+} as const;
+const KIND_LABEL: Record<string, string> = {
+  auto: "자동",
+  manual: "수동",
+  fix: "바로잡기",
+};
+
+function toneOf(s: CheckSummary): "ok" | "danger" | "warn" {
+  if (s.count === 0) return "ok";
+  return s.severity === "error" ? "danger" : "warn";
+}
+const STATE_LABEL = { ok: "정상", danger: "문제", warn: "참고" } as const;
+
+function detailHref(d: CheckDetail): string | null {
+  if (
+    d.key === "order_date" ||
+    d.key === "order_net" ||
+    d.key === "fifo_overuse" ||
+    d.key === "fifo_layer"
+  ) {
+    if (d.ref_id && d.key !== "fifo_layer" && d.key !== "fifo_overuse")
+      return d.label.startsWith("매출")
+        ? `/sales/${d.ref_id}`
+        : `/purchases/${d.ref_id}`;
+  }
+  if (d.product_id) return `/inventory/item/${d.product_id}`;
+  return null;
+}
+
+function ActionButton({
+  action,
+  label,
+  pendingLabel,
+  primary,
+}: {
+  action: (s: FormState, f: FormData) => Promise<FormState>;
+  label: string;
+  pendingLabel: string;
+  primary?: boolean;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    action,
+    undefined,
+  );
+  return (
+    <form
+      action={formAction}
+      className="erp-u-flex erp-u-col erp-u-items-start erp-u-gap-6"
+    >
+      <button
+        type="submit"
+        disabled={pending}
+        className={primary ? "erp-btn erp-btn-primary" : "erp-btn"}
+      >
+        {pending ? pendingLabel : label}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function InventoryDataCheckView({
+  run,
+  history,
+  isAdmin,
+}: {
+  run: CheckRun | null;
+  history: CheckHistoryRow[];
+  isAdmin: boolean;
+}) {
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const summary = run?.summary ?? [];
+  const active = summary.find((s) => s.key === activeKey) ?? null;
+  const rows =
+    run && active ? run.details.filter((d) => d.key === active.key) : [];
+  const help = active ? HELP[active.key] : null;
+  const itemsChecked = summary.length;
+  const sorted = [...summary].sort(
+    (x, y) =>
+      Number(y.count > 0) - Number(x.count > 0) ||
+      (x.severity === "error" ? 0 : 1) - (y.severity === "error" ? 0 : 1),
+  );
+  const sheetCards = useSheetCards();
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const panel = (
+    <>
+      {!active || !help ? (
+        <p className="erp-detail-side-empty">
+          왼쪽 표에서 항목을 고르면 어긋난 곳과 조치를 보여줍니다.
+        </p>
+      ) : (
+        <>
+          <div className="erp-detail-side-hero">
+            <div className="erp-detail-side-chips">
+              <GridBadge tone={toneOf(active)}>
+                {STATE_LABEL[toneOf(active)]}
+              </GridBadge>
+            </div>
+            <b className="erp-detail-side-title">{active.label}</b>
+            <span className="erp-detail-side-date">
+              대상 {formatNumber(active.target)} · {active.count}건
+            </span>
+          </div>
+          <div className="erp-detail-side-sec">
+            <h4>무슨 뜻인가요?</h4>
+            <p className="erp-detail-side-note">{help.meaning}</p>
+          </div>
+          {active.count === 0 ? (
+            <div className="erp-detail-side-sec">
+              <p className="erp-detail-side-note">
+                이 항목은 어긋난 것이 없습니다.
+              </p>
+            </div>
+          ) : (
+            <div className="erp-detail-side-sec">
+              <h4>
+                어긋난 곳{" "}
+                {rows.length < active.count
+                  ? `(앞 ${rows.length}건만 표시)`
+                  : ""}
+              </h4>
+              {rows.map((d, i) => {
+                const href = detailHref(d);
+                return (
+                  <div
+                    key={`${d.ref_id ?? d.product_id}-${i}`}
+                    className="erp-detail-side-sec"
+                  >
+                    <b>{d.label}</b>
+                    <p className="erp-detail-side-note">
+                      {d.detail}
+                      {d.expected !== null &&
+                      d.actual !== null &&
+                      d.expected !== d.actual
+                        ? ` · 기대 ${formatNumber(d.expected)} / 실제 ${formatNumber(d.actual)}`
+                        : ""}
+                    </p>
+                    {href && (
+                      <Link href={href} className="erp-btn erp-btn-sm">
+                        {d.key === "order_date" || d.key === "order_net"
+                          ? "전표 보기"
+                          : "입출고내역"}
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {active.count > 0 && (
+            <>
+              <div className="erp-detail-side-sec">
+                {help.fix === "dates" && (
+                  <p className="erp-detail-side-note">
+                    수량·금액·현재 재고는 그대로이고, 입출고내역의 순서와 잔량
+                    표시만 바로잡힙니다. 이전 날짜는 이력에 남습니다.
+                  </p>
+                )}
+                {help.fix && !isAdmin && (
+                  <p className="erp-detail-side-note">
+                    바로잡기는 관리자만 할 수 있습니다. 관리자에게 알려 주세요.
+                  </p>
+                )}
+                {!help.fix && help.hint && (
+                  <p className="erp-detail-side-note">{help.hint}</p>
+                )}
+              </div>
+              {isAdmin && help.fix && (
+                <div className="erp-detail-side-actions">
+                  {help.fix === "dates" && (
+                    <ActionButton
+                      action={fixOrderDateMismatches}
+                      label={`날짜 바로잡기 (${active.count}건)`}
+                      pendingLabel="바로잡는 중…"
+                      primary
+                    />
+                  )}
+                  {help.fix === "cache" && (
+                    <ActionButton
+                      action={recalculateAndRecheck}
+                      label="저장 재고를 기록 합계에 맞추기"
+                      pendingLabel="맞추는 중…"
+                      primary
+                    />
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      <div className="erp-kpi-row">
+        <div className="erp-hero-card">
+          <div className="erp-hero-label">마지막 검사</div>
+          <div className="erp-hero-value">
+            {run ? formatKstDateTime(run.runAt, SHORT_TIME) : "-"}
+          </div>
+          <div className="erp-hero-sub">
+            {run
+              ? `${KIND_LABEL[run.triggerKind]}${run.runByName ? ` · ${run.runByName}` : ""} · ${(run.durationMs / 1000).toFixed(1)}초`
+              : "아직 검사한 적이 없습니다"}
+          </div>
+        </div>
+        <div className="erp-hero-card">
+          <div className="erp-hero-label">검사 항목</div>
+          <div className="erp-hero-value">{itemsChecked}개</div>
+          <div className="erp-hero-sub">
+            {run
+              ? `${formatNumber(summary.find((s) => s.key === "cache_vs_ledger")?.target ?? 0)}개 (품목·창고) 재고`
+              : "-"}
+          </div>
+        </div>
+        <div
+          className="erp-hero-card"
+          style={
+            run && run.problemCount > 0
+              ? { borderLeftColor: "var(--erp-danger)" }
+              : undefined
+          }
+        >
+          <div className="erp-hero-label">문제</div>
+          <div
+            className={`erp-hero-value${run && run.problemCount > 0 ? " erp-u-danger" : ""}`}
+          >
+            {run ? `${run.problemCount}건` : "-"}
+          </div>
+          <div className="erp-hero-sub">
+            {run
+              ? `${summary.filter((s) => s.severity === "error" && s.count > 0).length}개 항목`
+              : ""}
+          </div>
+        </div>
+        <div className="erp-hero-card">
+          <div className="erp-hero-label">참고</div>
+          <div className="erp-hero-value">
+            {run ? `${run.infoCount}건` : "-"}
+          </div>
+          <div className="erp-hero-sub">오류는 아니지만 알아둘 것</div>
+        </div>
+      </div>
+
+      <div className="erp-toolbar">
+        <ActionButton
+          action={runDataChecks}
+          label="지금 검사"
+          pendingLabel="검사 중…"
+          primary
+        />
+      </div>
+
+      {!run ? (
+        <p className="erp-grid-empty">
+          아직 검사 결과가 없습니다. [지금 검사]를 눌러 주세요. 매일 새벽에도
+          자동으로 검사합니다.
+        </p>
+      ) : (
+        <div className="erp-master-detail">
+          <div className="erp-master-detail-main">
+            {run.problemCount === 0 && (
+              <PageGuide tone="success">
+                <b>문제 없음</b> — {summary.length}개 항목을 검사했고 어긋난
+                것이 없습니다. 아래 표에서 무엇을 봤는지 확인할 수 있습니다.
+              </PageGuide>
+            )}
+            <div className="erp-grid-wrap has-card-view erp-sheet">
+              <table className="erp-grid">
+                <thead>
+                  <tr>
+                    <th>상태</th>
+                    <th>검사 항목</th>
+                    <th className="num">검사 대상</th>
+                    <th className="num">건수</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((s) => {
+                    const tone = toneOf(s);
+                    return (
+                      <tr
+                        key={s.key}
+                        className={
+                          activeKey === s.key ? "master-active" : undefined
+                        }
+                        onClick={() => setActiveKey(s.key)}
+                      >
+                        <td>
+                          <GridBadge tone={tone}>{STATE_LABEL[tone]}</GridBadge>
+                        </td>
+                        <td>{s.label}</td>
+                        <td className="num">{formatNumber(s.target)}</td>
+                        <td className="num">
+                          {s.count > 0 ? <b>{formatNumber(s.count)}</b> : "0"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="erp-row-card-list">
+              {sorted.map((s) => {
+                const tone = toneOf(s);
+                return (
+                  <SheetCard
+                    key={s.key}
+                    href="/inventory/data-check"
+                    onOpen={
+                      sheetCards
+                        ? () => {
+                            setActiveKey(s.key);
+                            setSheetOpen(true);
+                          }
+                        : null
+                    }
+                  >
+                    <div className="erp-row-card-head">
+                      <span className="erp-row-card-partner">{s.label}</span>
+                    </div>
+                    <div className="erp-row-card-foot">
+                      <GridBadge tone={tone}>{STATE_LABEL[tone]}</GridBadge>
+                      <span className="erp-u-muted erp-u-text-compact">
+                        대상 {formatNumber(s.target)} · {s.count}건
+                      </span>
+                    </div>
+                  </SheetCard>
+                );
+              })}
+            </div>
+
+            {history.length > 0 && (
+              <div className="erp-u-mt-16">
+                <div className="erp-u-bold erp-u-mb-8">검사 이력</div>
+                <div className="erp-grid-wrap erp-sheet">
+                  <table className="erp-grid">
+                    <thead>
+                      <tr>
+                        <th>시각</th>
+                        <th>실행</th>
+                        <th className="num">항목</th>
+                        <th className="num">문제</th>
+                        <th className="num">참고</th>
+                        <th>조치</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {history.map((h) => (
+                        <tr key={h.id}>
+                          <td>{formatKstDateTime(h.runAt, SHORT_TIME)}</td>
+                          <td>{h.kindLabel}</td>
+                          <td className="num">{h.checkCount || "-"}</td>
+                          <td className="num">
+                            {h.checkCount ? h.problemCount : "-"}
+                          </td>
+                          <td className="num">
+                            {h.checkCount ? h.infoCount : "-"}
+                          </td>
+                          <td className="erp-u-muted">{h.note ?? "-"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <aside className="erp-detail-side" aria-label="점검 항목 상세">
+            {panel}
+          </aside>
+        </div>
+      )}
+      {sheetCards && sheetOpen && active && (
+        <MobileDetailSheet onClose={() => setSheetOpen(false)}>
+          {panel}
+        </MobileDetailSheet>
+      )}
+    </>
+  );
+}
