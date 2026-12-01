@@ -16,6 +16,8 @@ export type MenuLeaf = {
   // 무관하게 "보는 건 누구나, 바꾸는 건 관리자만"인 화면(예:
   // 결재매트릭스)은 실제로 볼 게 있으니 여기 표시하지 않는다.
   adminOnly?: boolean;
+  // 트리 메뉴에 안 보이는(hidden) 화면이 열려 있을 때 대신 켜 둘 보이는 항목의 href — 예: 창고 이동 이력 화면 → "창고" 항목.
+  showAs?: string;
   // adminOnly와 같은 이유지만 기준이 "관리자만"이 아니라 "관리자 또는
   // 매니저"인 화면(예: 운영자 문의 — 일반 직원이 쓰는 채널이 아니라
   // 회사를 대표해 운영자와 소통하는 공식 채널로 보기로 함)에 쓴다.
@@ -87,12 +89,12 @@ export const MENU_GROUPS: MenuGroup[] = [
       // 있다 — 작성 진입점을 잃는 게 아니라 게시판을 거쳐 가게
       // 바뀌었을 뿐이다.
       { label: "게시판", href: "/board", flatLabel: "게시판" },
-      { label: "공지사항", href: "/announcements", hidden: true },
+      { label: "공지사항", href: "/announcements", hidden: true, showAs: "/board" },
       { label: "메신저", href: "/messenger", featureKey: "messenger" },
       { label: "메일함", href: "/mail", featureKey: "mail" },
-      { label: "문서함", href: "/hr/documents", hidden: true },
+      { label: "문서함", href: "/hr/documents", hidden: true, showAs: "/board" },
       { label: "문서 양식 관리", href: "/hr/documents/templates", adminOnly: true },
-      { label: "기안함", href: "/approvals", featureKey: "approvals", hidden: true },
+      { label: "기안함", href: "/approvals", featureKey: "approvals", hidden: true, showAs: "/board" },
       // 임시저장함(구 별도 화면)은 기안함의 "임시저장" 탭으로,
       // 공유결재선/결재매트릭스(구 별도 화면 2개)는 이 화면의 탭으로
       // 통폐합했다 — 감사에서 지적된 화면 통폐합(2026-09-29).
@@ -104,7 +106,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       // 전환한다 — 페이지 자체(official-documents-list.tsx)가 이미
       // TABS로 둘을 오갈 수 있어서, 기안함의 임시저장 탭처럼 메뉴 항목
       // 중복이었다(사용자 지적).
-      { label: "공문함", href: "/official-documents", featureKey: "official_documents", hidden: true },
+      { label: "공문함", href: "/official-documents", featureKey: "official_documents", hidden: true, showAs: "/board" },
     ],
   },
   {
@@ -145,14 +147,14 @@ export const MENU_GROUPS: MenuGroup[] = [
       // 분리돼 있다 — 합친 건 진입점(메뉴)과 화면(창고 목록 아래에 창고
       // 이동 이력을 같이 보여줌)뿐이다.
       { label: "창고", href: "/inventory/warehouses" },
-      { label: "창고 이동 이력", href: "/inventory/transfers", hidden: true },
+      { label: "창고 이동 이력", href: "/inventory/transfers", hidden: true, showAs: "/inventory/warehouses" },
       // 다른 소메뉴들과 달리 "관리번호 하나로 찾아보는" 보조 유틸리티라
       // 소메뉴에 혼자 덩그러니 있는 게 어색하다는 지적으로, 재고현황
       // 화면(가장 자연스러운 진입점) 툴바에 링크로 옮기고 트리메뉴/
       // 빠른검색에서는 숨겼다. 매입/매출 품목 로트뿐 아니라 생산지시
       // (LOT {지시번호} 관례)까지 같이 조회되게 넓혀서, 매출/매입 상세의
       // 로트 배지와 생산관리 상세의 LOT번호에서도 들어올 수 있다.
-      { label: "품목·관리번호 통합조회", href: "/inventory/lot-lookup", hidden: true },
+      { label: "품목·관리번호 통합조회", href: "/inventory/lot-lookup", hidden: true, showAs: "/inventory" },
       { label: "품목관리", href: "/products" },
     ],
   },
@@ -356,6 +358,21 @@ export const INDUSTRY_PRESETS: {
 ];
 
 export type MenuItem = { label: string; href: string };
+
+// 지금 주소(pathname)에서 트리 메뉴가 켜 둘 항목의 href — 모든 메뉴 항목(숨김 포함) 중 "주소 마디 단위로 앞부분이 일치하는 가장 긴 것" 하나.
+// 예전에는 항목마다 pathname.startsWith(href) 로 따로 판단해서 /inventory/count 에서 "재고현황"(/inventory)과 "재고 실사"가 같이 켜졌다.
+// 숨김 항목이 가장 길게 맞으면 showAs 로 지정한 보이는 항목을 대신 켠다(없으면 null).
+export function activeMenuHref(pathname: string, groups: MenuGroup[] = MENU_GROUPS): string | null {
+  let best: MenuLeaf | null = null;
+  for (const g of groups) {
+    for (const i of g.items) {
+      if (pathname !== i.href && !pathname.startsWith(`${i.href}/`)) continue;
+      if (!best || i.href.length > best.href.length) best = i;
+    }
+  }
+  if (!best) return null;
+  return best.hidden ? (best.showAs ?? null) : best.href;
+}
 
 function flatten(groups: MenuGroup[]): MenuItem[] {
   return groups.flatMap((group) =>
