@@ -13,9 +13,7 @@ beforeEach(async () => {
   await h.db.exec(`
     alter table public.products add column tenant_id uuid default public.current_tenant_id();
     alter table public.products add column is_demo boolean not null default false;
-    alter table public.sales_orders add column is_demo boolean not null default false;
     alter table public.sales_order_items add column is_demo boolean not null default false;
-    alter table public.purchase_orders add column is_demo boolean not null default false;
     alter table public.purchase_order_items add column is_demo boolean not null default false;
     alter table public.inventory_transactions add column is_demo boolean not null default false;
     alter table public.inventory_transactions add column counted_absolute_quantity numeric;

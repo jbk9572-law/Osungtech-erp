@@ -9,6 +9,17 @@ let product: string;
 
 beforeEach(async () => {
   h = await createHarness();
+  await h.db.exec(`
+    create table public.data_check_runs (
+      id uuid primary key default gen_random_uuid(),
+      tenant_id uuid not null default public.current_tenant_id(),
+      is_demo boolean not null default false,
+      run_at timestamptz not null default now(),
+      trigger_kind text not null, run_by uuid, duration_ms integer not null default 0,
+      check_count integer not null default 0, problem_count integer not null default 0, info_count integer not null default 0,
+      summary jsonb not null default '[]'::jsonb, details jsonb not null default '[]'::jsonb, note text
+    );
+  `);
   product = await h.makeProduct({ name: "직납품", cost: 100 });
 }, 60000);
 
@@ -162,5 +173,83 @@ describe("입고분 여러 줄에 걸친 직납 줄 (구멍: 출처를 하나로
     const row = (await h.db.query<{ s: string | null }>(`select source_purchase_item_id as s from public.sales_order_items where sales_order_id = $1`, [sale_order_id])).rows[0];
     expect(row.s).toBeNull();
     expect(await groupOf("sales_orders", sale_order_id)).not.toBeNull();
+  });
+});
+
+describe("옛 직납 짝 찾기·묶음 번호 부여 (마이그레이션 298)", () => {
+  // 옛 직납 = 묶음 번호가 없는 같은 시각 두 전표. 새 직납을 만든 뒤 번호만 지워 흉내 낸다.
+  async function legacyCombo(qty = 100) {
+    const r = await createCombo({ purchaseItems: [{ quantity: qty }], saleQty: qty });
+    await h.db.query(`update public.purchase_orders set direct_group_id = null where id = $1`, [r.purchase_order_id]);
+    await h.db.query(`update public.sales_orders set direct_group_id = null where id = $1`, [r.sale_order_id]);
+    return r;
+  }
+  const candidates = async () =>
+    (await h.db.query<{ c_purchase_id: string; c_sale_id: string; c_status: string }>(`select c_purchase_id, c_sale_id, c_status from public.direct_group_legacy_candidates()`)).rows;
+
+  it("같은 시각·같은 사람·같은 창고·품목이 맞는 1:1 짝만 '확실'로 찾는다", async () => {
+    const { purchase_order_id, sale_order_id } = await legacyCombo();
+    await h.as(h.ids.admin);
+    const found = await candidates();
+    expect(found).toEqual([{ c_purchase_id: purchase_order_id, c_sale_id: sale_order_id, c_status: "match" }]);
+  });
+
+  it("따로 등록한 매입·매출(시각이 다름)은 후보가 아니다", async () => {
+    await h.db.query(`select public.create_purchase_with_items(p_supplier_id => $1, p_warehouse_id => $2, p_purchase_date => '2026-11-12', p_memo => null, p_created_by => $3, p_items => $4::jsonb)`,
+      [h.ids.supplier, h.ids.warehouse, h.ids.staff, JSON.stringify([{ productId: product, quantity: 10, unitCost: 100 }])]);
+    await h.db.query(`select public.create_sale_with_items(p_customer_id => $1, p_warehouse_id => $2, p_order_date => '2026-11-12', p_memo => null, p_created_by => $3, p_items => $4::jsonb)`,
+      [h.ids.customer, h.ids.warehouse, h.ids.staff, JSON.stringify([{ productId: product, quantity: 5, unitPrice: 300 }])]);
+    await h.as(h.ids.admin);
+    expect(await candidates()).toEqual([]);
+  });
+
+  it("한쪽이 둘 이상과 맞으면 '애매'로만 남기고 적용하지 않는다", async () => {
+    const a = await legacyCombo();
+    const b = await legacyCombo();
+    // 일괄 가져오기처럼 네 전표가 같은 시각이 된 상황
+    await h.db.query(`update public.purchase_orders set created_at = '2026-11-12 10:00:00+00' where id in ($1, $2)`, [a.purchase_order_id, b.purchase_order_id]);
+    await h.db.query(`update public.sales_orders set created_at = '2026-11-12 10:00:00+00' where id in ($1, $2)`, [a.sale_order_id, b.sale_order_id]);
+    await h.as(h.ids.admin);
+    const found = await candidates();
+    expect(found).toHaveLength(4);
+    expect(found.every((f) => f.c_status === "ambiguous")).toBe(true);
+    const n = (await h.db.query<{ n: number }>(`select public.apply_direct_group_legacy() as n`)).rows[0].n;
+    expect(n).toBe(0);
+    expect(await groupOf("sales_orders", a.sale_order_id)).toBeNull();
+  });
+
+  it("매출에 매입에 없는 품목이 있으면 후보가 아니다", async () => {
+    const { sale_order_id } = await legacyCombo();
+    const other = await h.makeProduct({ name: "다른품목", cost: 1 });
+    await h.db.query(`update public.sales_order_items set product_id = $1 where sales_order_id = $2`, [other, sale_order_id]);
+    await h.as(h.ids.admin);
+    expect(await candidates()).toEqual([]);
+  });
+
+  it("적용하면 두 전표에 같은 묶음 번호가 붙고, 재고·금액은 그대로이며, 이력이 남고, 다시 돌려도 0건이다", async () => {
+    const { purchase_order_id, sale_order_id } = await legacyCombo();
+    const before = (await h.db.query(`select (select coalesce(sum(quantity),0) from public.inventory_transactions) as inv, (select coalesce(sum(unit_cost),0) from public.sales_order_items) as c`)).rows[0];
+    await h.as(h.ids.admin);
+    const n = (await h.db.query<{ n: number }>(`select public.apply_direct_group_legacy() as n`)).rows[0].n;
+    expect(n).toBe(1);
+    const gp = await groupOf("purchase_orders", purchase_order_id);
+    expect(gp).not.toBeNull();
+    expect(await groupOf("sales_orders", sale_order_id)).toBe(gp);
+    const after = (await h.db.query(`select (select coalesce(sum(quantity),0) from public.inventory_transactions) as inv, (select coalesce(sum(unit_cost),0) from public.sales_order_items) as c`)).rows[0];
+    expect(after).toEqual(before);
+    const hist = (await h.db.query<{ note: string }>(`select note from public.data_check_runs where trigger_kind = 'fix'`)).rows;
+    expect(hist.map((x) => x.note)).toEqual(["옛 직납 짝 1쌍에 묶음 번호 부여"]);
+    expect((await h.db.query<{ n: number }>(`select public.apply_direct_group_legacy() as n`)).rows[0].n).toBe(0);
+    // 이제 묶음 삭제도 된다
+    await h.db.query(`select public.delete_direct_group($1, $2)`, [gp, h.ids.admin]);
+    expect(await exists("sales_orders", sale_order_id)).toBe(false);
+    expect(await exists("purchase_orders", purchase_order_id)).toBe(false);
+  });
+
+  it("관리자가 아니면 미리보기도 적용도 거절한다", async () => {
+    await legacyCombo();
+    await h.as(h.ids.staff);
+    await expect(h.db.query(`select * from public.direct_group_legacy_candidates()`)).rejects.toThrow(/관리자만/);
+    await expect(h.db.query(`select public.apply_direct_group_legacy()`)).rejects.toThrow(/관리자만/);
   });
 });

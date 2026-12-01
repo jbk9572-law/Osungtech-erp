@@ -187,7 +187,7 @@ function detailHref(d: CheckDetail): string | null {
   return null;
 }
 
-function ActionButton({
+export function ActionButton({
   action,
   label,
   pendingLabel,

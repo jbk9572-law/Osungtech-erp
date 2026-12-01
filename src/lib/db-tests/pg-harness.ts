@@ -33,6 +33,8 @@ export const FUNCTIONS_UNDER_TEST = [
   "delete_purchase_with_items",
   "create_purchase_and_sale_with_items",
   "delete_direct_group",
+  "direct_group_legacy_candidates",
+  "apply_direct_group_legacy",
 ];
 
 export function latestFunctionSql(name: string): string {
@@ -100,6 +102,8 @@ create table public.purchase_orders (
   is_carryover boolean not null default false,
   direct_group_id uuid,
   source_todo_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  is_demo boolean not null default public.is_demo_actor(),
   tenant_id uuid default public.current_tenant_id()
 );
 create table public.purchase_order_items (
@@ -123,6 +127,8 @@ create table public.sales_orders (
   is_sample boolean not null default false,
   direct_group_id uuid,
   source_todo_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  is_demo boolean not null default public.is_demo_actor(),
   tenant_id uuid default public.current_tenant_id()
 );
 create table public.sales_order_items (

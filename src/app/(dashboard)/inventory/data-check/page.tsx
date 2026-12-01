@@ -9,6 +9,7 @@ import {
   type CheckRun,
   type CheckSummary,
 } from "@/components/inventory-data-check-view";
+import { InventoryDirectLegacyPanel, type LegacyDirectPair } from "@/components/inventory-direct-legacy-panel";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 
@@ -35,6 +36,21 @@ export default async function InventoryDataCheckPage() {
       .order("run_at", { ascending: false })
       .limit(10),
   ]);
+
+  // 옛 직납 짝 후보(관리자만 볼 수 있는 DB 함수) — 없거나 관리자가 아니면 섹션 자체를 그리지 않는다.
+  let legacyPairs: LegacyDirectPair[] = [];
+  if (isAdmin) {
+    const { data: cands, error: candsError } = await supabase.rpc("direct_group_legacy_candidates");
+    // 후보를 못 읽어도 점검 화면 자체는 떠야 하므로 섹션만 비운다.
+    legacyPairs = (candsError ? [] : cands ?? []).map((c) => ({
+      purchaseId: c.c_purchase_id,
+      saleId: c.c_sale_id,
+      purchaseDocNo: c.c_purchase_doc_no,
+      saleDocNo: c.c_sale_doc_no,
+      createdAt: c.c_created_at,
+      sure: c.c_status === "match",
+    }));
+  }
 
   const r = latestRes.data as
     | (NonNullable<typeof latestRes.data> & { profiles: { full_name: string | null } | null })
@@ -73,6 +89,7 @@ export default async function InventoryDataCheckPage() {
         &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 18가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.
       </PageGuide>
       <InventoryDataCheckView run={run} history={history} isAdmin={isAdmin} />
+      <InventoryDirectLegacyPanel pairs={legacyPairs} />
     </div>
   );
 }

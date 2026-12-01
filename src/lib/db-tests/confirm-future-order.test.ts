@@ -13,8 +13,6 @@ const day = async (offset: number) => (await h.db.query<{ d: string }>(`select t
 beforeEach(async () => {
   h = await createHarness();
   await h.db.exec(`
-    alter table public.sales_orders add column created_at timestamptz not null default now(), add column is_demo boolean not null default false;
-    alter table public.purchase_orders add column created_at timestamptz not null default now(), add column is_demo boolean not null default false;
     create table public.tax_invoices (id uuid primary key default gen_random_uuid(), sales_order_id uuid not null);
     create table public.purchase_received_invoices (id uuid primary key default gen_random_uuid(), purchase_order_id uuid);
     create table public.future_order_checks (

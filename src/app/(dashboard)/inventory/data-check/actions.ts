@@ -49,3 +49,21 @@ export async function recalculateAndRecheck(_prev: FormState, _formData: FormDat
   revalidatePath("/inventory/count");
   return { success: `저장 재고 ${Array.isArray(data) ? data.length : 0}건을 기록 합계에 맞추고 다시 검사했습니다.` };
 }
+
+// 옛 직납(묶음 번호가 없던 '매입+매출 동시등록')의 확실한 1:1 짝에만 묶음 번호를 붙인다 — 재고·금액은 안 바꾸고, 관리자 전용·이력 기록은 DB 함수가 한다.
+// 끝나면 바로 다시 검사해서 화면의 숫자와 맞춘다.
+export async function applyLegacyDirectGroups(_prev: FormState, _formData: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("apply_direct_group_legacy");
+  if (error) {
+    return { error: toFriendlyDbErrorMessage(error) ?? `묶음 번호 붙이기에 실패했습니다: ${error.message}` };
+  }
+  const { error: recheckError } = await supabase.rpc("run_data_checks");
+  if (recheckError) {
+    return { error: `묶음 번호는 붙였지만 다시 검사하지 못했습니다: ${recheckError.message}` };
+  }
+  revalidatePath("/inventory/data-check");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
+  return { success: `옛 직납 ${data ?? 0}쌍에 묶음 번호를 붙이고 다시 검사했습니다.` };
+}

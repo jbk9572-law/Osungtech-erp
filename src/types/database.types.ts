@@ -6687,6 +6687,21 @@ export type Database = {
         Args: { p_tenant: string };
         Returns: string | null;
       };
+      direct_group_legacy_candidates: {
+        Args: Record<string, never>;
+        Returns: {
+          c_purchase_id: string;
+          c_sale_id: string;
+          c_purchase_doc_no: number | null;
+          c_sale_doc_no: number | null;
+          c_created_at: string;
+          c_status: string;
+        }[];
+      };
+      apply_direct_group_legacy: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
       fix_order_date_mismatches: {
         Args: Record<string, never>;
         Returns: number;
