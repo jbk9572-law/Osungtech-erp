@@ -387,6 +387,47 @@ export async function deleteSale(_prevState: FormState, formData: FormData): Pro
   redirect("/sales");
 }
 
+// 직납(매입+매출 동시등록) 묶음 삭제 — 짝인 매출·매입 전표를 한 번에 지운다(DB 함수 하나로 원자 처리).
+// 한쪽만 지우고 싶으면 각 전표의 일반 [삭제]를 쓴다. 세금계산서가 발행된 매출은 일반 삭제와 똑같이 막는다.
+export async function deleteDirectGroup(_prevState: FormState, formData: FormData): Promise<FormState> {
+  const groupId = String(formData.get("id") ?? "");
+  if (!groupId) return { error: "잘못된 요청입니다." };
+
+  const supabase = await createClient();
+  const user = await getUser();
+
+  const [{ data: sale }, { data: purchase }] = await Promise.all([
+    supabase.from("sales_orders").select("id, customer_id").eq("direct_group_id", groupId).maybeSingle(),
+    supabase.from("purchase_orders").select("id, supplier_id").eq("direct_group_id", groupId).maybeSingle(),
+  ]);
+  if (!sale && !purchase) return { error: "직납 묶음을 찾을 수 없습니다. 이미 삭제됐을 수 있습니다." };
+
+  if (sale && (await countIssuedTaxInvoices(supabase, [sale.id])) > 0) {
+    return { error: ISSUED_INVOICE_DELETE_MESSAGE };
+  }
+
+  const { error } = await supabase.rpc("delete_direct_group", { p_group_id: groupId, p_deleted_by: user?.id ?? null });
+  if (error) {
+    await logOperationFailure(supabase, {
+      code: classifyOrderDeleteError("sale", error.message),
+      messageKo: error.message,
+      action: "direct_group_delete",
+      entityType: "sales_order",
+      entityId: sale?.id ?? purchase?.id ?? groupId,
+      detail: error.message,
+    });
+    return { error: `삭제에 실패했습니다: ${error.message}` };
+  }
+
+  if (sale) await reverseOrderLocationStock(supabase, "sale", sale.id);
+  if (purchase) await reverseOrderLocationStock(supabase, "purchase", purchase.id);
+
+  for (const path of ["/sales", "/purchases", "/inventory", "/dashboard", "/receivables", "/payables"]) revalidatePath(path);
+  if (sale?.customer_id) revalidatePath(`/customers/${sale.customer_id}`);
+  if (purchase?.supplier_id) revalidatePath(`/suppliers/${purchase.supplier_id}`);
+  redirect("/sales");
+}
+
 // 목록에서 여러 건을 체크박스로 골라 한 번에 삭제한다. 각 건은
 // delete_sale_with_items로 개별적으로 원자 처리되므로(주문 삭제 + 재고
 // 되돌리기), 일부만 실패해도 나머지는 정상 삭제된 채로 남는다 — 실패한

@@ -4041,6 +4041,7 @@ export type Database = {
           delivery_method: string | null;
           created_by: string | null;
           created_at: string;
+          direct_group_id: string | null;
           doc_no: number;
           is_return: boolean;
           return_reason: string | null;
@@ -4065,6 +4066,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_return?: boolean;
           return_reason?: string | null;
@@ -4089,6 +4091,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_return?: boolean;
           return_reason?: string | null;
@@ -4384,6 +4387,7 @@ export type Database = {
           delivery_method: string | null;
           created_by: string | null;
           created_at: string;
+          direct_group_id: string | null;
           doc_no: number;
           is_carryover: boolean;
           tax_type: "과세" | "면세" | "영세";
@@ -4401,6 +4405,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_carryover?: boolean;
           tax_type?: "과세" | "면세" | "영세";
@@ -4418,6 +4423,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_carryover?: boolean;
           tax_type?: "과세" | "면세" | "영세";
@@ -6568,6 +6574,10 @@ export type Database = {
         };
         Returns: { purchase_order_id: string; sale_order_id: string }[];
       };
+      delete_direct_group: {
+        Args: { p_group_id: string; p_deleted_by: string | null };
+        Returns: void;
+      };
       delete_sale_with_items: {
         Args: { p_id: string; p_deleted_by: string | null };
         Returns: void;
@@ -6676,6 +6686,21 @@ export type Database = {
       run_data_checks_for_tenant: {
         Args: { p_tenant: string };
         Returns: string | null;
+      };
+      direct_group_legacy_candidates: {
+        Args: Record<string, never>;
+        Returns: {
+          c_purchase_id: string;
+          c_sale_id: string;
+          c_purchase_doc_no: number | null;
+          c_sale_doc_no: number | null;
+          c_created_at: string;
+          c_status: string;
+        }[];
+      };
+      apply_direct_group_legacy: {
+        Args: Record<string, never>;
+        Returns: number;
       };
       fix_order_date_mismatches: {
         Args: Record<string, never>;

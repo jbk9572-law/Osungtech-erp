@@ -21,8 +21,9 @@ const stickyBase: CSSProperties = { position: "sticky", zIndex: 1 };
 // minWidth: 표가 container보다 넓을 때 브라우저(table-layout: auto)가 칸을 선언한 폭보다 좁게 줄이면, 뒤따르는 고정 칸의 left(앞 칸 폭의 합)와
 // 실제 칸 위치가 어긋나 두 고정 칸 사이에 행 색이 가는 띠로 비치고 칸이 서로 겹친다(매입/매출 목록의 "날짜 칸 앞 미세한 색 구분").
 // 선언한 폭 아래로는 줄지 않게 못박는다.
+// 머리글 칸 배경: 다른 머리글 칸(.erp-grid thead th)과 같은 토큰을 쓴다 — 예전에는 페이지 배경색(--erp-bg)이라 왼쪽 고정 칸(체크박스·날짜)만 연하게 보였다(매출·매입 목록).
 export function stickyHeaderStyle(left: number, width: number, extra?: CSSProperties): CSSProperties {
-  return { ...stickyBase, left, width, minWidth: width, background: "var(--erp-bg)", zIndex: 2, ...extra };
+  return { ...stickyBase, left, width, minWidth: width, background: "var(--erp-grid-header-bg, var(--erp-bg))", zIndex: 2, ...extra };
 }
 
 // 배경: 고정 칸은 옆으로 스크롤되는 칸을 가려야 해서 불투명해야 한다 — 그래서 투명 대신 "행의 현재 배경색"(--erp-row-bg)을 쓴다.

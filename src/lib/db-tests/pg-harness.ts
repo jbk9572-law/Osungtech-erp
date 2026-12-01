@@ -32,6 +32,9 @@ export const FUNCTIONS_UNDER_TEST = [
   "purchase_lot_consumers_text",
   "delete_purchase_with_items",
   "create_purchase_and_sale_with_items",
+  "delete_direct_group",
+  "direct_group_legacy_candidates",
+  "apply_direct_group_legacy",
 ];
 
 export function latestFunctionSql(name: string): string {
@@ -97,7 +100,10 @@ create table public.purchase_orders (
   supplier_id uuid, warehouse_id uuid, purchase_date date, memo text, created_by uuid,
   payment_method text, delivery_method text, doc_no bigint, tax_type text, evidence_type text,
   is_carryover boolean not null default false,
+  direct_group_id uuid,
   source_todo_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  is_demo boolean not null default public.is_demo_actor(),
   tenant_id uuid default public.current_tenant_id()
 );
 create table public.purchase_order_items (
@@ -119,7 +125,10 @@ create table public.sales_orders (
   is_return boolean not null default false, return_reason text,
   is_carryover boolean not null default false, tax_type text, evidence_type text,
   is_sample boolean not null default false,
+  direct_group_id uuid,
   source_todo_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  is_demo boolean not null default public.is_demo_actor(),
   tenant_id uuid default public.current_tenant_id()
 );
 create table public.sales_order_items (
