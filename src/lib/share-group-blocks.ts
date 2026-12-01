@@ -21,6 +21,12 @@ export type GroupEnv = {
   pill: (ctx: Ctx, right: number, cy: number) => void;
 };
 
+/** 거래처 머리 띠 바탕 — 제목줄(파랑)과 맞붙어 겹쳐 보이지 않게 파랑 막대 없이 옅은 회색 하나로 그린다. 묶음 그림과 거래처별 그림이 같이 쓴다. */
+export function drawPartyBandBg(ctx: Ctx, W: number, y: number, h: number) {
+  ctx.fillStyle = "#eef0f4";
+  ctx.fillRect(0, y, W, h);
+}
+
 const PARTY_H = 28;
 const GROUP_H = 24;
 const LINE_H = 22;
@@ -128,10 +134,7 @@ export function buildGroupedPages(entries: ShareEntry[], roles: readonly ItemRol
       draw: (ctx, y) => {
         let cy = y;
         if (partyLabel !== null) {
-          ctx.fillStyle = "#e9eef7";
-          ctx.fillRect(0, cy, W, PARTY_H);
-          ctx.fillStyle = env.primary;
-          ctx.fillRect(0, cy, 5, PARTY_H);
+          drawPartyBandBg(ctx, W, cy, PARTY_H);
           ctx.textBaseline = "middle";
           ctx.textAlign = "left";
           ctx.fillStyle = text;

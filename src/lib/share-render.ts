@@ -1,4 +1,4 @@
-import { buildGroupedPages } from "@/lib/share-group-blocks";
+import { buildGroupedPages, drawPartyBandBg } from "@/lib/share-group-blocks";
 import { dateBandLabel, groupRowsByName, includedEntries, shareTotals, type ItemRole, type ShareEntry, type ShareItem, type ShareModel } from "@/lib/share-model";
 
 // "공유 이미지"를 폰에서 바로 읽기 좋은 그림(PNG)으로 그린다 — 폭 360px 고정(메신저가 폰 화면 폭에 맞춰 보여준다).
@@ -222,11 +222,8 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
       band: e.date,
       isEntry: true,
       draw: (ctx, y) => {
-        // 거래처 머리 띠 — 옅은 바탕 + 왼쪽 굵은 막대로 한눈에 다음 거래처임을 알린다.
-        ctx.fillStyle = "#e9eef7";
-        ctx.fillRect(0, y, W, PARTY_H);
-        ctx.fillStyle = primary;
-        ctx.fillRect(0, y, 5, PARTY_H);
+        // 거래처 머리 띠 — 옅은 회색 바탕(묶음 그림과 같은 함수).
+        drawPartyBandBg(ctx, W, y, PARTY_H);
         ctx.textBaseline = "middle";
         ctx.fillStyle = text;
         ctx.font = font(family, 700, 15);
