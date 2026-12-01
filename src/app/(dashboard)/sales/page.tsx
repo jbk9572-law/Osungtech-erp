@@ -579,6 +579,11 @@ async function SalesPage({
             </ToolbarMenu>
           </>
         }
+        after={
+          <Suspense fallback={null}>
+            <DueOrdersSection kind="sale" items={due} open={check === "1"} />
+          </Suspense>
+        }
         legacy={
           <>
       <DateRangeQuickFilters
