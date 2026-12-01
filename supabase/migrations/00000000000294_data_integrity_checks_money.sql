@@ -46,18 +46,21 @@ begin
       )
     group by t.product_id, t.warehouse_id
   ),
-  calc as (
+  -- materialized: 비싼 재고 계산 함수를 (품목, 창고)마다 딱 한 번만 부르게 못 박는다. 이게 없으면 조인 계획에 따라 같은 함수가 여러 번 불려 시간 제한에 걸렸다.
+  calc as materialized (
     select pr.pid, pr.wid, pr.cached,
       coalesce(public.get_ledger_opening_balance(pr.pid, pr.wid, 'infinity'::timestamptz), 0) as computed
     from pairs pr
+  ),
+  bad as materialized (
+    select c.pid, c.wid, c.cached, c.computed from calc c where c.cached <> c.computed
   )
-  select 'cache_vs_ledger'::text, 'error'::text, c.pid, c.wid, null::uuid,
+  select 'cache_vs_ledger'::text, 'error'::text, b.pid, b.wid, null::uuid,
     trim(coalesce(p.sku, '') || ' ' || coalesce(p.name, '')),
-    c.computed, c.cached,
+    b.computed, b.cached,
     '저장된 재고와 입출고 기록 합계가 다릅니다'::text
-  from calc c
-  join public.products p on p.id = c.pid
-  where c.cached <> c.computed;
+  from bad b
+  join public.products p on p.id = b.pid;
 
   -- 2) 전표에 딸린 입출고 기록 날짜
   return query
@@ -312,6 +315,7 @@ set search_path = public
 as $$
 declare
   v_tenant uuid := public.current_tenant_id();
+  v_demo boolean := public.is_demo_actor();
   v_start timestamptz := clock_timestamp();
   v_rows jsonb;
   v_targets jsonb;
@@ -329,24 +333,24 @@ begin
 
   -- "검사 대상 수" — 화면에 "무엇을 몇 개 봤는지" 보여 주려고 센다.
   select jsonb_build_object(
-    'cache_vs_ledger', (select count(*) from public.inventory where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'order_date', (select count(*) from public.inventory_transactions where tenant_id = v_tenant and is_demo = public.is_demo_actor() and reference ~ '^(sales|purchase)_order(_reversal)?:'),
-    'order_net', (select (select count(*) from public.sales_orders where tenant_id = v_tenant and is_demo = public.is_demo_actor())
-                       + (select count(*) from public.purchase_orders where tenant_id = v_tenant and is_demo = public.is_demo_actor())),
-    'fifo_layer', (select count(*) from public.purchase_order_items where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'fifo_overuse', (select count(*) from public.sales_order_items where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'transfer_net', (select count(distinct reference) from public.inventory_transactions where tenant_id = v_tenant and is_demo = public.is_demo_actor() and reference like 'stock\_transfer%'),
-    'negative_stock', (select count(*) from public.inventory where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'pending_future', (select count(distinct product_id) from public.inventory_transactions where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'tenant_mix', (select count(*) from public.inventory_transactions where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'invoice_total', (select (select count(*) from public.tax_invoices where tenant_id = v_tenant and is_demo = public.is_demo_actor())
-                           + (select count(*) from public.purchase_received_invoices where tenant_id = v_tenant and is_demo = public.is_demo_actor())),
-    'invoice_items', (select count(*) from public.tax_invoices where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'invoice_vs_order', (select count(*) from public.tax_invoices where tenant_id = v_tenant and is_demo = public.is_demo_actor()),
-    'payment_sign', (select (select count(*) from public.customer_payments where tenant_id = v_tenant and is_demo = public.is_demo_actor())
-                          + (select count(*) from public.supplier_payments where tenant_id = v_tenant and is_demo = public.is_demo_actor())),
-    'item_quantity', (select (select count(*) from public.sales_order_items where tenant_id = v_tenant and is_demo = public.is_demo_actor())
-                           + (select count(*) from public.purchase_order_items where tenant_id = v_tenant and is_demo = public.is_demo_actor()))
+    'cache_vs_ledger', (select count(*) from public.inventory where tenant_id = v_tenant and is_demo = v_demo),
+    'order_date', (select count(*) from public.inventory_transactions where tenant_id = v_tenant and is_demo = v_demo and reference ~ '^(sales|purchase)_order(_reversal)?:'),
+    'order_net', (select (select count(*) from public.sales_orders where tenant_id = v_tenant and is_demo = v_demo)
+                       + (select count(*) from public.purchase_orders where tenant_id = v_tenant and is_demo = v_demo)),
+    'fifo_layer', (select count(*) from public.purchase_order_items where tenant_id = v_tenant and is_demo = v_demo),
+    'fifo_overuse', (select count(*) from public.sales_order_items where tenant_id = v_tenant and is_demo = v_demo),
+    'transfer_net', (select count(distinct reference) from public.inventory_transactions where tenant_id = v_tenant and is_demo = v_demo and reference like 'stock\_transfer%'),
+    'negative_stock', (select count(*) from public.inventory where tenant_id = v_tenant and is_demo = v_demo),
+    'pending_future', (select count(distinct product_id) from public.inventory_transactions where tenant_id = v_tenant and is_demo = v_demo),
+    'tenant_mix', (select count(*) from public.inventory_transactions where tenant_id = v_tenant and is_demo = v_demo),
+    'invoice_total', (select (select count(*) from public.tax_invoices where tenant_id = v_tenant and is_demo = v_demo)
+                           + (select count(*) from public.purchase_received_invoices where tenant_id = v_tenant and is_demo = v_demo)),
+    'invoice_items', (select count(*) from public.tax_invoices where tenant_id = v_tenant and is_demo = v_demo),
+    'invoice_vs_order', (select count(*) from public.tax_invoices where tenant_id = v_tenant and is_demo = v_demo),
+    'payment_sign', (select (select count(*) from public.customer_payments where tenant_id = v_tenant and is_demo = v_demo)
+                          + (select count(*) from public.supplier_payments where tenant_id = v_tenant and is_demo = v_demo)),
+    'item_quantity', (select (select count(*) from public.sales_order_items where tenant_id = v_tenant and is_demo = v_demo)
+                           + (select count(*) from public.purchase_order_items where tenant_id = v_tenant and is_demo = v_demo))
   ) into v_targets;
 
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -416,3 +420,136 @@ $$;
 
 revoke all on function public.data_check_collect() from public;
 revoke all on function public.data_check_run_internal(text, uuid) from public;
+
+
+-- ── 속도 수정 ──
+-- 운영에서 "canceling statement due to statement timeout"(약 8초 제한)이 났다. 원인(코드로 추정): "내 회사/데모 여부"를 돌려주는
+-- current_tenant_id()/is_demo_actor() 는 매번 표를 조회하는 함수라서, WHERE 에 그대로 쓰면 행마다 호출된다. 점검이 품목·창고마다 부르는
+-- get_ledger_opening_balance 와 날짜 묶음 함수에서 이 호출이 기록 행 수만큼 반복됐다. (select 함수()) 로 감싸면 한 번만 계산한다(결과 동일).
+-- get_ledger_opening_balance 는 재고 화면·원장도 쓰므로 같이 빨라진다.
+create or replace function public.get_ledger_opening_balance(
+  p_product_id uuid,
+  p_warehouse_id uuid default null,
+  p_before timestamptz default now()
+)
+returns numeric
+language sql
+stable
+as $$
+  with scope as (
+    select
+      t.warehouse_id, t.counted_absolute_quantity, t.transaction_date, t.created_at,
+      case when t.type = 'out' then -abs(t.quantity) else t.quantity end as signed_qty
+    from public.inventory_transactions t
+    where t.product_id = p_product_id
+      and (p_warehouse_id is null or t.warehouse_id = p_warehouse_id)
+      and t.transaction_date < p_before::date
+      -- get_product_ledger_rows와 같은 이유로 RLS에만 맡기지 않고 명시
+      -- 필터를 둔다(이 함수가 security definer 함수 안에서 중첩 호출될
+      -- 때도 안전하도록).
+      and t.is_demo = (select public.is_demo_actor())
+      and t.tenant_id = (select public.current_tenant_id())
+  ),
+  anchored as (
+    select *,
+      count(counted_absolute_quantity) over (
+        partition by warehouse_id order by transaction_date, created_at
+      ) as anchor_group
+    from scope
+  ),
+  grouped as (
+    select warehouse_id, anchor_group,
+      coalesce(max(counted_absolute_quantity), 0) as group_base,
+      sum(case when counted_absolute_quantity is not null then 0 else signed_qty end) as group_delta
+    from anchored
+    group by warehouse_id, anchor_group
+  ),
+  latest as (
+    select warehouse_id, group_base + group_delta as warehouse_balance,
+      row_number() over (partition by warehouse_id order by anchor_group desc) as rn
+    from grouped
+  )
+  select coalesce(sum(warehouse_balance), 0) from latest where rn = 1;
+$$;
+
+create or replace function public.data_check_order_date_groups()
+returns table (g_kind text, g_oid uuid, g_alive boolean, g_doc_no bigint, g_product_id uuid, g_dates text, g_right_date date)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with ox as (
+    select
+      substring(t.reference from '^(sales|purchase)_order') as kind,
+      substring(t.reference from ':([0-9a-f-]{36})$')::uuid as oid,
+      (t.reference like '%\_reversal:%') as is_reversal,
+      t.product_id, t.transaction_date
+    from public.inventory_transactions t
+    where t.tenant_id = (select public.current_tenant_id())
+      and t.is_demo = (select public.is_demo_actor())
+      and t.reference ~ '^(sales|purchase)_order(_reversal)?:[0-9a-f-]{36}$'
+  ),
+  od as (
+    select 'sales'::text as kind, so.id as oid, so.order_date as d, so.doc_no
+    from public.sales_orders so
+    where so.tenant_id = (select public.current_tenant_id()) and so.is_demo = (select public.is_demo_actor())
+    union all
+    select 'purchase'::text, po.id, po.purchase_date, po.doc_no
+    from public.purchase_orders po
+    where po.tenant_id = (select public.current_tenant_id()) and po.is_demo = (select public.is_demo_actor())
+  )
+  select
+    ox.kind, ox.oid, (od.oid is not null), od.doc_no,
+    (array_agg(ox.product_id))[1],
+    string_agg(distinct to_char(ox.transaction_date, 'YYYY-MM-DD'), ', ' order by to_char(ox.transaction_date, 'YYYY-MM-DD')),
+    coalesce(od.d, min(ox.transaction_date) filter (where not ox.is_reversal), min(ox.transaction_date))
+  from ox
+  left join od on od.kind = ox.kind and od.oid = ox.oid
+  group by ox.kind, ox.oid, od.oid, od.d, od.doc_no
+  having count(distinct ox.transaction_date) > 1
+      or (od.oid is not null and bool_or(ox.transaction_date <> od.d));
+$$;
+
+create or replace function public.fix_order_date_mismatches()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_tenant uuid := public.current_tenant_id();
+  v_demo boolean := public.is_demo_actor();
+  v_g record;
+  v_changed integer := 0;
+  v_n integer;
+  v_details jsonb := '[]'::jsonb;
+begin
+  if auth.uid() is null then
+    raise exception '인증되지 않은 요청입니다.';
+  end if;
+  if not public.is_admin() then
+    raise exception '관리자만 실행할 수 있습니다.';
+  end if;
+
+  for v_g in select * from public.data_check_order_date_groups() loop
+    update public.inventory_transactions t
+    set transaction_date = v_g.g_right_date
+    where t.tenant_id = v_tenant
+      and t.is_demo = v_demo
+      and t.transaction_date <> v_g.g_right_date
+      and t.reference in (v_g.g_kind || '_order:' || v_g.g_oid, v_g.g_kind || '_order_reversal:' || v_g.g_oid);
+    get diagnostics v_n = row_count;
+    v_changed := v_changed + v_n;
+    v_details := v_details || jsonb_build_object(
+      'key', 'order_date', 'ref_id', v_g.g_oid, 'label', v_g.g_kind || ' order',
+      'detail', '기록 날짜 ' || v_g.g_dates || ' → ' || to_char(v_g.g_right_date, 'YYYY-MM-DD'), 'rows', v_n
+    );
+  end loop;
+
+  insert into public.data_check_runs (tenant_id, trigger_kind, run_by, check_count, summary, details, note)
+  values (v_tenant, 'fix', auth.uid(), 0, '[]'::jsonb, v_details, '입출고 기록 날짜 ' || v_changed || '건 바로잡음');
+
+  return v_changed;
+end;
+$$;
