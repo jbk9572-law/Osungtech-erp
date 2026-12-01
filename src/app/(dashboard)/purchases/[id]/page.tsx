@@ -19,6 +19,7 @@ import { PaperStockOverridePanel } from "@/modules/paper-calc/ui";
 import { overridePurchasePaperStock, revertPurchasePaperStock } from "@/modules/paper-calc/actions";
 import { resolveListHref } from "@/lib/list-return";
 import { PageGuide } from "@/components/erp/page-guide";
+import { DirectGroupNotice } from "@/components/erp/direct-group-notice";
 import { getCurrentActor } from "@/lib/current-actor";
 import { canManage } from "@/lib/can-manage";
 import { GridBadge } from "@/components/grid/badge";
@@ -83,6 +84,10 @@ export default async function PurchaseDetailPage({
   }
 
   const allowManage = canManage(order.created_by, actor.userId, actor.isAdmin);
+
+  const { data: directMate } = order.direct_group_id
+    ? await supabase.from("sales_orders").select("id, doc_no").eq("direct_group_id", order.direct_group_id).neq("id", order.id).maybeSingle()
+    : { data: null };
 
   const rows = (items ?? []).map((item) => {
     const supplyAmount = item.quantity * Number(item.unit_cost);
@@ -173,6 +178,13 @@ export default async function PurchaseDetailPage({
             )}
           </>
         }
+      />
+
+      <DirectGroupNotice
+        side="purchase"
+        groupId={order.direct_group_id ?? null}
+        mate={directMate ? { id: directMate.id, docNo: directMate.doc_no } : null}
+        allowManage={allowManage}
       />
 
       {warning && (

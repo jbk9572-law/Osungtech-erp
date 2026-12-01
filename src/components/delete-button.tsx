@@ -16,17 +16,20 @@ export function DeleteButton({
   id,
   confirmMessage = "정말 삭제하시겠습니까?",
   label = "삭제",
+  shortcut = true,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   id: string;
   confirmMessage?: string;
   label?: string;
+  // 같은 화면에 삭제 버튼이 둘일 때(직납 묶음 삭제) 하나만 F6을 받게 한다.
+  shortcut?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [confirming, setConfirming] = useState(false);
   const { code, confirmText, setConfirmText, confirmMatches, regenerate, reset } = useConfirmCode();
   const openRef = useRef<HTMLButtonElement>(null);
-  useKeyShortcut("F6", openRef);
+  useKeyShortcut(shortcut ? "F6" : "__none__", openRef);
 
   if (!confirming) {
     return (
@@ -39,7 +42,7 @@ export function DeleteButton({
         }}
         className="erp-btn erp-btn-danger erp-act-remove"
       >
-        {`F6 ${label}`}
+        {shortcut ? `F6 ${label}` : label}
       </button>
     );
   }

@@ -362,6 +362,35 @@ describe("15: 수기 조정 날짜", () => {
   });
 });
 
+describe("직납 묶음(마이그레이션 297)", () => {
+  async function combo() {
+    const r = await h.db.query<{ purchase_order_id: string; sale_order_id: string }>(
+      `select * from public.create_purchase_and_sale_with_items(p_supplier_id => $1, p_customer_id => $2, p_warehouse_id => $3, p_purchase_date => '2026-11-12', p_sale_date => '2026-11-12', p_purchase_memo => null, p_sale_memo => null, p_created_by => $4, p_purchase_items => $5::jsonb, p_sale_items => $6::jsonb)`,
+      [h.ids.supplier, h.ids.customer, h.ids.warehouse, h.ids.staff, items(100, "purchase"), items(100, "sale")],
+    );
+    return r.rows[0];
+  }
+  it("짝이 온전한 직납은 점검에 걸리지 않는다", async () => {
+    await combo();
+    expect(await keysOf()).not.toContain("direct_group_orphan");
+  });
+  it("한쪽 전표만 지우면 '짝 전표가 한쪽만 남음'이 참고로 잡힌다(오류는 아님)", async () => {
+    const { sale_order_id } = await combo();
+    await deleteSale(sale_order_id);
+    const found = (await collect()).filter((f) => f.c_key === "direct_group_orphan");
+    expect(found).toHaveLength(1);
+    expect(found[0].c_severity).toBe("info");
+    expect(found[0].c_label).toMatch(/^매입 #/);
+    expect(await errorKeys()).toEqual([]);
+  });
+  it("묶음 삭제로 둘 다 지우면 남는 게 없다", async () => {
+    const { sale_order_id } = await combo();
+    const g = (await h.db.query<{ g: string }>(`select direct_group_id as g from public.sales_orders where id = $1`, [sale_order_id])).rows[0].g;
+    await h.db.query(`select public.delete_direct_group($1, $2)`, [g, h.ids.staff]);
+    expect(await keysOf()).not.toContain("direct_group_orphan");
+  });
+});
+
 describe("실행·이력·격리", () => {
   it("[지금 검사]는 이력 한 줄을 남기고, 항목별 요약에 검사 대상 수가 들어간다", async () => {
     await createPurchase("2026-12-01", 100);
@@ -370,7 +399,7 @@ describe("실행·이력·격리", () => {
       `select trigger_kind, check_count, problem_count, summary from public.data_check_runs where id = $1`, [id],
     )).rows[0];
     expect(run.trigger_kind).toBe("manual");
-    expect(run.check_count).toBe(17);
+    expect(run.check_count).toBe(18);
     expect(run.problem_count).toBe(0);
     expect(run.summary.find((s) => s.key === "order_net")?.target).toBe(1);
     expect(run.summary.find((s) => s.key === "cache_vs_ledger")?.target).toBe(1);

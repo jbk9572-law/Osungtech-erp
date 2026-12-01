@@ -201,6 +201,7 @@
 .erp-u-text-xs { font-size: var(--erp-font-xs) !important; }
 .erp-u-w-full { width: 100% !important; }
 .erp-u-wrap { flex-wrap: wrap !important; }
+.erp-u-underline { text-decoration: underline !important; }
 
 :root {
   /* 브랜드 로고(엘보닉스) "E" 마크 본체의 짙은 남색에 맞춰 조정 —

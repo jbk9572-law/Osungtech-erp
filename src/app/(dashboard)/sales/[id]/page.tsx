@@ -24,6 +24,7 @@ import { GridBadge } from "@/components/grid/badge";
 import { calcVatForTaxType } from "@/lib/tax";
 import { canIssueTaxInvoice, isTaxExempt } from "@/lib/tax-evidence-type";
 import { PageGuide } from "@/components/erp/page-guide";
+import { DirectGroupNotice } from "@/components/erp/direct-group-notice";
 import { DetailPageHeader, DetailInfoRow } from "@/components/erp/page-header";
 import { OrderItemsTable, type OrderItemRow } from "@/components/grid/order-items-table";
 
@@ -85,6 +86,10 @@ export default async function SaleDetailPage({
   }
 
   const allowManage = canManage(order.created_by, actor.userId, actor.isAdmin);
+
+  const { data: directMate } = order.direct_group_id
+    ? await supabase.from("purchase_orders").select("id, doc_no").eq("direct_group_id", order.direct_group_id).neq("id", order.id).maybeSingle()
+    : { data: null };
 
   const rows = (items ?? []).map((item) => {
     const supplyAmount = item.quantity * Number(item.unit_price);
@@ -174,6 +179,13 @@ export default async function SaleDetailPage({
             )}
           </>
         }
+      />
+
+      <DirectGroupNotice
+        side="sale"
+        groupId={order.direct_group_id ?? null}
+        mate={directMate ? { id: directMate.id, docNo: directMate.doc_no } : null}
+        allowManage={allowManage}
       />
 
       {warning && (

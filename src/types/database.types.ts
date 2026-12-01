@@ -4041,6 +4041,7 @@ export type Database = {
           delivery_method: string | null;
           created_by: string | null;
           created_at: string;
+          direct_group_id: string | null;
           doc_no: number;
           is_return: boolean;
           return_reason: string | null;
@@ -4065,6 +4066,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_return?: boolean;
           return_reason?: string | null;
@@ -4089,6 +4091,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_return?: boolean;
           return_reason?: string | null;
@@ -4384,6 +4387,7 @@ export type Database = {
           delivery_method: string | null;
           created_by: string | null;
           created_at: string;
+          direct_group_id: string | null;
           doc_no: number;
           is_carryover: boolean;
           tax_type: "과세" | "면세" | "영세";
@@ -4401,6 +4405,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_carryover?: boolean;
           tax_type?: "과세" | "면세" | "영세";
@@ -4418,6 +4423,7 @@ export type Database = {
           delivery_method?: string | null;
           created_by?: string | null;
           created_at?: string;
+          direct_group_id?: string | null;
           doc_no?: number;
           is_carryover?: boolean;
           tax_type?: "과세" | "면세" | "영세";
@@ -6567,6 +6573,10 @@ export type Database = {
           p_evidence_type?: string | null;
         };
         Returns: { purchase_order_id: string; sale_order_id: string }[];
+      };
+      delete_direct_group: {
+        Args: { p_group_id: string; p_deleted_by: string | null };
+        Returns: void;
       };
       delete_sale_with_items: {
         Args: { p_id: string; p_deleted_by: string | null };
