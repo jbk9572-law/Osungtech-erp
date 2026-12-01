@@ -14,7 +14,7 @@ import { getCurrentActor } from "@/lib/current-actor";
 
 const KIND_LABEL = { auto: "자동", manual: "수동", fix: "바로잡기" } as const;
 
-// 데이터 점검 — 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 14가지를 보는 화면(마이그레이션 293). 열면 가장 최근 결과(오늘 새벽 자동 검사 또는 마지막 수동 검사)를 바로 보여주고,
+// 데이터 점검 — 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 15가지를 보는 화면(마이그레이션 293). 열면 가장 최근 결과(오늘 새벽 자동 검사 또는 마지막 수동 검사)를 바로 보여주고,
 // 새로 검사는 [지금 검사]를 눌렀을 때만 한다(전체 기록을 훑는 무거운 검사라 화면을 열 때마다 돌리지 않는다).
 export default async function InventoryDataCheckPage() {
   const supabase = await createClient();
@@ -69,8 +69,8 @@ export default async function InventoryDataCheckPage() {
       <ListPageHeader title="재고관리 > 데이터 점검" />
       <InventorySubTabs />
       <PageGuide>
-        재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 14가지를 검사합니다. 검사는 데이터를 바꾸지 않고(읽기만), 매일 새벽에도 자동으로 돌아 문제가 있을 때만 알려 드립니다.
-        &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 14가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.
+        재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 15가지를 검사합니다. 검사는 데이터를 바꾸지 않고(읽기만), 매일 새벽에도 자동으로 돌아 문제가 있을 때만 알려 드립니다.
+        &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 15가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.
       </PageGuide>
       <InventoryDataCheckView run={run} history={history} isAdmin={isAdmin} />
     </div>

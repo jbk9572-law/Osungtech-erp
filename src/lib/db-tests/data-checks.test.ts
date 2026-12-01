@@ -331,6 +331,19 @@ describe("2단계: 금액·세금계산서·수금/지급·회사 섞임", () =>
   });
 });
 
+describe("15: 수기 조정 날짜", () => {
+  it("전표에 안 딸린 조정 기록이 미래 날짜면 오류, 오늘 날짜면 정상", async () => {
+    await h.db.exec(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ('${product}', '${h.ids.warehouse}', 'adjustment', 5, null, '2026-12-01')`);
+    expect(await errorKeys()).toEqual([]);
+    await h.db.exec(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ('${product}', '${h.ids.warehouse}', 'adjustment', -3, 'sales_order_paper_calc:x', '2099-01-01')`);
+    expect(await errorKeys()).toEqual(["future_adjustment"]);
+  });
+  it("미래 날짜 매입 전표의 기록은 이 항목에 걸리지 않는다", async () => {
+    await createPurchase("2099-01-01", 10);
+    expect((await collect()).map((f) => f.c_key)).not.toContain("future_adjustment");
+  });
+});
+
 describe("실행·이력·격리", () => {
   it("[지금 검사]는 이력 한 줄을 남기고, 항목별 요약에 검사 대상 수가 들어간다", async () => {
     await createPurchase("2026-12-01", 100);
@@ -339,7 +352,7 @@ describe("실행·이력·격리", () => {
       `select trigger_kind, check_count, problem_count, summary from public.data_check_runs where id = $1`, [id],
     )).rows[0];
     expect(run.trigger_kind).toBe("manual");
-    expect(run.check_count).toBe(14);
+    expect(run.check_count).toBe(15);
     expect(run.problem_count).toBe(0);
     expect(run.summary.find((s) => s.key === "order_net")?.target).toBe(1);
     expect(run.summary.find((s) => s.key === "cache_vs_ledger")?.target).toBe(1);
