@@ -277,9 +277,9 @@ export default async function InventoryCountPage({
         </div>
       </div>
 
-      {/* 재고 캐시 정합성 검증은 "데이터 점검" 화면(재고관리 > 데이터 점검)으로 옮겨 15가지 검사로 넓혔다. 이 화면에서는 안내만 한다. */}
+      {/* 재고 캐시 정합성 검증은 "데이터 점검" 화면(재고관리 > 데이터 점검)으로 옮겨 17가지 검사로 넓혔다. 이 화면에서는 안내만 한다. */}
       <PageGuide>
-        저장 재고와 입출고 기록이 서로 맞는지는 <Link href="/inventory/data-check" className="underline">데이터 점검</Link>에서 확인합니다(전표·원가·세금계산서까지 15가지 검사).
+        저장 재고와 입출고 기록이 서로 맞는지는 <Link href="/inventory/data-check" className="underline">데이터 점검</Link>에서 확인합니다(전표·원가·세금계산서까지 17가지 검사).
       </PageGuide>
 
 

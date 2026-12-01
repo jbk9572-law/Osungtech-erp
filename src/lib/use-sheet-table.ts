@@ -18,9 +18,10 @@ function compare(a: CellValue, b: CellValue): number {
 }
 
 // persistKey를 주면 숨긴 열을 계정별로 저장한다(매출·매입의 "열 설정"과 같은 저장 방식 — use-column-visibility.ts). 열 번호를 문자열로 저장한다.
-export function useSheetTable<T extends { id: string }>(rows: T[], valueOf: (row: T, col: number) => CellValue, persistKey?: string) {
+// defaultHidden: 계정에 저장된 열 설정이 없을 때 처음부터 숨겨 둘 열(자주 안 보는 열을 접어 두고 필요할 때 [열 설정]으로 꺼내 쓰게 한다).
+export function useSheetTable<T extends { id: string }>(rows: T[], valueOf: (row: T, col: number) => CellValue, persistKey?: string, defaultHidden: number[] = []) {
   const [sort, setSort] = useState<SortState>(null);
-  const [hidden, setHidden] = useState<Set<number>>(new Set());
+  const [hidden, setHidden] = useState<Set<number>>(() => new Set(defaultHidden));
   useEffect(() => {
     if (!persistKey) return;
     let cancelled = false;

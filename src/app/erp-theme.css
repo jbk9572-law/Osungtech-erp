@@ -2085,6 +2085,30 @@ html:has(.erp) body {
     display: none !important;
   }
 
+  /* 화면에서만 쓰는 떠 있는(position: fixed/sticky) UI — 인쇄 본문을 침범하지 않게 한 곳에서 숨긴다.
+     "본문으로 바로가기" 링크가 재고실사 목록 인쇄 때 왼쪽 아래에 찍혔던 사고처럼, 새로 만든 떠 있는 요소가 이 목록에서 빠지면 종이에 같이 나온다.
+     새 떠 있는 UI를 만들면 여기에 넣는다 — 빠지면 scripts/check-print-hidden.mjs(lint)가 막는다. */
+  .erp-skip-link,
+  .erp-float-head,
+  .erp-bell-dropdown,
+  .erp-cell-pop,
+  .erp-copy-toast,
+  .erp-range-bubble,
+  .erp-import-popover,
+  .erp-fb-backdrop,
+  .erp-logout-overlay,
+  .erp-share-overlay,
+  .erp-tb-new,
+  .erp-detail-actionbar,
+  .erp-detail-side,
+  .erp-detail-side-actions,
+  .erp-detail-bottom,
+  .erp-form-actions,
+  .erp-form-submit,
+  .erp-settings-savebar {
+    display: none !important;
+  }
+
   /* .erp-page를 overflow: visible로 풀어도, 그 부모인 .erp가 여전히
      height: 100vh로 고정돼 있으면 넘친 내용이 .erp의 경계에서 다시
      잘린다 — .erp는 overflow-x: hidden만 지정했지만, CSS 스펙상 한쪽
