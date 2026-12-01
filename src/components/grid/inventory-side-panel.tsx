@@ -7,6 +7,7 @@ import { formatNumOrDash } from "@/lib/format-num-or-dash";
 import { useRowDetail } from "@/lib/use-row-detail";
 import { STOCK_STATUS_BADGE, type StockStatus } from "@/lib/stock-status";
 import type { ProductGridRow } from "@/components/product-grid-table";
+import { stockBreakdown } from "@/lib/pending-stock";
 
 const TX_LABEL = { in: "입고", out: "출고", adjustment: "조정" } as const;
 
@@ -25,6 +26,8 @@ export function InventorySidePanel({ row, status }: { row: ProductGridRow | null
   if (row) {
     const unit = row.unit ?? "";
     const value = row.cost == null ? null : Math.max(0, row.quantity) * row.cost;
+    const b = stockBreakdown(row.quantity, row.pending);
+    const pending = row.pending && (row.pending.pendingIn || row.pending.pendingOut) ? b : null;
     const level = row.reorderPoint && row.reorderPoint > 0 ? Math.round((row.quantity / row.reorderPoint) * 100) : null;
     content = {
       title: row.name,
@@ -37,7 +40,16 @@ export function InventorySidePanel({ row, status }: { row: ProductGridRow | null
         { label: "매입가", value: formatNumOrDash(row.cost) },
       ],
       totals: [
-        { label: "현재 재고", value: `${formatNumber(row.quantity)} ${unit}` },
+        // 예정 입출고(날짜가 아직 안 된 전표)가 있으면 "재고수량"(예정 포함)과 "실재고"를 나눠 보여 준다 — 목록의 칸과 같은 계산(pending-stock.ts).
+        ...(pending
+          ? [
+              { label: "재고수량(예정 포함)", value: `${formatNumber(row.quantity)} ${unit}` },
+              { label: "실재고(오늘까지)", value: `${formatNumber(pending.onHand)} ${unit}` },
+              ...(pending.pendingIn ? [{ label: "예정 입고", value: `+${formatNumber(pending.pendingIn)} ${unit}` }] : []),
+              ...(pending.pendingOut ? [{ label: "예정 출고", value: `−${formatNumber(pending.pendingOut)} ${unit}` }] : []),
+              { label: "판매 가능", value: `${formatNumber(pending.available)} ${unit}`, tone: pending.available < 0 ? ("danger" as const) : undefined, strong: true },
+            ]
+          : [{ label: "현재 재고", value: `${formatNumber(row.quantity)} ${unit}` }]),
         { label: "재고금액", value: formatNumOrDash(value) },
         ...(level == null ? [] : [{ label: "안전재고 대비", value: `${level}%`, tone: level >= 100 ? ("success" as const) : ("danger" as const), strong: true }]),
       ],

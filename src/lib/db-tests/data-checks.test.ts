@@ -211,10 +211,28 @@ describe("일부러 망가뜨리면 그 항목이 잡힌다 (미탐 없음)", ()
     await expect(h.db.query(`select public.fix_order_date_mismatches()`)).rejects.toThrow(/관리자만/);
   });
 
-  it("3 살아 있는 전표의 기록이 사라짐 / 기록이 더 있음 / 삭제된 전표에 기록이 남음", async () => {
+  it("3 살아 있는 전표의 기록이 전부 없음 → 오류가 아니라 '참고'(order_no_tx)로 분리", async () => {
     const s = await createPurchase("2026-12-01", 100);
     await h.db.exec(`delete from public.inventory_transactions where purchase_order_id = '${s}'`);
-    expect((await collect()).filter((f) => f.c_key === "order_net")[0].c_detail).toContain("입출고 기록이 없습니다");
+    const found = await collect();
+    expect(found.filter((f) => f.c_severity === "error" && f.c_key === "order_net")).toEqual([]);
+    expect(found.filter((f) => f.c_key === "order_no_tx")).toHaveLength(1);
+  });
+
+  it("3 예전 방식(reference 표시 없이 전표 id 로만 연결)으로 쌓인 기록도 같은 전표의 기록으로 센다 → 오탐 없음", async () => {
+    const s = await createPurchase("2026-12-01", 100);
+    await h.db.exec(`update public.inventory_transactions set reference = null where purchase_order_id = '${s}'`);
+    expect((await collect()).filter((f) => f.c_key === "order_net" || f.c_key === "order_no_tx")).toEqual([]);
+    await h.db.exec(`update public.inventory_transactions set quantity = 60 where purchase_order_id = '${s}'`);
+    expect((await collect()).filter((f) => f.c_key === "order_net")).toHaveLength(1); // 연결은 인정하되 수량이 다르면 여전히 오류
+  });
+
+  it("4 남은 수량 0 · 쓴 기록 0 (직납·이관 입고분)은 오류가 아니라 '참고'(fifo_layer_empty)", async () => {
+    await createPurchase("2026-12-01", 100);
+    await h.db.exec(`update public.purchase_order_items set remaining_quantity = 0`);
+    const found = await collect();
+    expect(found.filter((f) => f.c_severity === "error")).toEqual([]);
+    expect(found.map((f) => f.c_key)).toContain("fifo_layer_empty");
   });
 
   it("3 삭제된 전표에 기록이 남음", async () => {
@@ -352,7 +370,7 @@ describe("실행·이력·격리", () => {
       `select trigger_kind, check_count, problem_count, summary from public.data_check_runs where id = $1`, [id],
     )).rows[0];
     expect(run.trigger_kind).toBe("manual");
-    expect(run.check_count).toBe(15);
+    expect(run.check_count).toBe(17);
     expect(run.problem_count).toBe(0);
     expect(run.summary.find((s) => s.key === "order_net")?.target).toBe(1);
     expect(run.summary.find((s) => s.key === "cache_vs_ledger")?.target).toBe(1);
