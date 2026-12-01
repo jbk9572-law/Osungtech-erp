@@ -5574,29 +5574,6 @@ a.erp-detail-tab:hover:not(.active) {
   font-family: ui-monospace, "SF Mono", "Roboto Mono", "Consolas", monospace;
 }
 
-/* 공지사항/할일관리 목록의 카드형 목록 항목 — 표 대신 클릭 가능한 카드로
-   보여줄 때 쓴다(제목 옆에 미리보기 한 줄, 배지 등을 자유롭게 배치할 수
-   있어 표보다 여백 있는 목록에 적합하다). */
-.erp-item-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  background: var(--erp-panel);
-  border: 1px solid var(--erp-border-strong);
-  border-radius: var(--erp-radius-lg, 0);
-  color: inherit;
-  text-decoration: none;
-}
-
-.erp-item-card:hover {
-  background: var(--erp-hover);
-}
-
-.erp-item-card.unread {
-  border-left: 3px solid var(--erp-primary);
-}
-
 /* 카드를 세로로 쌓아 보여주는 화면(결재매트릭스 등)이 .erp-split-list
    같은 분할뷰 구조를 안 쓰고 제각각 틀 없이 페이지 배경 위에 카드를 바로
    늘어놓고 있어서(사용자 지적 — "흰바탕에 글자만 둥둥 떠있는 느낌"),
@@ -11447,4 +11424,94 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 }
 .erp-form-actions-embedded .erp-form-actions {
   position: static;
+}
+
+/* ── 재고 실사 작업 화면(inventory-count-work.tsx) — 큰 C형 모달 안의 수백 품목 입력 ── */
+.erp-count-work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-2);
+  min-height: 0;
+}
+.erp-count-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--erp-space-2);
+}
+.erp-count-tools-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--erp-space-2);
+}
+/* 표 영역만 스크롤 — 머리글·요약·하단 바는 그대로 보인다 */
+.erp-count-scroll {
+  max-height: min(52vh, 540px);
+  overflow: auto;
+}
+.erp-count-scroll .erp-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.erp-subtabs-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--erp-space-2);
+  margin-left: auto;
+}
+.erp-progress {
+  width: 160px;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-border);
+  overflow: hidden;
+}
+.erp-progress::-webkit-progress-bar {
+  background: var(--erp-border);
+}
+.erp-progress::-webkit-progress-value {
+  background: var(--erp-primary);
+}
+.erp-progress::-moz-progress-bar {
+  background: var(--erp-primary);
+}
+.erp-input-invalid {
+  border-color: var(--erp-danger);
+}
+.erp-count-summary-m {
+  display: none;
+}
+.erp-count-card-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 56px;
+  align-items: center;
+  gap: var(--erp-space-2);
+  margin-top: var(--erp-space-1);
+}
+.erp-count-card-inputs .erp-input {
+  min-height: 44px;
+}
+@media (max-width: 768px) {
+  .erp-count-summary-m {
+    display: block;
+    margin: 0;
+    font-size: var(--erp-font-sm);
+  }
+  .erp-count-scroll {
+    max-height: none;
+  }
+  .erp-subtabs-tools {
+    width: 100%;
+    margin-left: 0;
+  }
+  .erp-subtabs-tools .erp-input {
+    flex: 1;
+    min-width: 0;
+  }
 }
