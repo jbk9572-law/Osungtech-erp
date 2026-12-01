@@ -35,6 +35,9 @@ export async function onRequestError(
     })
   );
 
+  // 브라우저가 요청을 취소(화면 이동·탭 닫기)해서 응답을 못 보낸 경우 — 사용자 영향이 없고 이동할 때마다 쌓여 진짜 오류를 묻어 버린다. 서버 로그에는 남기되 기록·알림·Sentry 로는 보내지 않는다.
+  if (error instanceof Error && /failed to pipe response/i.test(error.message)) return;
+
   await recordServerError(error, {
     path: request.path,
     routePath: context.routePath,

@@ -62,6 +62,8 @@ async function SalesPage({
   // 목록 링크에 지금 화면의 쿼리스트링을 실어 보낸다.
   const backParam = buildListReturnParam({ q, from, to, limit: limitParam });
   const supabase = await createClient();
+  // 미확인(날짜가 된 미리 입력 전표) 조회는 화면 내용과 상관없이 먼저 출발시켜 다른 조회와 겹쳐 기다린다.
+  const duePromise = loadDueFutureOrders(supabase, "sale").catch(() => null);
 
   // 전월 이월분 구간에서도 똑같은 모양의 행을 그릴 수 있게, select 문자열을
   // 상수로 빼서 두 쿼리가 같은 타입으로 추론되게 한다(아래
@@ -430,23 +432,11 @@ async function SalesPage({
   );
 
   // 미리 입력한 전표가 날짜가 됐는데 아직 확인 안 한 것 — 위 안내 막대와 표의 "확인 대기" 딱지가 같은 목록을 쓴다.
-  const due = await loadDueFutureOrders(supabase, "sale");
+  const due = await duePromise;
   if (due) markCheckPending(rows, due);
 
-  // 전표별 수금 상태(DB 선입선출) — 이번에 화면에 올라가는 전표(이월분 포함)만 한 번에 계산한다.
-  const paymentStatusMap = await fetchSalesPaymentStatus(
-    supabase,
-    [...rows, ...carryoverRows].flatMap((r) => (r.kind === "sale" && r.orderId ? [r.orderId] : [])),
-  );
-  for (const r of [...rows, ...carryoverRows]) {
-    if (r.orderId) r.paymentStatus = paymentStatusMap.get(r.orderId);
-  }
-
-  // 합계(매출 합계/세액/수량)는 위 itemRows(더보기 limit로 잘린 화면 표시용)가
-  // 아니라 조회기간 전체를 다시 훑어서 계산한다 — itemRows로 계산하면 기간 내
-  // 건수가 limit(300)을 넘는 순간 "더 있을 수 있습니다" 안내와 무관하게
-  // 합계 자체가 화면에 보이는 것만으로 조용히 줄어든다.
-  const totalsRows = await fetchAllRows<{
+  // 조회기간 합계는 위 전표 계산과 상관없으므로 지급·수금 상태 계산과 겹쳐서 기다린다.
+  const totalsRowsPromise = fetchAllRows<{
     quantity: number;
     unit_price: string | number;
     spec: string | null;
@@ -473,6 +463,22 @@ async function SalesPage({
     totalsQuery = totalsQuery.lte("sales_orders.order_date", effectiveTo);
     return totalsQuery;
   });
+  totalsRowsPromise.catch(() => {}); // 일찍 출발시킨 조회가 앞선 오류로 기다려지지 못해도 처리되지 않은 거절로 남지 않게
+
+  // 전표별 수금 상태(DB 선입선출) — 이번에 화면에 올라가는 전표(이월분 포함)만 한 번에 계산한다.
+  const paymentStatusMap = await fetchSalesPaymentStatus(
+    supabase,
+    [...rows, ...carryoverRows].flatMap((r) => (r.kind === "sale" && r.orderId ? [r.orderId] : [])),
+  );
+  for (const r of [...rows, ...carryoverRows]) {
+    if (r.orderId) r.paymentStatus = paymentStatusMap.get(r.orderId);
+  }
+
+  // 합계(매출 합계/세액/수량)는 위 itemRows(더보기 limit로 잘린 화면 표시용)가
+  // 아니라 조회기간 전체를 다시 훑어서 계산한다 — itemRows로 계산하면 기간 내
+  // 건수가 limit(300)을 넘는 순간 "더 있을 수 있습니다" 안내와 무관하게
+  // 합계 자체가 화면에 보이는 것만으로 조용히 줄어든다.
+  const totalsRows = await totalsRowsPromise;
   const filteredTotalsRows = byExtra(keyword
     ? totalsRows.filter((item) =>
         matchesSearch(

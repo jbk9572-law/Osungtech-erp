@@ -7,6 +7,9 @@ import { useThemeFeatures } from "@/lib/erp-theme-features";
 //  · 표가 박스 안에 들어가면 CSS(th sticky)만으로 따라온다(erp-theme.css). 이 컴포넌트는 "붙어 있는 중"일 때 박스에 data-stuck 만 걸어 머리글 색·그림자를 바꾼다.
 //  · 표가 박스보다 가로로 넓으면(옆 스크롤이 필요) 박스가 스크롤 칸이라 CSS 고정이 안 먹는다 — 이때는 머리글 복사본(.erp-float-head)을 도구 줄 아래에 띄우고 옆 스크롤과 맞춘다.
 //    복사본의 클릭(정렬·전체 선택)은 원래 머리글의 같은 칸으로 넘긴다. 좁은 화면(모바일 카드 목록)에서는 동작하지 않는다.
+// 목록 표가 아닌 곳(입력 폼·모달·상세 패널·접히는 구역·안내 막대 표) — 여기 안의 표는 머리글을 따로 고정하지 않는다.
+const NOT_LIST = 'form, .erp-detail, .erp-detail-side, .erp-modal, [role="dialog"], .erp-attn, .erp-fold-section, .erp-grid-accordion-row, [data-no-sticky]';
+
 export function StickyListHeads() {
   const { appChrome } = useThemeFeatures();
   useEffect(() => {
@@ -14,10 +17,13 @@ export function StickyListHeads() {
     const mq = window.matchMedia("(min-width: 769px)");
     const bound = new Map<HTMLElement, () => void>();
 
-    const stickTopOf = (page: HTMLElement) => {
-      const v = parseFloat(document.documentElement.style.getPropertyValue("--erp-detail-side-top"));
-      return page.getBoundingClientRect().top + (Number.isFinite(v) ? Math.max(0, v - 12) : 0);
+    // 이 페이지에서 위에 붙어 따라오는 도구 줄(조회 박스)의 높이 — 붙어 있지 않으면 0.
+    const toolbarOf = (page: HTMLElement) => page.querySelector<HTMLElement>(".erp-listtoolbar");
+    const stickOffsetOf = (page: HTMLElement) => {
+      const tb = toolbarOf(page);
+      return tb && getComputedStyle(tb).position === "sticky" ? Math.ceil(tb.getBoundingClientRect().height) : 0;
     };
+    const stickTopOf = (page: HTMLElement) => page.getBoundingClientRect().top + stickOffsetOf(page);
 
     const bind = (wrap: HTMLElement) => {
       const page = wrap.closest<HTMLElement>(".erp-page");
@@ -73,6 +79,7 @@ export function StickyListHeads() {
           if (float) float.style.display = "none";
           return;
         }
+        page.style.setProperty("--erp-stick-top", `${stickOffsetOf(page)}px`);
         const wide = table.offsetWidth > wrap.clientWidth + 1;
         if (wide) wrap.dataset.hscroll = "true";
         else delete wrap.dataset.hscroll;
@@ -112,6 +119,8 @@ export function StickyListHeads() {
       window.addEventListener("resize", schedule);
       const ro = new ResizeObserver(schedule);
       ro.observe(wrap);
+      const tb = toolbarOf(page);
+      if (tb) ro.observe(tb); // 도구 줄이 줄바꿈 등으로 높이가 바뀌면 머리글 위치도 다시 맞춘다
       update();
       return () => {
         cancelAnimationFrame(raf);
@@ -126,8 +135,11 @@ export function StickyListHeads() {
     };
 
     const scan = () => {
-      document.querySelectorAll<HTMLElement>(".erp-page [data-sticky-list]").forEach((w) => {
-        if (!bound.has(w)) bound.set(w, bind(w));
+      document.querySelectorAll<HTMLElement>(".erp-page .erp-grid-wrap").forEach((w) => {
+        if (bound.has(w)) return;
+        if (w.closest(NOT_LIST) || !w.querySelector("table > thead th")) return;
+        w.setAttribute("data-sticky-list", ""); // CSS 가 이 표시로 고정 규칙을 건다 — 화면이 직접 달 필요 없다
+        bound.set(w, bind(w));
       });
       for (const [w, off] of bound) {
         if (!w.isConnected) {

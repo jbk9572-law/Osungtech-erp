@@ -222,7 +222,7 @@ export function BalanceGridTable({
 
       <div className={sideSplit ? "erp-master-detail" : undefined}>
       <div className={sideSplit ? "erp-master-detail-main" : undefined}>
-      <div className="erp-grid-wrap has-card-view" data-sticky-list>
+      <div className="erp-grid-wrap has-card-view">
         <table className="erp-grid">
           <thead>
             {/* 묶음 머리글(테마 기능) — 매출/수금/잔액 세 칸을 "금액(원)"으로 묶는다. 앞: [No]+이름, 뒤: [연체]+상세 */}

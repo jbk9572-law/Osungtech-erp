@@ -639,7 +639,7 @@ export function SalesGridTable({
       <QuantityChips text={totalQuantityLabel} />
       <GridRowLegend checkPending={rows.some((r) => r.checkPending)} />
 
-      <div className="erp-grid-wrap has-card-view erp-range-copy" data-sticky-list>
+      <div className="erp-grid-wrap has-card-view erp-range-copy">
         <table className="erp-grid">
           <thead>
             <GridGroupHeaderRow before={spanOf(0, supplyIdx)} span={2} after={spanOf(supplyIdx + 2)} label="금액(원)" />

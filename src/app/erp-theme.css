@@ -3884,9 +3884,9 @@ form.erp-field-grid {
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) {
     overflow: visible;
   }
-  /* 머리글은 떠 있는 도구 줄(조회 박스) 바로 아래에 붙는다 — 도구 줄 높이는 ListToolbar가 --erp-detail-side-top 으로 넣는다. 도구 줄 아래 여백(12px)은 빼서 딱 붙인다(여백이 있으면 그 틈으로 본문 줄이 비친다) */
+  /* 머리글은 떠 있는 도구 줄(조회 박스) 바로 아래에 붙는다 — 도구 줄의 실제 높이는 StickyListHeads 가 재서 --erp-stick-top 으로 넣는다(틈이 없어야 본문 줄이 비치지 않는다) */
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead th {
-    top: calc(var(--erp-detail-side-top, var(--erp-space-3)) - var(--erp-space-3));
+    top: var(--erp-stick-top, 0px);
   }
   /* 묶음 머리글 줄("금액(원)" 등)은 고정하지 않고 스크롤과 함께 올라가게 — 따라오는 건 열 이름 줄 하나뿐이라 화면을 덜 가린다 */
   .erp-chrome-modern .erp-page [data-sticky-list]:not([data-hscroll]) .erp-grid thead tr.erp-grid-group-row th {
