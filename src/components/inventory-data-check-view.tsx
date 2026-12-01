@@ -97,9 +97,29 @@ const HELP: Record<
     meaning:
       "날짜가 아직 안 된 입출고(예정분)가 있어 '재고수량'과 '실재고'가 다르게 보이는 품목입니다. 오류가 아닙니다.",
   },
+  invoice_total: {
+    meaning: "세금계산서의 공급가액 + 세액이 합계 금액과 다릅니다.",
+    hint: "해당 세금계산서(매출 상세의 세금계산서 또는 받은 세금계산서)를 열어 금액을 확인해 주세요.",
+  },
+  invoice_items: {
+    meaning: "발행한 세금계산서의 금액이 품목 줄 금액의 합과 다릅니다.",
+    hint: "해당 매출의 세금계산서를 열어 품목 줄과 합계를 확인해 주세요.",
+  },
+  invoice_vs_order: {
+    meaning:
+      "발행한 세금계산서의 공급가액이 그 매출 전표의 품목 합계와 다릅니다. 계산서를 발행한 뒤 전표를 고쳤다면 수정발행이 필요할 수 있습니다(오류가 아닌 '참고').",
+  },
+  payment_sign: {
+    meaning:
+      "0원 이하로 입력된 수금·지급 기록입니다. 환불·정정이면 정상이고, 입력 실수일 수도 있어 '참고'로만 알려드립니다.",
+  },
+  item_quantity: {
+    meaning:
+      "수량이 0 이하인 품목 줄입니다. 입력 실수일 수 있어 '참고'로만 알려드립니다.",
+  },
   tenant_mix: {
     meaning:
-      "다른 회사 품목이 우리 회사의 전표·기록에 연결돼 있습니다. 보안과 관련된 문제라 바로 알려주세요.",
+      "다른 회사 품목·거래처·창고가 우리 회사의 전표·기록에 연결돼 있습니다. 보안과 관련된 문제라 바로 알려주세요.",
     hint: "즉시 플랫폼 운영자에게 알려 주세요.",
   },
 };
@@ -135,6 +155,14 @@ function detailHref(d: CheckDetail): string | null {
         ? `/sales/${d.ref_id}`
         : `/purchases/${d.ref_id}`;
   }
+  if (
+    d.key === "tenant_mix" ||
+    d.key === "invoice_total" ||
+    d.key === "invoice_items" ||
+    d.key === "invoice_vs_order" ||
+    d.key === "payment_sign"
+  )
+    return null;
   if (d.product_id) return `/inventory/item/${d.product_id}`;
   return null;
 }
