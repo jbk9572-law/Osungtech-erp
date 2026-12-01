@@ -175,21 +175,23 @@ export function DetailInfoRow({ label, children }: { label: string; children: Re
 // erp-detail-body 세 겹 마크업을 화면마다 다시 조립하지 않게 한다. 탭이
 // 여러 개인 화면(예: 기안 상세의 "기안 내용"/"결재선")은 이 컴포넌트
 // 대신 erp-detail을 여러 번 직접 써서 탭 여러 개를 표현한다.
-export function FormSection({ tabLabel, children }: { tabLabel: string; children: ReactNode }) {
+export function FormSection({ tabLabel, actions, children }: { tabLabel: string; /** 카드 머리 오른쪽 끝에 둘 버튼·상태 문구(예: 매입처별 [구매요청 작성] [매입 등록]). 모달 안에서는 본문 위 오른쪽 줄로 둔다. */ actions?: ReactNode; children: ReactNode }) {
   // 새 틀(모던)의 입력 모달 안에서는 탭 하나짜리 카드(클래식 모양)를 그리지 않는다 — 모달 자체가 카드이므로 박스 안에 박스가 되지 않게 안쪽만 그린다.
   const { listFrameV2 } = useThemeFeatures();
   const inModal = useModalClose() !== null;
   if (listFrameV2 && inModal) {
     return (
       <section className="erp-modal-section" aria-label={tabLabel}>
+        {actions && <div className="erp-detail-tabs-actions erp-u-mb-8">{actions}</div>}
         {children}
       </section>
     );
   }
   return (
     <div className="erp-detail erp-u-mt-0">
-      <div className="erp-detail-tabs">
+      <div className={`erp-detail-tabs${actions ? " erp-detail-tabs-with-actions" : ""}`}>
         <span className="erp-detail-tab active">{tabLabel}</span>
+        {actions && <div className="erp-detail-tabs-actions">{actions}</div>}
       </div>
       <div className="erp-detail-body">{children}</div>
     </div>

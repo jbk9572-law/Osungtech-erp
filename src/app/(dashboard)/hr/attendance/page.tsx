@@ -392,11 +392,7 @@ export default async function AttendancePage() {
       )}
 
       {isAdmin && (pendingLeaves ?? []).length > 0 && (
-        <div className="erp-detail">
-          <div className="erp-detail-tabs">
-            <span className="erp-detail-tab active">결재 대기 휴가 신청 (레거시 · 결재선 없음)</span>
-          </div>
-          <div className="erp-detail-body">
+        <FormSection tabLabel="결재 대기 휴가 신청 (레거시 · 결재선 없음)">
             <div className="erp-grid-wrap has-card-view">
               <table className="erp-grid">
                 <thead>
@@ -466,16 +462,11 @@ export default async function AttendancePage() {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+                  </FormSection>
       )}
 
       <div className="erp-two-col">
-      <div className="erp-detail">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">내 휴가 신청 이력</span>
-        </div>
-        <div className="erp-detail-body">
+      <FormSection tabLabel="내 휴가 신청 이력">
           {(myLeaves ?? []).length === 0 ? (
             <p className="text-sm erp-u-muted">
               신청 내역이 없습니다.
@@ -593,14 +584,9 @@ export default async function AttendancePage() {
             </div>
             </>
           )}
-        </div>
-      </div>
+              </FormSection>
 
-      <div className="erp-detail">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">내 근태 정정 신청 이력</span>
-        </div>
-        <div className="erp-detail-body">
+      <FormSection tabLabel="내 근태 정정 신청 이력">
           {(myCorrections ?? []).length === 0 ? (
             <p className="text-sm erp-u-muted">
               신청 내역이 없습니다.
@@ -710,8 +696,7 @@ export default async function AttendancePage() {
             </div>
             </>
           )}
-        </div>
-      </div>
+              </FormSection>
       </div>
     </div>
   );

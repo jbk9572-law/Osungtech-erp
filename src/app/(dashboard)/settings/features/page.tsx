@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { ListPageHeader, FormSection } from "@/components/erp/page-header";
 import { AccessWall } from "@/components/erp/access-wall";
 import { PageGuide } from "@/components/erp/page-guide";
 import { FeatureToggle } from "@/components/feature-toggle";
@@ -61,11 +61,7 @@ export default async function FeatureSettingsPage() {
           (BEHAVIOR_FEATURE_KEYS, erp-menu.ts). 같은 FeatureToggle/
           setTenantFeatureEnabled를 재사용해서 토글 동작 자체는 위 메뉴
           토글과 완전히 동일하다. */}
-      <div className="erp-detail">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">업종별 동작 설정</span>
-        </div>
-        <div className="erp-detail-body">
+      <FormSection tabLabel="업종별 동작 설정">
           <PageGuide>
             특정 업종에서만 쓰는 화면 안의 개별 기능입니다. 메뉴 자체는 그대로 보이고, 그 화면 안의
             해당 입력칸/동작만 켜고 끕니다.
@@ -95,26 +91,20 @@ export default async function FeatureSettingsPage() {
               </div>
             ))}
           </div>
-        </div>
-      </div>
+              </FormSection>
 
       {/* 운영자(staff)/관리자(admin) 권한 분리 — 범용 SaaS 확장 요청 2번
           (migration 207). 이 날짜(포함) 이전 거래일자의 매출/매입 전표는
           관리자만 수정/삭제할 수 있다. 비워서 저장하면 제한이 풀린다
           (기존 테넌트는 기본값 null이라 지금까지와 동일하게 동작). */}
-      <div className="erp-detail">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">마감일 설정</span>
-        </div>
-        <div className="erp-detail-body">
+      <FormSection tabLabel="마감일 설정">
           <PageGuide>
             이 날짜(포함) 이전 거래일자의 매출/매입 전표는 관리자만 수정·삭제할 수 있습니다. 일반
             직원(운영자)이 실수로 오래전 마감된 장부를 건드리는 걸 막기 위한 설정입니다. 비워두면
             제한 없이 지금까지와 동일하게 동작합니다.
           </PageGuide>
           <ClosingDateForm closingDate={tenant?.closing_date ?? null} />
-        </div>
-      </div>
+              </FormSection>
 
       {MENU_GROUPS.map((group) => {
         // 이 그룹 안에 있는 항목들이 저마다 다른 featureKey(예: 매출관리
@@ -124,10 +114,7 @@ export default async function FeatureSettingsPage() {
           new Set(group.items.map((i) => i.featureKey).filter((k): k is string => !!k))
         );
         return (
-        <div className="erp-detail" key={group.label}>
-          <div className="erp-detail-tabs erp-u-justify-between erp-u-wrap" style={{ paddingRight: 12, rowGap: 6 }}>
-            <span className="erp-detail-tab active">{group.label}</span>
-            <div className="erp-u-flex erp-u-gap-12 erp-u-wrap">
+        <FormSection key={group.label} tabLabel={group.label} actions={<>
               {group.featureKey && (
                 <FeatureToggle
                   featureKey={group.featureKey}
@@ -145,9 +132,7 @@ export default async function FeatureSettingsPage() {
                   action={setTenantFeatureEnabled}
                 />
               ))}
-            </div>
-          </div>
-          <div className="erp-detail-body">
+            </>}>
             <div className="erp-grid-wrap has-card-view">
               <table className="erp-grid">
                 <thead>
@@ -200,8 +185,7 @@ export default async function FeatureSettingsPage() {
               ))}
               {!group.items.length && <p className="erp-grid-empty">세부 메뉴가 없습니다.</p>}
             </div>
-          </div>
-        </div>
+                  </FormSection>
         );
       })}
     </div>

@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/require-admin";
 import { requirePlatformAdmin } from "@/lib/require-platform-admin";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { ListPageHeader, FormSection } from "@/components/erp/page-header";
 import { AccessWall } from "@/components/erp/access-wall";
 import { BackupRestoreForm } from "@/components/backup-restore-form";
 import { ServerRestoreForm } from "@/components/server-restore-form";
@@ -30,11 +30,8 @@ export default async function BackupSettingsPage() {
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/dashboard" } }} />
       <ListPageHeader title="환경설정 > 백업/복원" />
 
-      <div className="erp-detail erp-u-mt-12">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">백업하기</span>
-        </div>
-        <div className="erp-detail-body">
+      <div className="erp-u-mt-12">
+      <FormSection tabLabel="백업하기">
           <p className="mb-3 text-xs erp-u-muted">
             거래처·품목·매출·매입·재고·할일·공지 등 업무 데이터 전체를 JSON 파일 하나로
             내려받습니다. 이 파일은 아래 &ldquo;복원하기&rdquo;에 다시 업로드해 데이터를
@@ -45,14 +42,10 @@ export default async function BackupSettingsPage() {
           <a href="/api/backup/export" download className="erp-btn erp-btn-primary">
             지금 백업 다운로드
           </a>
-        </div>
+              </FormSection>
       </div>
 
-      <div className="erp-detail">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">복원하기</span>
-        </div>
-        <div className="erp-detail-body">
+      <FormSection tabLabel="복원하기">
           <PageGuide>
             <strong>안전한 복원입니다.</strong> 백업 파일 안의 데이터 중 지금 DB에 없는
             것만 다시 채워넣습니다 — 실수로 지운 거래처/매출/할일 등을 되살릴 때 쓰세요.
@@ -64,15 +57,10 @@ export default async function BackupSettingsPage() {
             <code className="erp-u-text-caption">docs/db-backup-restore.md</code>의 절차를 씁니다.)
           </p>
           <BackupRestoreForm />
-        </div>
-      </div>
+              </FormSection>
 
       {isPlatformAdmin && (
-        <div className="erp-detail">
-          <div className="erp-detail-tabs">
-            <span className="erp-detail-tab active">재해복구 (서버에서 시점 복원)</span>
-          </div>
-          <div className="erp-detail-body">
+        <FormSection tabLabel="재해복구 (서버에서 시점 복원)">
             <PageGuide tone="danger" className="font-semibold">
               ⚠ 위험한 복원입니다. 이 회사만이 아니라 이 서버에 있는 모든 회사의 DB
               전체를 선택한 시점 기준으로 지우고 통째로 되돌립니다 — 그 시점 이후
@@ -106,8 +94,7 @@ export default async function BackupSettingsPage() {
             ) : (
               <ServerRestoreForm snapshots={snapshots} />
             )}
-          </div>
-        </div>
+                  </FormSection>
       )}
     </div>
   );

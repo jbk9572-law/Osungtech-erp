@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { ListPageHeader } from "@/components/erp/page-header";
+import { ListPageHeader, FormSection } from "@/components/erp/page-header";
 import { AccessWall } from "@/components/erp/access-wall";
 import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
@@ -98,11 +98,8 @@ export default async function BillingPage() {
         문의는 운영자 문의 채널로 남겨주시면 운영자가 직접 처리해드립니다.
       </PageGuide>
 
-      <div className="erp-detail erp-u-mt-0 erp-u-mb-16">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">현재 이용 현황</span>
-        </div>
-        <div className="erp-detail-body">
+      <div className="erp-u-mb-16">
+      <FormSection tabLabel="현재 이용 현황">
           {!tenant ? (
             <p className="text-sm erp-u-muted">
               이용 현황을 불러올 수 없습니다.
@@ -120,14 +117,11 @@ export default async function BillingPage() {
               </p>
             </div>
           )}
-        </div>
+              </FormSection>
       </div>
 
-      <div className="erp-detail erp-u-mb-16">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">저장 공간 사용량</span>
-        </div>
-        <div className="erp-detail-body">
+      <div className="erp-u-mb-16">
+      <FormSection tabLabel="저장 공간 사용량">
           {!quotaStatus ? (
             <p className="text-sm erp-u-muted">
               사용량을 불러올 수 없습니다.
@@ -142,14 +136,10 @@ export default async function BillingPage() {
               </QuotaUsageRow>
             </div>
           )}
-        </div>
+              </FormSection>
       </div>
 
-      <div className="erp-detail">
-        <div className="erp-detail-tabs">
-          <span className="erp-detail-tab active">요금제 안내</span>
-        </div>
-        <div className="erp-detail-body">
+      <FormSection tabLabel="요금제 안내">
           {!plans?.length ? (
             <p className="text-sm erp-u-muted">
               등록된 요금제 안내가 없습니다.
@@ -190,8 +180,7 @@ export default async function BillingPage() {
             </Link>
             로 남겨주세요.
           </PageGuide>
-        </div>
-      </div>
+              </FormSection>
     </div>
   );
 }
