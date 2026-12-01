@@ -8,7 +8,10 @@ import { useThemeFeatures } from "@/lib/erp-theme-features";
 //  · 표가 박스보다 가로로 넓으면(옆 스크롤이 필요) 박스가 스크롤 칸이라 CSS 고정이 안 먹는다 — 이때는 머리글 복사본(.erp-float-head)을 도구 줄 아래에 띄우고 옆 스크롤과 맞춘다.
 //    복사본의 클릭(정렬·전체 선택)은 원래 머리글의 같은 칸으로 넘긴다. 좁은 화면(모바일 카드 목록)에서는 동작하지 않는다.
 // 목록 표가 아닌 곳(입력 폼·모달·상세 패널·접히는 구역·안내 막대 표) — 여기 안의 표는 머리글을 따로 고정하지 않는다.
-const NOT_LIST = 'form, .erp-detail, .erp-detail-side, .erp-modal, [role="dialog"], .erp-attn, .erp-fold-section, .erp-grid-accordion-row, [data-no-sticky]';
+// 목록은 "페이지 본문에 바로 놓인 표"만이다. 패널(aside)·이름 붙은 구역(section[aria-label] — 아래 상세 패널 등)·모달 안의 표는 자기 스크롤 칸이 따로 있어 여기서 고정하면 머릿글이 도구 줄 높이만큼 밀려 행 아래로 내려간다(상세 패널 품목 표에서 실제로 났다).
+const NOT_LIST = 'form, .erp-detail, .erp-detail-side, .erp-detail-bottom, aside, section[aria-label], .erp-modal, [role="dialog"], .erp-attn, .erp-fold-section, .erp-grid-accordion-row, [data-no-sticky]';
+// 표 박스가 최대 높이로 제한돼 안에서 스크롤하는 표(품목 표 등)도 목록이 아니다 — 머릿글은 그 박스 안에서 따로 고정된다.
+const hasOwnScrollBox = (el: HTMLElement) => getComputedStyle(el).maxHeight !== "none";
 
 export function StickyListHeads() {
   const { appChrome } = useThemeFeatures();
@@ -137,7 +140,7 @@ export function StickyListHeads() {
     const scan = () => {
       document.querySelectorAll<HTMLElement>(".erp-page .erp-grid-wrap").forEach((w) => {
         if (bound.has(w)) return;
-        if (w.closest(NOT_LIST) || !w.querySelector("table > thead th")) return;
+        if (w.closest(NOT_LIST) || hasOwnScrollBox(w) || !w.querySelector("table > thead th")) return;
         w.setAttribute("data-sticky-list", ""); // CSS 가 이 표시로 고정 규칙을 건다 — 화면이 직접 달 필요 없다
         bound.set(w, bind(w));
       });

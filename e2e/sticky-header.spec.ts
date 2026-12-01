@@ -41,3 +41,25 @@ for (const width of [1400, 1100]) {
     }
   });
 }
+
+// 아래 상세 패널의 품목 표: 머릿글은 첫 줄 "위"에 있어야 한다(도구 줄 높이만큼 밀려 행 아래로 내려가던 사고).
+test.describe("상세 패널 품목 표 머릿글", () => {
+  test.use({ viewport: { width: 1400, height: 900 } });
+  for (const path of ["/sales", "/purchases"]) {
+    test(`${path}: 행을 눌러 연 상세 패널에서 머릿글이 첫 품목 줄 위에 있다`, async ({ page }) => {
+      await page.goto(path);
+      const firstRow = page.locator(".erp-grid tbody tr").first();
+      if ((await firstRow.count()) === 0) test.skip(true, "전표가 없다");
+      await firstRow.click();
+      const panel = page.locator(".erp-detail-bottom");
+      await expect(panel).toBeVisible();
+      const m = await panel.evaluate((el) => {
+        const th = el.querySelector("thead th");
+        const td = el.querySelector("tbody td");
+        return { thBottom: th ? th.getBoundingClientRect().bottom : null, tdTop: td ? td.getBoundingClientRect().top : null };
+      });
+      if (m.tdTop === null) test.skip(true, "품목 줄이 없다");
+      expect(m.thBottom!, "머릿글이 첫 품목 줄보다 아래에 있다").toBeLessThanOrEqual(m.tdTop! + 1);
+    });
+  }
+});
