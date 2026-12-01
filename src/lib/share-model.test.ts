@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { dateBandLabel, isDateHead, isPartyHead, parseAmount, roleOfLabel, shareTotals, type ShareModel } from "./share-model";
+import { dateBandLabel, dateShortLabel, parseListDate, sortShareEntries, isDateHead, isPartyHead, parseAmount, roleOfLabel, shareTotals, type ShareModel } from "./share-model";
+
+describe("목록 날짜 읽기(YY.MM.DD · 이월 딱지)", () => {
+  it("모던 YY.MM.DD 와 클래식 4자리 년도를 둘 다 읽는다", () => {
+    expect(parseListDate("26.11.18")).toEqual({ y: 2026, mo: 11, d: 18 });
+    expect(parseListDate("2026. 11. 18.")).toEqual({ y: 2026, mo: 11, d: 18 });
+    expect(parseListDate("11.16 이월")).toBeNull();
+  });
+  it("라벨: 요일을 붙이고, 이월 딱지가 붙은 칸은 이월을 띄어 쓴다", () => {
+    expect(dateShortLabel("26.11.30")).toBe("11/30 (월)");
+    expect(dateShortLabel("26.11.30이월")).toBe("11/30 (월) 이월");
+    expect(dateBandLabel("26.11.16")).toBe("11월 16일 (월)");
+  });
+  it("순서: 이월 줄이 맨 위, 그 아래는 오래된 날짜부터 (YY.MM.DD 도 같은 순서)", () => {
+    const sorted = sortShareEntries([{ date: "26.11.25" }, { date: "26.11.30이월" }, { date: "26.11.18" }]);
+    expect(sorted.map((e) => e.date)).toEqual(["26.11.30이월", "26.11.18", "26.11.25"]);
+  });
+});
 
 describe("공유 이미지 재료", () => {
   it("날짜 띠: 요일을 붙이고, 읽을 수 없는 형식은 그대로", () => {
