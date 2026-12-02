@@ -112,6 +112,7 @@ declare
   v_pt record;
   v_min record;
   v_name text;
+  v_next_in date;
 begin
   -- 정책 조회가 실패해도 재고 저장 자체를 막지 않는다(검사는 부가 안전장치).
   begin
@@ -147,9 +148,18 @@ begin
     if v_min.min_quantity < 0 then
       if v_policy = 'block' then
         select name into v_name from public.products where id = v_pt.product_id;
-        raise exception '"%" 재고가 모자랍니다 — %에 예상 재고가 %개가 됩니다(입고 예정일·수량 또는 판매 날짜를 확인해 주세요).',
-          coalesce(v_name, '품목'), to_char(v_min.min_date, 'YYYY-MM-DD'), v_min.min_quantity
-          using errcode = 'check_violation';
+        -- 다음 입고 예정일 — 부족한 시점 이후 처음 들어오는 입고(수량이 늘어나는 기록)의 날짜. 없으면 입고 예정이 없다는 뜻이다.
+        select min(t.transaction_date) into v_next_in
+        from public.inventory_transactions t
+        where t.tenant_id = new.tenant_id and t.is_demo = new.is_demo
+          and t.product_id = v_pt.product_id and t.warehouse_id is not distinct from v_pt.warehouse_id
+          and t.transaction_date > v_min.min_date and public.stock_tx_delta(t.type, t.quantity) > 0;
+        -- 일반 raise(P0001): 이 문구가 그대로 화면에 보인다(check_violation 코드는 앱이 '허용 범위를 벗어났습니다'로 바꿔 버린다).
+        raise exception '"%" 재고가 모자랍니다 (%개 부족) — %에 예상 재고가 %개가 됩니다. %',
+          coalesce(v_name, '품목'), trim_scale(-v_min.min_quantity), to_char(v_min.min_date, 'YYYY-MM-DD'), trim_scale(v_min.min_quantity),
+          case when v_next_in is null
+               then '앞으로 들어올 입고 예정이 없습니다 — 입고 전표를 먼저 등록하거나 판매 날짜·수량을 조정해 주세요.'
+               else '다음 입고 예정일은 ' || to_char(v_next_in, 'YYYY-MM-DD') || '입니다. 입고가 이미 도착했다면 입고 날짜를 실제 날짜로 고쳐 주세요.' end;
       else
         insert into public.stock_timeline_events
           (tenant_id, is_demo, policy, product_id, warehouse_id, transaction_id, reference, transaction_date, min_quantity, min_date)

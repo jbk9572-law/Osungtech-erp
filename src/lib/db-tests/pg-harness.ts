@@ -56,18 +56,25 @@ export function latestFunctionSql(name: string): string {
 }
 
 
+/** 최신 apply_inventory_transaction(304)이 기대하는 앞선 정의 — 회사 정책 열과 시간축 제외 판정 함수. 이 함수를 직접 올리는 시험은 먼저 이 SQL을 실행한다. */
+export function stockGuardPrereqSql(): string {
+  return ["alter table public.tenants add column if not exists stock_timeline_policy text not null default 'off';", latestFunctionSql("stock_tx_is_exempt")].join("\n");
+}
+
 /** 재고 저장 트리거(캐시 갱신 + 음수 재고 가드)를 올리는 SQL — 하네스(enableStockGuard)와 동시성 시험 설정 덤프가 같이 쓴다. */
 export function stockGuardSql(tenantId: string, allowNegative = false): string {
   return [
     `alter table public.inventory_transactions add column if not exists is_demo boolean not null default false;
      alter table public.tenants add column if not exists allow_negative_stock boolean not null default false;
      alter table public.tenants add column if not exists is_sandbox boolean not null default false;
+     alter table public.tenants add column if not exists stock_timeline_policy text not null default 'off';
      create table if not exists public.inventory (
        id uuid primary key default gen_random_uuid(),
        product_id uuid not null, warehouse_id uuid, quantity numeric not null default 0,
        is_demo boolean not null default false, tenant_id uuid, updated_at timestamptz default now()
      );
      update public.tenants set allow_negative_stock = ${allowNegative ? "true" : "false"} where id = '${tenantId}';`,
+    latestFunctionSql("stock_tx_is_exempt"),
     latestFunctionSql("apply_inventory_transaction"),
     latestFunctionSql("stock_timeline_min"),
     latestFunctionSql("stock_projected_on"),

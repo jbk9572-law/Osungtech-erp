@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
 const CHUNK_NAMES = /^(idChunk|skuChunk|numberChunk|codeChunk|chunk|ids?Chunk)$/;
 const ALLOWLIST = {
+  "lib/stock-timeline-warning.ts::ids": "안내 문구에 쓸 품목 최대 3개(slice(0, 3))",
   "app/(dashboard)/board/page.tsx::noticeIds": "게시판 한 분류의 공지 최근 N건(PER_CATEGORY_LIMIT)",
   "app/(dashboard)/inventory/actions.ts::locationIds": "한 창고의 위치(로케이션) 수",
   "app/(dashboard)/production/[id]/page.tsx::assignedSubcontractorIds": "한 생산지시 공정에 배정된 외주업체 수",

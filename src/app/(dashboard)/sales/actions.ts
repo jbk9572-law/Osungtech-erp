@@ -16,6 +16,7 @@ import { normalizeLotNumber } from "@/lib/lot-number";
 import { applyOrderLocationStock, reverseOrderLocationStock, parseAllocationChoices } from "@/lib/location-stock-sync";
 import type { ImportableOrderItem } from "@/lib/order-import";
 import { logOperationFailure } from "@/lib/log-operation-failure";
+import { stockTimelineWarning } from "@/lib/stock-timeline-warning";
 import { classifyOrderDeleteError } from "@/lib/classify-order-delete-error";
 
 type SaleItemInput = {
@@ -193,9 +194,11 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   if (continueNew) {
     return { redirectTo: `/sales/new?saved=${salesOrderId}` };
   }
+  // 재고 시간축 검사가 '경고' 모드면 저장은 됐지만 예상 재고가 모자라는 날짜가 생겼을 수 있다 — 상세 화면에 안내를 띄운다(다른 경고가 있으면 그쪽이 우선).
+  const createWarning = paperCalcWarning ?? (await stockTimelineWarning(supabase, `sales_order:${salesOrderId}`));
   return {
-    redirectTo: paperCalcWarning
-      ? `/sales/${salesOrderId}?warning=${encodeURIComponent(paperCalcWarning)}`
+    redirectTo: createWarning
+      ? `/sales/${salesOrderId}?warning=${encodeURIComponent(createWarning)}`
       : `/sales/${salesOrderId}`,
   };
 }
@@ -335,7 +338,9 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
     return { redirectTo: resolveListHref("/sales", back) };
   }
   const updateWarning =
-    locationStockWarning ?? ((await countIssuedTaxInvoices(supabase, [id])) > 0 ? ISSUED_INVOICE_UPDATE_WARNING : null);
+    locationStockWarning ??
+    ((await countIssuedTaxInvoices(supabase, [id])) > 0 ? ISSUED_INVOICE_UPDATE_WARNING : null) ??
+    (await stockTimelineWarning(supabase, `sales_order:${id}`));
   return {
     redirectTo: updateWarning ? `/sales/${id}?warning=${encodeURIComponent(updateWarning)}` : `/sales/${id}`,
   };

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createHarness, latestFunctionSql, type Harness } from "./pg-harness";
+import { createHarness, latestFunctionSql, type Harness, stockGuardPrereqSql } from "./pg-harness";
 
 // 데이터 점검(마이그레이션 293)이 "정말 잡는가" — 정상 상태에서 문제 0건이어야 하고(오탐 없음),
 // 일부러 기록을 망가뜨리면 항목마다 정확히 그 항목이 잡혀야 한다(미탐 없음). 점검은 읽기 전용이고 다른 회사 것은 안 보여야 한다.
@@ -50,6 +50,7 @@ beforeEach(async () => {
     alter table public.tenants add column if not exists allow_negative_stock boolean not null default false;
     alter table public.tenants add column if not exists is_sandbox boolean not null default false;
   `);
+  await h.db.exec(stockGuardPrereqSql());
   await h.db.exec(latestFunctionSql("apply_inventory_transaction"));
   await h.db.exec(
     `create trigger inventory_apply after insert on public.inventory_transactions for each row execute procedure public.apply_inventory_transaction();`,

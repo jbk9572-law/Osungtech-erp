@@ -63,9 +63,21 @@ describe("정책 block — 핵심 시나리오", () => {
     await purchase(d(30), 100);
     await expect(sale(d(20), 60)).rejects.toThrow(/재고가 모자랍니다/);
   });
-  it("거절 문구에 날짜와 예상 재고가 들어간다", async () => {
+  it("거절 문구에 부족 수량·날짜·예상 재고·다음 입고 예정일이 들어간다", async () => {
     await purchase(d(30), 100);
-    await expect(sale(d(0), 60)).rejects.toThrow(new RegExp(`${d(0)}.*-60`));
+    await expect(sale(d(0), 60)).rejects.toThrow(new RegExp(`60개 부족.*${d(0)}.*-60개.*다음 입고 예정일은 ${d(30)}`));
+  });
+  it("앞으로 입고 예정이 없으면 그렇게 알려 준다", async () => {
+    await purchase(d(-5), 10);
+    await expect(sale(d(0), 60)).rejects.toThrow(/입고 예정이 없습니다/);
+  });
+  it("거절 오류는 앱이 문구를 바꾸지 않는 일반 오류(P0001)다", async () => {
+    await purchase(d(30), 100);
+    await expect(sale(d(0), 60)).rejects.toMatchObject({ code: "P0001" });
+  });
+  it("소수 수량은 불필요한 0 없이 보여 준다", async () => {
+    await tx("in", 0.25, d(-1), "purchase_order:a");
+    await expect(tx("out", 0.5, d(0), "sales_order:b")).rejects.toThrow(/0\.25개 부족/);
   });
   it("실재고가 있으면 저장되고, 합계를 넘기면 거절된다", async () => {
     await purchase(d(-5), 100);
@@ -206,6 +218,18 @@ describe("정책 warn / off / 예외 스위치", () => {
     await purchase(d(-5), 100);
     await sale(d(0), 60);
     expect(await events()).toEqual([]);
+  });
+  it("warn·off 회사는 예전 합계 가드가 그대로 막는다(마이그레이션 304는 block 회사만 바꾼다)", async () => {
+    for (const policy of ["warn", "off"] as const) {
+      await setup(policy);
+      await purchase(d(-5), 10);
+      await expect(sale(d(0), 60)).rejects.toThrow(/재고가 부족합니다/);
+    }
+  });
+  it("block 회사는 합계가 모자란 경우도 같은 문구(시간축 안내)로 거절한다", async () => {
+    await setup("block");
+    await purchase(d(-5), 10);
+    await expect(sale(d(0), 60)).rejects.toThrow(/재고가 모자랍니다 \(50개 부족\)/);
   });
   it("off: 지금 동작 그대로(저장되고 기록도 없다)", async () => {
     await setup("off");
