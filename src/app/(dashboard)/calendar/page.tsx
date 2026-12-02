@@ -1,5 +1,4 @@
 import { NewButton } from "@/components/erp/list-toolbar";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import { headers } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getCalendarItems, type CalendarItem } from "@/lib/calendar-data";

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
@@ -142,31 +141,6 @@ export default async function VatReportPage({
         presets={quarterLinks.map((q) => ({ label: q.label, from: q.from, to: q.to }))}
         monthButtons={[]}
         tools={<ExcelDownloadLink href={`/api/reports/vat/export?from=${from}&to=${to}`} />}
-        legacy={
-          <>
-      <div className="erp-date-presets erp-u-mb-8">
-        {quarterLinks.map((q) => (
-          <Link
-            key={q.label}
-            href={`/reports/vat?from=${q.from}&to=${q.to}`}
-            className={`erp-date-preset-btn${q.from === from && q.to === to ? " active" : ""}`}
-          >
-            {q.label}
-          </Link>
-        ))}
-      </div>
-
-      <form className="erp-toolbar" style={{ marginTop: -4 }}>
-        <input aria-label="조회 시작일" type="date" name="from" defaultValue={from} className="erp-input" style={{ width: "auto" }} />
-        <span>~</span>
-        <input aria-label="조회 종료일" type="date" name="to" defaultValue={to} className="erp-input" style={{ width: "auto" }} />
-        <button type="submit" className="erp-btn">
-          조회
-        </button>
-        <ExcelDownloadLink href={`/api/reports/vat/export?from=${from}&to=${to}`} pushRight />
-      </form>
-          </>
-        }
       />
 
       <p className="mb-3 text-xs erp-u-muted">

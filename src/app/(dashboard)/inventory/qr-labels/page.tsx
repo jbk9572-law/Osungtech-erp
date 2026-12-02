@@ -92,50 +92,6 @@ export default async function InventoryQrLabelsPage({
             </Link>
           </>
         }
-        legacy={
-          <>
-      <form method="get" className="erp-field-grid print:hidden">
-        <div className="erp-field erp-span-6">
-          <label htmlFor="search-q">품목 검색 (비워두면 전체 품목)</label>
-          <input
-            id="search-q"
-            type="text"
-            name="q"
-            autoComplete="off"
-            defaultValue={q ?? ""}
-            placeholder="상품명, SKU, 규격, 카테고리"
-            className="erp-input erp-u-w-full"
-          />
-        </div>
-        <div className="erp-field erp-span-3 erp-u-justify-end">
-          <label aria-hidden="true">&nbsp;</label>
-          <label className="erp-u-flex erp-u-items-center erp-u-gap-6 erp-u-text-base erp-u-pointer erp-u-h-34"
-          >
-            <input type="checkbox" name="hideZero" value="1" defaultChecked={hideZero} />
-            0건인 품목은 보지 않기
-          </label>
-        </div>
-        <button type="submit" className="erp-btn erp-btn-primary">
-          조회
-        </button>
-        {(q || hideZero) && (
-          <Link href="/inventory/qr-labels" className="erp-btn">
-            초기화
-          </Link>
-        )}
-      </form>
-
-      <div className="erp-toolbar print:hidden">
-        <PrintButton autoPrint={false} />
-        <Link href="/inventory/count/scan" className="erp-btn">
-          QR 자동실사 화면으로
-        </Link>
-        <Link href="/inventory" className="erp-btn erp-btn-dark">
-          ESC 목록으로
-        </Link>
-      </div>
-          </>
-        }
       />
 
       {!labels.length && (

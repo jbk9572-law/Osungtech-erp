@@ -2,7 +2,6 @@
 
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClickableRow } from "@/components/clickable-row";
 import { GridBadge } from "@/components/grid/badge";
@@ -19,7 +18,6 @@ import { useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
 import { formatNumber } from "@/lib/format-number";
 import { startRouteProgress } from "@/lib/route-progress";
 import { useRowKeyboard, useSheetTable } from "@/lib/use-sheet-table";
-import type { BalanceRow } from "@/components/balance-grid-table";
 
 export type PartyListRow = {
   id: string;

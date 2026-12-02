@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupFuturePoints, projectedShortfall } from "./stock-timeline-preview";
+import { groupFuturePoints, projectedShortfall, shortfallAfterChanges } from "./stock-timeline-preview";
 
 const TODAY = "2026-12-02";
 
@@ -52,5 +52,17 @@ describe("groupFuturePoints", () => {
       { product_id: "p", warehouse_id: "w", type: "out", quantity: 5, transaction_date: "2026-12-05" },
     ]);
     expect(g.p.w).toEqual([{ date: "2026-12-05", delta: -5 }]); // 12/10 은 100 − 30 − 70 = 0 이라 사라진다
+  });
+});
+
+describe("shortfallAfterChanges(일반형)", () => {
+  it("기록을 줄이는 변경이 약속된 미래 판매를 부족하게 만들면 그 날짜와 부족 수량을 돌려준다", () => {
+    // 오늘 끝 재고 100(입고 100, 오늘 날짜), 5일 뒤 판매 80 예정 → 오늘 입고 100을 40으로 줄이면 5일 뒤 40-80=-40
+    const r = shortfallAfterChanges({ totalQty: 20, points: [{ date: "2026-01-06", delta: -80 }], today: "2026-01-01", changes: [{ date: "2026-01-01", delta: -60 }], from: "2026-01-01" });
+    expect(r).toEqual({ short: 40, date: "2026-01-06" });
+  });
+  it("변경이 없거나 재고가 충분하면 null, 검사 시작일 이전의 부족은 보지 않는다", () => {
+    expect(shortfallAfterChanges({ totalQty: 100, points: [], today: "2026-01-01", changes: [], from: "2026-01-01" })).toBeNull();
+    expect(shortfallAfterChanges({ totalQty: 10, points: [{ date: "2026-01-03", delta: -50 }, { date: "2026-01-09", delta: 100 }], today: "2026-01-01", changes: [{ date: "2026-01-09", delta: -1 }], from: "2026-01-09" })).toBeNull();
   });
 });

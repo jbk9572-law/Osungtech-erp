@@ -57,18 +57,3 @@ export async function saveTenantDefaultLayout(raw: unknown): Promise<{ ok: boole
   return { ok: true };
 }
 
-export async function clearTenantDefaultLayout(): Promise<{ ok: boolean; error?: string }> {
-  const supabase = await createClient();
-  const { userId, isAdmin } = await getCurrentActor(supabase);
-  if (!userId) return { ok: false, error: "로그인이 필요합니다." };
-  if (!isAdmin) return { ok: false, error: "관리자만 회사 기본 배치를 해제할 수 있습니다." };
-
-  // tenant_id를 직접 지정하지 않아도 RLS(같은 회사 + 관리자)가 이 회사 한 행만 대상으로 만든다.
-  const { error } = await supabase.from("tenant_dashboard_layout").delete().not("tenant_id", "is", null);
-  if (error) {
-    console.error("회사 기본 배치 해제 실패:", error);
-    return { ok: false, error: "회사 기본 배치를 해제하지 못했습니다. 잠시 후 다시 시도해주세요." };
-  }
-  revalidatePath("/dashboard");
-  return { ok: true };
-}

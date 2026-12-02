@@ -1,7 +1,6 @@
 import { NewButton } from "@/components/erp/list-toolbar";
 import { formatShortDate } from "@/lib/kst-date";
 import { createClient } from "@/lib/supabase/server";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import Link from "next/link";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { SplitDetailEmpty, SplitListFiller, ListTitleBar } from "@/components/erp/page-header";

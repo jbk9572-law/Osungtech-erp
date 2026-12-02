@@ -5,7 +5,7 @@ import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { FormSection, ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
-import { LotLookupSearchForm, LotLookupProductPicker } from "@/components/lot-lookup-search-form";
+import { LotLookupProductPicker } from "@/components/lot-lookup-search-form";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import { fetchAllRows, fetchAllRowsIn } from "@/lib/fetch-all-rows";
 import { normalizeLotNumber } from "@/lib/lot-number";
@@ -169,7 +169,6 @@ export default async function LotLookupPage({
         q={q ?? ""}
         searchPlaceholder="관리번호(LOT) 예: LOT1024"
         extra={<LotLookupProductPicker products={products} productId={productId} formId="lot-search-form" />}
-        legacy={<LotLookupSearchForm products={products} q={q ?? ""} productId={productId} />}
       />
 
       {!hasQuery && (

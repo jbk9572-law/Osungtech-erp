@@ -24,7 +24,6 @@ import { preventEnterSubmit } from "@/lib/prevent-enter-submit";
 import { TodoImportPopover } from "@/components/todo-import-popover";
 import { AlwaysCreditOption, CarryoverToggle, FormCheckOption, FormSaveButtons, PaymentMethodFields } from "@/components/erp/order-form-fields";
 import { ResizableTh } from "@/components/grid/resizable-th";
-import { normalizeLotNumber } from "@/lib/lot-number";
 import {
   focusSameColumnNextRow,
   focusGridArrowNav,

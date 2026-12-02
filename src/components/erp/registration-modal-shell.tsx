@@ -6,6 +6,7 @@ import { useScrollLock } from "@/lib/use-scroll-lock";
 import { ModalCloseProvider, ModalCloseHrefProvider } from "@/lib/modal-context";
 import { getModalOrigin, markModalOpen, pathOf } from "@/lib/modal-origin";
 import { anchorLeavesPath, notifyUserLeft } from "@/lib/nav-start";
+import { softGetUrlFromSubmit } from "@/lib/soft-get-form";
 
 const SIZE_CLASS = {
   md: "erp-modal-md",
@@ -224,6 +225,14 @@ export function RegistrationModalShell({
         }}
         onInputCapture={markEdited}
         onSubmitCapture={markDirty}
+        onSubmit={(e) => {
+          // 모달 안의 조회 폼(<form method="get">)은 브라우저 기본 제출(문서 통째로 새로 불러오기)을 하면 모달이 풀려 전체 화면이 된다 — 앱 안 이동으로 바꿔 모달에 머문다.
+          if (e.defaultPrevented || !(e.target instanceof HTMLFormElement)) return;
+          const url = softGetUrlFromSubmit(e.target, (e.nativeEvent as SubmitEvent).submitter);
+          if (!url) return;
+          e.preventDefault();
+          router.replace(url);
+        }}
       >
         <button
           type="button"

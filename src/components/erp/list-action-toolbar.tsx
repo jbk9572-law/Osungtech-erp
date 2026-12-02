@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import { ListToolbar, NewButton, ToolbarKey } from "@/components/erp/list-toolbar";
 import { useThemeFeatures } from "@/lib/erp-theme-features";
 import { formatKstTime } from "@/lib/kst-date";

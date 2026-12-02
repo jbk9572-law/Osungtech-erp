@@ -10,7 +10,6 @@ import { attachPaperCalcToPurchase, attachPaperCalcToSale, readPaperCalcFields }
 import { markTodoSideDone } from "@/lib/todo-flow";
 import { resolveListHref } from "@/lib/list-return";
 import type { FormState } from "@/components/form-message";
-import { canManageOrder } from "@/lib/can-manage-order";
 import { parseDocNo, docNoErrorMessage } from "@/lib/doc-no";
 import { pickImportablePurchaseItems, sumLinkedQuantity } from "@/lib/purchase-import";
 import { logOperationFailure } from "@/lib/log-operation-failure";

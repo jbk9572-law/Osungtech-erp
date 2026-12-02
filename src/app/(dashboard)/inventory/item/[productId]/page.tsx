@@ -9,10 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getQuickDatePresets, getYearMonthButtons, defaultListRange } from "@/lib/date-presets";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { CloseButton } from "@/components/erp/close-button";
-import { DateRangeQuickFilters } from "@/components/erp/date-range-quick-filters";
 import { ClickableRow } from "@/components/clickable-row";
 import { QtyWithBoxes } from "@/components/qty-with-boxes";
-import { fetchAllRows, fetchAllRowsIn } from "@/lib/fetch-all-rows";
+import { fetchAllRowsIn } from "@/lib/fetch-all-rows";
 import { GridBadge } from "@/components/grid/badge";
 import { DetailPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
@@ -299,50 +298,6 @@ export default async function InventoryProductHistoryPage({
         monthButtons={monthButtons}
         showReset={!!(fromParam || toParam)}
         actions={<CloseButton href="/inventory">ESC 목록으로</CloseButton>}
-        legacy={
-          <>
-      <div className="erp-toolbar">
-        <CloseButton href="/inventory">ESC 목록으로</CloseButton>
-      </div>
-
-      <DateRangeQuickFilters
-        basePath={`/inventory/item/${productId}`}
-        presets={presets}
-        monthButtons={monthButtons}
-        from={from}
-        to={to}
-      />
-
-      <form method="get" className="erp-field-grid">
-        <div className="erp-field erp-span-2">
-          <label>시작일</label>
-          <input aria-label="시작일"
-            type="date"
-            name="from"
-            defaultValue={from ?? ""}
-            className="erp-input"
-          />
-        </div>
-        <div className="erp-field erp-span-2">
-          <label>종료일</label>
-          <input aria-label="종료일"
-            type="date"
-            name="to"
-            defaultValue={to ?? ""}
-            className="erp-input"
-          />
-        </div>
-        <button type="submit" className="erp-btn erp-btn-primary">
-          F5 조회
-        </button>
-        {(fromParam || toParam) && (
-          <Link href={`/inventory/item/${productId}`} className="erp-btn">
-            초기화
-          </Link>
-        )}
-      </form>
-          </>
-        }
       />
       <PageGuide>
         {fromParam ? "" : `날짜를 지정하지 않으면 이번달(${from} ~ ${to})만 표시됩니다. `}

@@ -33,7 +33,7 @@ import {
   type CountEntered,
   type CountTab,
 } from "@/lib/stock-count-work";
-import type { CountRow } from "@/components/inventory-count-form";
+import type { CountRow } from "@/lib/inventory-count-types";
 
 const FIRST_PAGE = 80; // 처음 그리는 줄 수 — 스크롤 끝에 닿으면 더 그린다(수백~수천 줄에서도 입력이 가볍게)
 const NEXT_PAGE = 120;
@@ -171,7 +171,6 @@ export function InventoryCountWork({
         }
         const at = new Date().toISOString();
         localStorage.setItem(draftKey, JSON.stringify({ v: 1, savedAt: at, note, entered } satisfies CountDraft));
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장 시각 표시
         setSavedAt(at);
       } catch {
         /* 저장 공간이 없거나 막혀 있으면 임시 저장만 건너뛴다 */

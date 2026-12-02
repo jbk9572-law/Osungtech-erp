@@ -22,7 +22,6 @@ type Ctx = CanvasRenderingContext2D;
 type Block = { h: number; band: string | null; isEntry: boolean; draw: (ctx: Ctx, y: number) => void };
 
 const css = (name: string, fallback: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-const looksNumeric = (v: string) => /^[-+]?[\d,]+(\.\d+)?(\s?[A-Za-z가-힣]{1,4})?$/.test(v.trim());
 const RIGHT_ROLES: ItemRole[] = ["qty", "price", "amount", "tax"];
 
 function fit(ctx: Ctx, text: string, max: number): string {
@@ -71,8 +70,6 @@ export async function renderSharePages(model: ShareModel): Promise<Blob[]> {
   const fixedW = [...colW.values()].reduce((a, b) => a + b, 0);
   const nameW = W - PAD * 2 - partyW - fixedW;
   const oneLine = roles.length <= 4 && nameW >= 84;
-
-  const blocks: Block[] = [];
 
   const drawBand = (label: string): Block => ({
     h: BAND_H,

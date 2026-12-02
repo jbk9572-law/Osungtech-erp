@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ViewTabs } from "@/components/erp/view-tabs";
 import { ListPageHeader } from "@/components/erp/page-header";
-import { MonthNavigator } from "@/components/erp/month-navigator";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import { currentMonth } from "@/lib/date-presets";
 import { GridBadge } from "@/components/grid/badge";
@@ -91,52 +90,6 @@ export default async function MonthlyReportPage({
         hidden={{ view }}
         tools={<ExcelDownloadLink href={`/api/reports/monthly/export?month=${month}${suffix}`} />}
         after={viewTabs}
-        legacy={
-          <>
-      <MonthNavigator baseHref="/reports/monthly" month={month} suffix={suffix} />
-      <div className="erp-toolbar erp-u-mb-8">
-        <ExcelDownloadLink href={`/api/reports/monthly/export?month=${month}${suffix}`} pushRight />
-      </div>
-
-          {viewTabs}
-      <form method="get" id="monthly-report-search-form" className="erp-field-grid">
-        <input type="hidden" name="view" value={view} />
-        <div className="erp-field erp-span-2">
-          <label htmlFor="search-month">기준월</label>
-          <input
-            id="search-month"
-            type="month"
-            name="month"
-            defaultValue={month}
-            className="erp-input"
-          />
-        </div>
-        <div className="erp-field erp-span-6">
-          <label htmlFor="search-q">품목 / 거래처 검색</label>
-          <input
-            id="search-q"
-            type="text"
-            name="q"
-            autoComplete="off"
-            defaultValue={q ?? ""}
-            placeholder="품목명, SKU, 규격, 카테고리, 거래처명"
-            className="erp-input erp-u-w-full"
-          />
-        </div>
-        <button type="submit" className="erp-btn erp-btn-primary">
-          F5 조회
-        </button>
-        {q && (
-          <Link
-            href={`/reports/monthly?month=${month}${viewSuffix}`}
-            className="erp-btn"
-          >
-            초기화
-          </Link>
-        )}
-      </form>
-          </>
-        }
       />
 
       <div className="erp-kpi-row">

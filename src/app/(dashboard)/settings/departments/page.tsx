@@ -1,6 +1,5 @@
 import { NewButton } from "@/components/erp/list-toolbar";
 import Link from "next/link";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";

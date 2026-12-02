@@ -3,19 +3,15 @@ import { DueOrdersSection } from "@/components/erp/due-orders-section";
 import { loadDueFutureOrders, markCheckPending } from "@/lib/due-future-orders-query";
 import { NewButton } from "@/components/erp/list-toolbar";
 import { withPageTiming } from "@/lib/page-timing";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPurchasePaymentStatus } from "@/lib/order-payment-status";
 import { getQuickDatePresets, getYearMonthButtons, defaultListRange, getMonthRange, shiftMonth } from "@/lib/date-presets";
 import { monthRangeOf } from "@/lib/carryover";
-import { DateRangeQuickFilters } from "@/components/erp/date-range-quick-filters";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
-import { PageToolbar } from "@/components/erp/page-toolbar";
 import { ListFilterBar, ExtraFilters } from "@/components/erp/list-filter-bar";
 import { ToolbarMenu } from "@/components/erp/toolbar-menu";
-import { ToolbarKey } from "@/components/erp/list-toolbar";
 import { buildListReturnParam } from "@/lib/list-return";
 import {
   PurchaseGridTable,
@@ -555,86 +551,6 @@ async function PurchasesPage({
           <Suspense fallback={null}>
             <DueOrdersSection kind="purchase" items={due} open={check === "1"} />
           </Suspense>
-        }
-        legacy={
-          <>
-      <DateRangeQuickFilters
-        basePath="/purchases"
-        presets={presets}
-        monthButtons={monthButtons}
-        from={effectiveFrom}
-        to={effectiveTo}
-      />
-      <Suspense fallback={null}>
-        <DueOrdersSection kind="purchase" items={due} open={check === "1"} />
-      </Suspense>
-
-      <form method="get" id="purchases-search-form" className="erp-field-grid">
-        <div className="erp-field erp-span-2">
-          <label htmlFor="search-from">시작일</label>
-          <input
-            id="search-from"
-            type="date"
-            name="from"
-            defaultValue={from ?? effectiveFrom}
-            className="erp-input"
-          />
-        </div>
-        <div className="erp-field erp-span-2">
-          <label htmlFor="search-to">종료일</label>
-          <input
-            id="search-to"
-            type="date"
-            name="to"
-            defaultValue={to ?? effectiveTo}
-            className="erp-input"
-          />
-        </div>
-        <div className="erp-field erp-span-4">
-          <label htmlFor="search-q">공급처 / 상품 / 규격 검색</label>
-          <input
-            id="search-q"
-            type="text"
-            name="q"
-            autoComplete="off"
-            defaultValue={q ?? ""}
-            placeholder="공급처명, 상품명, SKU, 규격, 관리번호, 배송방법, 메모, 비고"
-            className="erp-input erp-u-w-full"
-          />
-        </div>
-        <button type="submit" className="erp-btn erp-btn-primary">
-          F5 조회
-        </button>
-        {(from || to || q || limitParam) && (
-          <Link href="/purchases" className="erp-btn">
-            초기화
-          </Link>
-        )}
-      </form>
-
-      <PageToolbar
-        actions={
-          <NewButton href="/purchases/new" keyHint>신규</NewButton>
-        }
-        tools={
-          <>
-            <ExcelDownloadLink
-              href={exportHref}
-              title={q ? `이번달 "${q}" 검색 결과를 엑셀로 다운로드` : "이번달(1일~말일) 전체 내역을 엑셀로 다운로드"}
-            />
-            <ToolbarMenu label="일괄 작업" iconOnly>
-              <Link href="/purchases/tax-invoices/import" className="erp-colmenu-item" title="홈택스 매입내역 엑셀을 업로드해 세금계산서 수취 여부를 매칭">
-                매입세금계산서 수취 관리
-              </Link>
-            </ToolbarMenu>
-          </>
-        }
-      />
-      <PageGuide>
-        {from ? "" : `날짜를 지정하지 않으면 이번달(${effectiveFrom} ~ ${effectiveTo})만 표시됩니다. `}
-        최근 {formatNumber(limit)}줄까지 표시 중{hasMore ? " — 더 있을 수 있습니다." : "."}
-      </PageGuide>
-          </>
         }
       />
 

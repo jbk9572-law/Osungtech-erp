@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
-import { MonthNavigator } from "@/components/erp/month-navigator";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import { currentMonth, getMonthRange } from "@/lib/date-presets";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
@@ -23,8 +22,6 @@ export default async function InventoryLedgerPage({
   const { product_id: productId, warehouse_id: warehouseId, month: monthParam } = await searchParams;
   const month = monthParam || currentMonth();
   const { from, to } = getMonthRange(month);
-  const suffix = `${warehouseId ? `&warehouse_id=${warehouseId}` : ""}`;
-  const monthNavSuffix = `${productId ? `&product_id=${productId}` : ""}${suffix}`;
 
   const supabase = await createClient();
   const [products, warehouses] = await Promise.all([
@@ -115,33 +112,6 @@ export default async function InventoryLedgerPage({
               href={`/api/reports/ledger/export?product_id=${selectedProduct.id}&month=${month}${warehouseId ? `&warehouse_id=${warehouseId}` : ""}`}
             />
           ) : undefined
-        }
-        legacy={
-          <>
-      <form method="get" className="erp-field-grid">
-        <LedgerFilterSelects
-          products={products}
-          warehouses={warehouses.data ?? []}
-          defaultProductId={productId ?? ""}
-          defaultWarehouseId={warehouseId ?? ""}
-        />
-        <input type="hidden" name="month" value={month} />
-        <button type="submit" className="erp-btn erp-btn-primary">
-          조회
-        </button>
-      </form>
-
-      <MonthNavigator baseHref="/reports/ledger" month={month} suffix={monthNavSuffix} />
-      {selectedProduct && (
-        <div className="erp-toolbar erp-u-mb-12">
-          <ExcelDownloadLink
-            href={`/api/reports/ledger/export?product_id=${selectedProduct.id}&month=${month}${warehouseId ? `&warehouse_id=${warehouseId}` : ""}`}
-            pushRight
-          />
-        </div>
-      )}
-
-          </>
         }
       />
 

@@ -24,7 +24,6 @@ import {
 import { TodoImportPopover } from "@/components/todo-import-popover";
 import { AlwaysCreditOption, CarryoverToggle, FormSaveButtons, PaymentMethodFields } from "@/components/erp/order-form-fields";
 import { ResizableTh } from "@/components/grid/resizable-th";
-import { normalizeLotNumber } from "@/lib/lot-number";
 import {
   getOpenTodos,
   type OpenTodoSummary,

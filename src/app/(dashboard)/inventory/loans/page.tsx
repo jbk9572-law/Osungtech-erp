@@ -24,12 +24,6 @@ type LoanRow = {
   stock_loan_items: { id: string; quantity: number; returned_quantity: number; products: { name: string; spec: string | null; unit: string } | null }[];
 };
 
-const STATUS_BADGE = {
-  open: { tone: "info", label: "반출 중" },
-  returned: { tone: "ok", label: "반납 완료" },
-  cancelled: { tone: "muted", label: "취소" },
-} as const;
-
 // 일시반출 현황 — 빌려줬다가 돌려받는 거래의 장부. 기본은 "반출 중"(아직 안 돌아온 것, 기간 무관 — 오래된 건이 목록에서 사라지면 안 된다),
 // "전체 이력"은 반출일 기준 조회기간으로 본다. 반납·취소는 이 화면에서 처리한다(등록은 매출 전표 등록 화면의 "일시반출" 탭).
 export default async function StockLoansPage({ searchParams }: { searchParams: Promise<{ view?: string; from?: string; to?: string }> }) {
@@ -91,7 +85,6 @@ export default async function StockLoansPage({ searchParams }: { searchParams: P
           presets={getQuickDatePresets()}
           monthButtons={getYearMonthButtons()}
           hidden={{ view: "all" }}
-          legacy={null}
           after={tabs}
         />
       ) : (

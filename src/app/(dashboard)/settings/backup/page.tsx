@@ -47,7 +47,6 @@ export default async function BackupSettingsPage() {
           <p className="erp-u-mb-12 erp-u-text-xs erp-u-muted">
             <strong>포함되지 않는 것</strong> — {BACKUP_EXCLUDED_GROUPS.map((g) => g.label).join(" · ")}
           </p>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 파일 다운로드 API 경로라 <Link>(페이지 이동)가 아니라 일반 링크여야 한다 */}
           <a href="/api/backup/export" download className="erp-btn erp-btn-primary">
             지금 백업 다운로드
           </a>

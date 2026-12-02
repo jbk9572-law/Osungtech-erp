@@ -1,7 +1,7 @@
 // 재고 실사 화면들(이력·새 실사 작업·클래식)이 같이 쓰는 데이터 불러오기 — 화면마다 똑같은 조회를 따로 쓰지 않는다(개발헌법 3번).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
-import type { CountRow } from "@/components/inventory-count-form";
+import type { CountRow } from "@/lib/inventory-count-types";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { findWarehouseQuantity, sumInventoryQuantity } from "@/lib/inventory-quantity";
 import { loadWarehousePending, onHandFor } from "@/lib/inventory-on-hand";

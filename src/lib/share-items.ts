@@ -41,20 +41,6 @@ export function buildShareItemsAttr(items: readonly ShareItemInput[] | undefined
   return JSON.stringify(out);
 }
 
-/** 목록 열 이름 → 품목 값. 품목 단위로 펼칠 수 있는 열이면 값, 전표 단위 열(거래일자·전표번호 등)이면 null. */
-export function shareItemValue(label: string, item: ShareItem): string | null {
-  const l = label.trim();
-  if (/^(품목명|품명)/.test(l)) return item.p;
-  if (/^규격/.test(l)) return item.s;
-  if (/^관리번호/.test(l)) return item.l;
-  if (/^수량/.test(l)) return item.q;
-  if (/^공급가액/.test(l)) return item.a;
-  if (/^(공급가|단가|매입가)/.test(l)) return item.u;
-  if (/^세액/.test(l)) return item.t;
-  if (/^비고/.test(l)) return item.r;
-  return null;
-}
-
 export function parseShareItems(raw: string | undefined): ShareItem[] | null {
   if (!raw) return null;
   try {

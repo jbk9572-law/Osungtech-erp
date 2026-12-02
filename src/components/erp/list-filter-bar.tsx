@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getGridColumnVisibility, saveGridColumnVisibility } from "@/lib/grid-column-visibility-actions";
 import { ListToolbar, ToolbarKey } from "@/components/erp/list-toolbar";
-import { useThemeFeatures } from "@/lib/erp-theme-features";
 import { currentMonth, getMonthRange, shiftMonth, type DatePreset } from "@/lib/date-presets";
 
 // 목록·보고서 공용 "조회 도구줄" — 어느 화면이든 한 줄, 같은 순서(개발헌법 3번):
 //   [조회 F5] [작업 버튼…] | [도구…] | [◀ 기간 ▶] | 검색 칸
 // 조회·기간·검색은 이 부품이 한 곳에서 정한다 — 화면은 값(기간·검색어·자리표시)과 버튼만 넘긴다.
 // 폼은 비어 있는 <form id>이고 입력칸은 form="id" 속성으로 붙는다: 도구줄은 화면 위쪽 자리(포털)에 그려질 수 있어 DOM이 폼 밖에 놓이기 때문이다.
-// 모던이 아니면(appChrome 없음) legacy(예전 칩+폼 줄)를 그대로 그린다 — 클래식은 동결.
 export function ListFilterBar({
   formId,
   basePath,
@@ -25,7 +23,6 @@ export function ListFilterBar({
   presets = [],
   monthButtons = [],
   hidden,
-  legacy,
   after,
   extra,
   showReset,
@@ -48,15 +45,12 @@ export function ListFilterBar({
   monthButtons?: DatePreset[];
   /** 조회할 때 같이 보내야 하는 주소 값(보기 방식 view 등) */
   hidden?: Record<string, string>;
-  legacy: ReactNode;
-  /** 모던에서만 도구줄 바로 아래에 그리는 내용(보기 전환 탭 등) — 클래식은 legacy 안에 이미 들어 있다 */
+  /** 도구줄 바로 아래에 그리는 내용(보기 전환 탭 등) */
   after?: ReactNode;
   /** 추가 선택 칸(창고·품목 같은 드롭다운) — 기간과 검색 사이. 입력칸에는 form={formId}를 달아야 조회에 같이 실린다 */
   extra?: ReactNode;
   showReset?: boolean;
 }) {
-  const { appChrome } = useThemeFeatures();
-  if (!appChrome) return <>{legacy}</>;
   return (
     <>
       <FilterBarForm formId={formId} basePath={basePath} hidden={hidden} />
@@ -361,7 +355,6 @@ export function ExtraFilters({ formId, screenKey, defs, values }: { formId: stri
     getGridColumnVisibility(`list-filters:${screenKey}`)
       .then((saved) => {
         if (cancelled || !saved) return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장된 추가 조건을 마운트 뒤 한 번 불러온다
         setEnabled((cur) => Array.from(new Set([...cur, ...saved.filter((k) => allowed.has(k))])));
       })
       .catch(() => undefined);

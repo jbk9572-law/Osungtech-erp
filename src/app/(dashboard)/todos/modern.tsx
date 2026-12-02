@@ -6,7 +6,6 @@ import { TodoCheckbox } from "@/components/todo-checkbox";
 import { TodoShareButton } from "@/components/todo-share-button";
 import type { TodoShareRow } from "@/lib/todo-share";
 import { TodoDetailPanel } from "@/components/todo-detail-panel";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import { ListSearchForm } from "@/components/erp/list-search-form";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { todayKstStr } from "@/lib/kst-date";
