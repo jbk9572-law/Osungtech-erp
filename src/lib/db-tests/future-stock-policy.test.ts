@@ -30,7 +30,7 @@ describe("예정(미래 날짜) 입고와 선입선출 — 지금 규칙", () =>
     await purchase("2026-10-01", 30, 100); // 실재고
     await purchase("2099-01-01", 100, 150); // 예정 입고
     await sale("2026-11-12", 50);
-    const used = await h.db.query<{ cost: string; qty: string }>(
+    const used = await h.db.query<{ d: string; cost: string; qty: string }>(
       `select po.purchase_date::text as d, fc.consumed_quantity::text as qty, fc.consumed_unit_cost::text as cost
          from public.fifo_consumptions fc
          join public.purchase_order_items poi on poi.id = fc.purchase_order_item_id
