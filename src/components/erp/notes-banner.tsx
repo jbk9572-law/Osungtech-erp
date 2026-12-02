@@ -42,7 +42,6 @@ export function NotesBanner({ partyLabel, partyNote, items, extraParties = [] }:
   useLayoutEffect(() => {
     const el = bodyRef.current;
     if (!el || open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 접힌 상태에서 글이 2줄을 넘는지 그린 뒤 한 번 잰다
     setOverflow(el.scrollHeight > el.clientHeight + 1);
   }, [partyKey, items, open]);
 

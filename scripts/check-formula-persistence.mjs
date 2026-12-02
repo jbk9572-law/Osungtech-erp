@@ -20,7 +20,6 @@ const EXEMPT = {
   "src/components/erp/mobile-item-entry-panel.tsx": "모바일 숫자 키패드에는 = 키가 없어 수식 입력을 켜지 않는다(저장 대상 아님)",
   "src/components/tax-invoice-items-grid.tsx": "세금계산서는 법정 서식 — 수정세금계산서 음수·공급가액/세액 직접 입력 등 경로가 달라 입력 식을 따로 저장하지 않는다",
   "src/components/inventory-adjust-form.tsx": "재고 조정은 입력 후 입출고 기록으로만 남고 다시 열어 고치는 화면이 없다",
-  "src/components/inventory-count-form.tsx": "재고 실사 입력은 실행 후 실사 결과 기록으로만 남는다",
   "src/components/new-stock-transfer-form.tsx": "재고 이동은 실행 후 이동 기록으로만 남는다",
   "src/modules/paper-calc/components/manual-layout-client.tsx": "모조지 계산기 도구 — 계산 결과가 저장 대상이고 입력 식은 아니다",
   "src/modules/paper-calc/components/order-form-paper-calc-rows.tsx": "모조지 계산기 도구(위와 같음)",

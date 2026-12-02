@@ -2,8 +2,6 @@ import { NewButton } from "@/components/erp/list-toolbar";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { GuardedLink } from "@/components/erp/guarded-link";
-import { ToolbarKey } from "@/components/erp/list-toolbar";
 import { getThemeFeatures } from "@/lib/erp-theme-config";
 import { getTenantTheme } from "@/lib/tenant-theme";
 import { ListPageHeader } from "@/components/erp/page-header";

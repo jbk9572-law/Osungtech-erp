@@ -9,14 +9,8 @@ import { revalidatePath } from "next/cache";
 import { reasonTenantCannotBeDisabled } from "@/lib/platform-admin-guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePlatformAdmin } from "@/lib/require-platform-admin";
-import { ROLE_LABELS } from "@/lib/user-roles";
 import { INDUSTRY_PRESETS } from "@/lib/erp-menu";
 import type { FormState } from "@/components/form-message";
-
-type Role = "admin" | "manager" | "staff";
-function isRole(value: string): value is Role {
-  return value in ROLE_LABELS;
-}
 
 // 새 고객사(테넌트)를 만들고 그 회사의 첫 관리자 계정까지 한 번에
 // 발급한다. 지금은 공개 회원가입 페이지가 없어서(모든 계정은 관리자가

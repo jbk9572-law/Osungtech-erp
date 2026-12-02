@@ -4,8 +4,6 @@ import { GridBadge } from "@/components/grid/badge";
 import { getCurrentActor } from "@/lib/current-actor";
 import { todayKstStr } from "@/lib/kst-date";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { GuardedLink } from "@/components/erp/guarded-link";
-import { ToolbarKey } from "@/components/erp/list-toolbar";
 import { getThemeFeatures } from "@/lib/erp-theme-config";
 import { getTenantTheme } from "@/lib/tenant-theme";
 import { ListPageHeader } from "@/components/erp/page-header";

@@ -10,7 +10,6 @@ import { attachPaperCalcToSale, readPaperCalcFields } from "@/modules/paper-calc
 import { markTodoSideDone } from "@/lib/todo-flow";
 import { resolveListHref } from "@/lib/list-return";
 import type { FormState } from "@/components/form-message";
-import { canManageOrder } from "@/lib/can-manage-order";
 import { parseDocNo, docNoErrorMessage } from "@/lib/doc-no";
 import { normalizeLotNumber } from "@/lib/lot-number";
 import { applyOrderLocationStock, reverseOrderLocationStock, parseAllocationChoices } from "@/lib/location-stock-sync";

@@ -355,7 +355,6 @@ export function ExtraFilters({ formId, screenKey, defs, values }: { formId: stri
     getGridColumnVisibility(`list-filters:${screenKey}`)
       .then((saved) => {
         if (cancelled || !saved) return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장된 추가 조건을 마운트 뒤 한 번 불러온다
         setEnabled((cur) => Array.from(new Set([...cur, ...saved.filter((k) => allowed.has(k))])));
       })
       .catch(() => undefined);

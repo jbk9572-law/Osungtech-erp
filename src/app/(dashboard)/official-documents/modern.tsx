@@ -7,7 +7,6 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
 import { OfficialDocumentDetailPanel } from "@/components/official-document-detail-panel";
 import { SplitDetailEmpty, SplitListFiller, ListTitleBar } from "@/components/erp/page-header";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import { SplitFilterColumn } from "@/components/erp/split-filter-column";
 import { DocumentIcon } from "@/components/erp/groupware-icons";
 import { fetchAllRows, fetchAllRowsIn } from "@/lib/fetch-all-rows";

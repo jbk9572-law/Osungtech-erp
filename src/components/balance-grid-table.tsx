@@ -2,7 +2,6 @@
 
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { ClickableRow } from "@/components/clickable-row";
 import { formatNumber } from "@/lib/format-number";
 import { GridBadge } from "@/components/grid/badge";

@@ -5,7 +5,7 @@ import { isFeatureEnabled } from "@/lib/require-feature-enabled";
 import { MessengerPage } from "@/components/erp/messenger-page";
 import type { MessengerChannel, MessengerErpRef } from "@/lib/messenger-types";
 import type { Json } from "@/types/database.types";
-import { getErpRefAccess, type ErpRefAccess } from "@/lib/messenger-erp-access";
+import { getErpRefAccess } from "@/lib/messenger-erp-access";
 
 // 예전엔 우측하단에 항상 떠 있는 팝업 위젯이었는데(모든 화면 전역),
 // 이제 그룹웨어 > 메신저로 찾아 들어오는 일반 페이지다 — 다른

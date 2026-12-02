@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { confirmFutureOrders } from "@/app/(dashboard)/inventory/future-order-actions";
 import { AttentionBar } from "@/components/erp/attention-bar";
 import { ConfirmDialog } from "@/components/erp/confirm-dialog";
@@ -14,10 +14,8 @@ export type DueOrderView = { kind: "sale" | "purchase"; id: string; orderDate: s
 // 한 줄 안내 막대(AttentionBar) + 펼치면 표. [모두 확인]은 확인 창(ConfirmDialog)을 거친다.
 export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrderView[]; defaultOpen?: boolean }) {
   const [done, setDone] = useState<Set<string>>(new Set());
-  const [error, setError] = useState<string | null>(null);
   const [askAll, setAskAll] = useState(false);
   const [target, setTarget] = useState<DueOrderView | null>(null);
-  const [pending, startTransition] = useTransition();
   const rows = items.filter((i) => !done.has(`${i.kind}:${i.id}`));
   if (rows.length === 0) return null;
   // 매출·매입 목록처럼 한 종류만 있으면 제목에 종류를 넣고 구분 칸은 뺀다.
@@ -36,9 +34,8 @@ export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrde
         title={`미리 입력한 ${single ?? ""} 전표 ${rows.length}건이 날짜가 됐습니다`}
         defaultOpen={defaultOpen}
         description={`${single === "매입" ? "입력해 둔 날짜에 물건이 실제로 들어왔는지" : single === "매출" ? "입력해 둔 날짜에 물건이 실제로 나갔는지" : "입력해 둔 날짜에 물건이 실제로 나가거나 들어왔는지"} 아래 표에서 전표를 보고, 맞으면 [확인], 다르면 [보기]에서 수정하세요. (재고·금액은 바뀌지 않습니다)`}
-        error={error}
         actions={
-          <button type="button" className="erp-btn erp-btn-primary" onClick={() => setAskAll(true)} disabled={pending}>
+          <button type="button" className="erp-btn erp-btn-primary" onClick={() => setAskAll(true)}>
             모두 확인
           </button>
         }
@@ -69,7 +66,7 @@ export function DueFutureOrders({ items, defaultOpen = false }: { items: DueOrde
                     <Link href={`/${r.kind === "sale" ? "sales" : "purchases"}/${r.id}`} className="erp-btn erp-btn-sm">
                       보기
                     </Link>{" "}
-                    <button type="button" className="erp-btn erp-btn-sm erp-btn-primary" disabled={pending} onClick={() => setTarget(r)}>
+                    <button type="button" className="erp-btn erp-btn-sm erp-btn-primary" onClick={() => setTarget(r)}>
                       확인
                     </button>
                   </td>
