@@ -22,16 +22,14 @@ const FORM_PARAM: Record<InvoiceFormChoice, "n" | "nb" | "a" | "b"> = { N: "n", 
 
 /**
  * 이 회사가 쓸 수 있는 서식 목록(선택지 순서).
- * - (기존 규칙, 플랫폼 관리자가 지정하지 않은 회사) 엘보닉스 A형·B형(둘 다 2연식·전지)은 모던 그리드 테마에서만 선택지로 나온다 — 클래식 화면에는 나오지 않는다.
+ * - (기존 규칙, 플랫폼 관리자가 지정하지 않은 회사) 엘보닉스 A형·B형(둘 다 2연식·전지)이 선택지로 나온다.
  * - 엔택스 B형·A형은 오성테크(엔택스 서식을 쓰는 회사)에서만 나온다.
- * - 클래식 + 오성테크 아님: 고를 서식이 없어 인쇄가 막히지 않게 엘보닉스 A형 하나로 인쇄하고, 선택줄은 감춘다(아래 invoiceFormOptionGroup).
+ * - 클래식 테마는 삭제됐다(migration 299) — 클래식 때 쓰던 서식은 그 마이그레이션이 회사별 목록(allowed_invoice_forms)으로 고정해 두었다.
  */
 /** 기존 규칙(플랫폼 관리자가 지정하지 않은 회사) — 테마와 회사 식별자로 가른다. 플랫폼 관리자 화면이 "지금 보이는 목록"을 처음 체크값으로 보여줄 때도 쓴다. */
 export function legacyInvoiceForms(scope: InvoiceScope): InvoiceFormChoice[] {
   const isEntaxTenant = !!scope.slug && ENTAX_FORM_TENANT_SLUGS.includes(scope.slug);
-  const isModern = getThemeFeatures(scope.theme).defaultInvoiceForm === "N";
-  if (isModern) return isEntaxTenant ? ["N", "NB", "B", "A"] : ["N", "NB"];
-  return isEntaxTenant ? ["B", "A"] : ["N"];
+  return isEntaxTenant ? ["N", "NB", "B", "A"] : ["N", "NB"];
 }
 
 export function availableInvoiceForms(scope: InvoiceScope): InvoiceFormChoice[] {
@@ -41,7 +39,7 @@ export function availableInvoiceForms(scope: InvoiceScope): InvoiceFormChoice[] 
 }
 
 // 명세표 인쇄 서식 고르기 — 주소의 ?form=n / a / b 가 이 회사가 쓸 수 있는 서식이면 그것(직원이 직접 고른 것)이 우선이고,
-// 아니면 회사 테마의 기본 서식(클래식 = B형, 오성테크 외 전부·grid-modern = 엘보닉스 A형), 그것도 못 쓰면 쓸 수 있는 첫 서식.
+// 아니면 회사 테마의 기본 서식(엘보닉스 A형), 그것도 못 쓰면 쓸 수 있는 첫 서식.
 export function resolveInvoiceForm(param: string | undefined, scope: InvoiceScope): InvoiceFormChoice {
   const available = availableInvoiceForms(scope);
   const asked = (Object.keys(FORM_PARAM) as InvoiceFormChoice[]).find((f) => FORM_PARAM[f] === param);
