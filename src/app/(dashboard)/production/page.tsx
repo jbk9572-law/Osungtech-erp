@@ -2,13 +2,10 @@ import { NewButton } from "@/components/erp/list-toolbar";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import Link from "next/link";
 import { GridBadgeLink } from "@/components/grid/badge";
-import { GuardedLink } from "@/components/erp/guarded-link";
 import { createClient } from "@/lib/supabase/server";
 import { getQuickDatePresets, getYearMonthButtons, defaultListRange } from "@/lib/date-presets";
-import { DateRangeQuickFilters } from "@/components/erp/date-range-quick-filters";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
-import { ListSearchForm } from "@/components/erp/list-search-form";
 import { PageGuide } from "@/components/erp/page-guide";
 import { InlineConfirmDelete } from "@/components/inline-confirm-delete";
 import { WorkOrderStatusActions } from "@/components/work-order-status-actions";
@@ -119,26 +116,6 @@ export default async function ProductionPage({
         presets={getQuickDatePresets()}
         monthButtons={getYearMonthButtons()}
         showReset={!!(from || to || q)}
-        legacy={
-          <>
-      <DateRangeQuickFilters
-        basePath="/production"
-        presets={getQuickDatePresets()}
-        monthButtons={getYearMonthButtons()}
-        from={effectiveFrom}
-        to={effectiveTo}
-      />
-
-      <ListSearchForm
-        formId="production-search-form"
-        q={q}
-        placeholder="완제품·SKU·창고·메모 검색"
-        ariaLabel="생산지시 검색"
-        resetHref="/production"
-        hidden={{ ...(from ? { from } : {}), ...(to ? { to } : {}) }}
-      />
-          </>
-        }
       />
 
       <div className="erp-grid-wrap has-card-view">

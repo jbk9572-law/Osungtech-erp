@@ -26,18 +26,16 @@ type Args = {
 /** 어느 날이든 날짜 문자열 비교는 사전순이 곧 시간순이다(YYYY-MM-DD). 오늘보다 이전이면 오늘로 본다. */
 const eff = (d: string, today: string) => (d < today ? today : d);
 
-/** 부족하면 {short(부족 수량, 양수), date(가장 부족한 날짜)}, 괜찮으면 null. */
-export function projectedShortfall(a: Args): { short: number; date: string } | null {
-  if (!(a.qty > 0)) return null;
+/**
+ * 일반형: "기록을 이렇게 바꾸면" 어느 날 예상 재고가 0 아래로 내려가는가. changes 는 (날짜, 부호 있는 변화량) 목록 — 새 기록은 +/−, 지우거나 줄이는 기록은 반대 부호.
+ * from 은 검사를 시작할 날짜(DB 규칙: 재고를 줄이는 기록의 날짜, 과거면 오늘). 그 날짜 이후 모든 시점의 예상 재고 최저점이 0 미만이면 {short, date}.
+ */
+export function shortfallAfterChanges(a: { totalQty: number; points: readonly FuturePoint[]; today: string; changes: readonly FuturePoint[]; from: string }): { short: number; date: string } | null {
   const futureSum = a.points.reduce((s, p) => s + p.delta, 0);
   const base = a.totalQty - futureSum; // 오늘 끝 시점의 재고(오늘 이전 기록 포함, 미래 기록 제외)
-
   const events: FuturePoint[] = a.points.filter((p) => p.date > a.today).map((p) => ({ date: p.date, delta: p.delta }));
-  if (a.originalQty && a.originalDate) events.push({ date: eff(a.originalDate, a.today), delta: a.originalQty });
-  const from = eff(a.date, a.today);
-  events.push({ date: from, delta: -a.qty });
-  events.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
-
+  for (const c of a.changes) if (c.delta) events.push({ date: eff(c.date, a.today), delta: c.delta });
+  const from = eff(a.from, a.today);
   // from 이후 검사 시점: from 자체 + 그 뒤의 모든 이벤트 날짜
   const checkDates = [...new Set([from, ...events.map((e) => e.date).filter((d) => d > from)])].sort();
   let worst: { qty: number; date: string } | null = null;
@@ -47,6 +45,14 @@ export function projectedShortfall(a: Args): { short: number; date: string } | n
     if (!worst || s < worst.qty) worst = { qty: s, date: t };
   }
   return worst && worst.qty < 0 ? { short: -worst.qty, date: worst.date } : null;
+}
+
+/** 부족하면 {short(부족 수량, 양수), date(가장 부족한 날짜)}, 괜찮으면 null. (판매 한 건을 저장할 때) */
+export function projectedShortfall(a: Args): { short: number; date: string } | null {
+  if (!(a.qty > 0)) return null;
+  const changes: FuturePoint[] = [{ date: a.date, delta: -a.qty }];
+  if (a.originalQty && a.originalDate) changes.push({ date: a.originalDate, delta: a.originalQty });
+  return shortfallAfterChanges({ totalQty: a.totalQty, points: a.points, today: a.today, changes, from: a.date });
 }
 
 /** 서버가 읽어 온 미래 기록(품목·창고·날짜·부호 있는 수량)을 품목 → 창고 → 날짜별 순변화로 묶는다. */

@@ -2,7 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
-import { MonthNavigator } from "@/components/erp/month-navigator";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { currentMonth, getMonthRange, shiftMonth } from "@/lib/date-presets";
@@ -90,14 +89,6 @@ export default async function IncomeStatementPage({
         basePath="/reports/income-statement"
         month={month}
         tools={<ExcelDownloadLink href={`/api/reports/income-statement/export?month=${month}`} />}
-        legacy={
-          <>
-            <MonthNavigator baseHref="/reports/income-statement" month={month} />
-            <div className="erp-toolbar erp-u-mb-8">
-              <ExcelDownloadLink href={`/api/reports/income-statement/export?month=${month}`} pushRight />
-            </div>
-          </>
-        }
       />
 
       <div className="erp-grid-wrap">

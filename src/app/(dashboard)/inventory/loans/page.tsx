@@ -91,7 +91,6 @@ export default async function StockLoansPage({ searchParams }: { searchParams: P
           presets={getQuickDatePresets()}
           monthButtons={getYearMonthButtons()}
           hidden={{ view: "all" }}
-          legacy={null}
           after={tabs}
         />
       ) : (

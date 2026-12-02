@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { ClickableRow } from "@/components/clickable-row";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
-import { MonthNavigator } from "@/components/erp/month-navigator";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
 import { currentMonth, getMonthRange, shiftMonth } from "@/lib/date-presets";
 import { effectiveMonth } from "@/lib/carryover";
@@ -169,16 +168,6 @@ export default async function MonthlyReportCompanyPage({
         hidden={companyParams}
         actions={<CloseButton href={`/reports/monthly?month=${month}`}>ESC 목록으로</CloseButton>}
         tools={<ExcelDownloadLink href={`/api/reports/monthly/company/export?month=${month}${companySuffix}`} />}
-        legacy={
-          <>
-            <MonthNavigator baseHref="/reports/monthly/company" month={month} suffix={companySuffix} />
-
-            <div className="erp-toolbar erp-u-mb-12">
-              <CloseButton href={`/reports/monthly?month=${month}`}>ESC 목록으로</CloseButton>
-              <ExcelDownloadLink href={`/api/reports/monthly/company/export?month=${month}${companySuffix}`} pushRight />
-            </div>
-          </>
-        }
       />
 
       <div className="erp-grid-wrap">

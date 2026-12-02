@@ -93,32 +93,6 @@ export default async function TaxInvoiceExportPage({
         <MarkHometaxUploadedButton taxInvoiceIds={uploadableInvoices.map((inv) => inv.id)} />
           </>
         }
-        legacy={
-          <>
-      <form method="get" className="erp-field-grid">
-        <div className="erp-field erp-span-2">
-          <label htmlFor="export-from">시작일</label>
-          <input id="export-from" type="date" name="from" defaultValue={from} className="erp-input" />
-        </div>
-        <div className="erp-field erp-span-2">
-          <label htmlFor="export-to">종료일</label>
-          <input id="export-to" type="date" name="to" defaultValue={to} className="erp-input" />
-        </div>
-        <input type="hidden" name="summarize" value={summarize ? "1" : "0"} />
-        <button type="submit" className="erp-btn erp-btn-primary">
-          F5 조회
-        </button>
-      </form>
-
-      <div className="erp-toolbar">
-        <Link href={`?${toggleParams.toString()}`} className="erp-btn">
-          {summarize ? "✓ 품목 5개 이상 건 자동 요약 (켜짐)" : "품목 5개 이상 건 자동 요약 (꺼짐)"}
-        </Link>
-        <ExcelDownloadLink href={downloadHref} label={`엑셀 다운로드 (${formatNumber(rows.length)}건)`} primary />
-        <MarkHometaxUploadedButton taxInvoiceIds={uploadableInvoices.map((inv) => inv.id)} />
-      </div>
-          </>
-        }
       />
 
       {alreadyUploadedCount != null && alreadyUploadedCount > 0 && (

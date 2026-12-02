@@ -105,30 +105,6 @@ async function InventoryPage({
           </ToolbarMenu>
         }
         searchPlaceholder="상품명, SKU, 규격, 카테고리, 공급처 검색…"
-        legacy={
-      <form method="get" className="erp-search-row">
-        <div className="erp-field">
-          <label htmlFor="search-q">품목 / 규격 검색</label>
-          <input
-            id="search-q"
-            type="text"
-            name="q"
-            autoComplete="off"
-            defaultValue={q ?? ""}
-            placeholder="상품명, SKU, 규격, 카테고리, 공급처"
-            className="erp-input erp-u-w-full"
-          />
-        </div>
-        <button type="submit" className="erp-btn erp-btn-primary">
-          조회
-        </button>
-        {q && (
-          <Link href="/inventory" className="erp-btn">
-            초기화
-          </Link>
-        )}
-      </form>
-        }
       />
 
       <Suspense fallback={null}>

@@ -106,7 +106,6 @@ export default async function WarehousesPage({ searchParams }: { searchParams: P
               <NewButton href="/inventory/transfers/new">창고 이동 등록</NewButton>
             </>
           }
-          legacy={null}
           after={tabs}
         />
         <TransferListA rows={rows} backHref={selfBack} />
