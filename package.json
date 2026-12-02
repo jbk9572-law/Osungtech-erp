@@ -33,6 +33,7 @@
     "check:legacy-only-notice": "node scripts/check-legacy-only-notice.mjs",
     "check:pending-reference": "node scripts/check-pending-reference.mjs",
     "check:print-hidden": "node scripts/check-print-hidden.mjs",
+    "test:modal-lab": "bash scripts/modal-lab/run.sh",
     "check:modal-get-form": "node scripts/check-modal-get-form.mjs",
     "check:mutation-errors": "node scripts/check-mutation-errors.mjs",
     "check:update-where-clause": "node scripts/check-update-where-clause.mjs",
