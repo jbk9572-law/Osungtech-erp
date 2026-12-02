@@ -1229,6 +1229,7 @@ export type Database = {
           is_platform_operator: boolean;
           is_sandbox: boolean;
           theme: string;
+          stock_timeline_policy: string;
           allowed_invoice_forms: string[] | null;
           industry: string | null;
         };
@@ -1257,6 +1258,7 @@ export type Database = {
           is_platform_operator?: boolean;
           is_sandbox?: boolean;
           theme?: string;
+          stock_timeline_policy?: string;
           allowed_invoice_forms?: string[] | null;
           industry?: string | null;
         };
@@ -1285,6 +1287,7 @@ export type Database = {
           is_platform_operator?: boolean;
           is_sandbox?: boolean;
           theme?: string;
+          stock_timeline_policy?: string;
           allowed_invoice_forms?: string[] | null;
           industry?: string | null;
         };
@@ -3093,6 +3096,51 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      stock_timeline_events: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          is_demo: boolean;
+          created_at: string;
+          policy: string;
+          product_id: string | null;
+          warehouse_id: string | null;
+          transaction_id: string | null;
+          reference: string | null;
+          transaction_date: string | null;
+          min_quantity: number;
+          min_date: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          created_at?: string;
+          policy: string;
+          product_id?: string | null;
+          warehouse_id?: string | null;
+          transaction_id?: string | null;
+          reference?: string | null;
+          transaction_date?: string | null;
+          min_quantity: number;
+          min_date: string;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          created_at?: string;
+          policy?: string;
+          product_id?: string | null;
+          warehouse_id?: string | null;
+          transaction_id?: string | null;
+          reference?: string | null;
+          transaction_date?: string | null;
+          min_quantity?: number;
+          min_date?: string;
+        };
+        Relationships: [];
       };
       stock_transfer_items: {
         Row: {
