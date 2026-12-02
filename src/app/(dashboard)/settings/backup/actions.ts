@@ -3,7 +3,7 @@
 import { requireAdmin } from "@/lib/require-admin";
 import { requirePlatformAdmin } from "@/lib/require-platform-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BACKUP_TABLES, BACKUP_FORMAT_VERSION, RESTORE_SKIP_TABLES, type BackupFile } from "@/lib/backup-tables";
+import { BACKUP_TABLES, BACKUP_FORMAT_VERSION, RESTORE_SKIP_TABLES, orderRowsForRestore, type BackupFile } from "@/lib/backup-tables";
 import { dispatchServerRestore } from "@/lib/github-restore";
 import type { FormState } from "@/components/form-message";
 import { formatNumber } from "@/lib/format-number";
@@ -92,7 +92,7 @@ export async function restoreBackup(_prevState: FormState, formData: FormData): 
 
     // 업로드된 행의 tenant_id/is_demo를 무시하고 지금 로그인한 관리자의
     // 소속으로 강제 고정한다(위 주석 참고).
-    const scopedRows = rows.map((row) => ({ ...row, tenant_id: tenantId, is_demo: isDemo === true }));
+    const scopedRows = orderRowsForRestore(table, rows.map((row) => ({ ...row, tenant_id: tenantId, is_demo: isDemo === true })));
 
     let restored = 0;
     let failMessage: string | undefined;

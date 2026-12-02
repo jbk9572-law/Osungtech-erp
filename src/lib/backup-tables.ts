@@ -144,3 +144,16 @@ export type BackupFile = {
   createdAt: string;
   tables: Partial<Record<BackupTable, Record<string, unknown>[]>>;
 };
+
+/**
+ * 복원할 때 행을 넣는 순서. 입출고 기록(inventory_transactions)은 재고를 늘리는 기록을 먼저 넣는다 — 재고 날짜 규칙(차단 정책)은 500건씩 저장할 때마다
+ * "그 시점까지 넣은 기록"으로 예상 재고를 검사하므로, 출고가 입고보다 먼저 들어가면 백업이 멀쩡해도 중간에 부족으로 거절될 수 있다.
+ * 입고 먼저 → 출고 나중이면 어느 중간 지점에서도 최종 상태보다 재고가 많거나 같아서(최종 상태가 맞는 백업이라면) 거절되지 않는다. 같은 쪽끼리는 원래 순서를 지킨다.
+ */
+export function orderRowsForRestore(table: string, rows: Record<string, unknown>[]): Record<string, unknown>[] {
+  if (table !== "inventory_transactions") return rows;
+  const delta = (r: Record<string, unknown>) => (r.type === "out" ? -Math.abs(Number(r.quantity) || 0) : Number(r.quantity) || 0);
+  const grow = rows.filter((r) => delta(r) >= 0);
+  const shrink = rows.filter((r) => delta(r) < 0);
+  return [...grow, ...shrink];
+}
