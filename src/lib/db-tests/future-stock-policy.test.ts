@@ -4,7 +4,7 @@ import { createHarness, type Harness } from "./pg-harness";
 // 미래 날짜 입고(예정 입고)와 판매·선입선출의 "지금 규칙"을 그대로 기록하는 시험(특성 시험).
 // 재고현황은 판매 가능 = 실재고 − 예정 출고(예정 입고는 믿지 않음)로 보여 주지만, 선입선출(consume_fifo_layers)은 입고 날짜 순으로만 차감하고
 // 미래 날짜 입고분도 실재고가 모자라면 쓴다 — 아래 시험이 그 사실을 고정한다. 정책을 바꾸게 되면 이 시험을 같이 바꾼다.
-// (음수 재고 저장 가드 apply_inventory_transaction 도 날짜를 보지 않지만, 시험 하네스에는 그 트리거가 없어 여기서 시험하지 못한다 — 마이그레이션 266 코드로만 확인.)
+// (음수 재고 저장 가드가 날짜를 보지 않는다는 점은 stock-timeline.test.ts 가 운영과 같은 트리거(enableStockGuard)로 확인한다.)
 
 let h: Harness;
 let product: string;

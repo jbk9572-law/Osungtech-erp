@@ -205,6 +205,8 @@ export type Harness = {
   as: (userId: string) => Promise<void>;
   ids: { tenant: string; admin: string; staff: string; warehouse: string; customer: string; supplier: string };
   makeProduct: (opts?: { name?: string; cost?: number; parent?: string }) => Promise<string>;
+  /** 운영과 같은 재고 저장 트리거(apply_inventory_transaction — 재고 캐시 갱신 + 음수 재고 가드)를 켠다. 기본 하네스에는 없어서 필요한 시험만 부른다. */
+  enableStockGuard: (opts?: { allowNegative?: boolean }) => Promise<void>;
 };
 
 export async function createHarness(): Promise<Harness> {
@@ -257,5 +259,27 @@ export async function createHarness(): Promise<Harness> {
     return res.rows[0].id;
   }
 
-  return { db, as, ids, makeProduct };
+  async function enableStockGuard(opts: { allowNegative?: boolean } = {}) {
+    await db.exec(`
+      alter table public.inventory_transactions add column if not exists is_demo boolean not null default false;
+      alter table public.tenants add column if not exists allow_negative_stock boolean not null default false;
+      alter table public.tenants add column if not exists is_sandbox boolean not null default false;
+      create table if not exists public.inventory (
+        id uuid primary key default gen_random_uuid(),
+        product_id uuid not null, warehouse_id uuid, quantity numeric not null default 0,
+        is_demo boolean not null default false, tenant_id uuid, updated_at timestamptz default now()
+      );
+      update public.tenants set allow_negative_stock = ${opts.allowNegative ? "true" : "false"} where id = '${ids.tenant}';
+    `);
+    await db.exec(latestFunctionSql("apply_inventory_transaction"));
+    await db.exec(latestFunctionSql("stock_timeline_min"));
+    await db.exec(latestFunctionSql("stock_projected_on"));
+    await db.exec(`
+      drop trigger if exists on_inventory_transaction_created on public.inventory_transactions;
+      create trigger on_inventory_transaction_created after insert on public.inventory_transactions
+        for each row execute procedure public.apply_inventory_transaction();
+    `);
+  }
+
+  return { db, as, ids, makeProduct, enableStockGuard };
 }
