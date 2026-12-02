@@ -191,11 +191,12 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   revalidatePath("/paper-calc");
   revalidatePath("/receivables");
   revalidatePath(`/customers/${customerId}`);
-  if (continueNew) {
-    return { redirectTo: `/sales/new?saved=${salesOrderId}` };
-  }
-  // 재고 시간축 검사가 '경고' 모드면 저장은 됐지만 예상 재고가 모자라는 날짜가 생겼을 수 있다 — 상세 화면에 안내를 띄운다(다른 경고가 있으면 그쪽이 우선).
+  // 재고 시간축 검사가 '경고' 모드면 저장은 됐지만 예상 재고가 모자라는 날짜가 생겼을 수 있다 — 안내를 띄운다(다른 경고가 있으면 그쪽이 우선).
+  // "저장 후 계속 등록"으로 새 입력 화면으로 넘어가는 경로에서도 같은 안내를 잃지 않도록 같은 경고를 같이 넘긴다.
   const createWarning = paperCalcWarning ?? (await stockTimelineWarning(supabase, `sales_order:${salesOrderId}`));
+  if (continueNew) {
+    return { redirectTo: `/sales/new?saved=${salesOrderId}${createWarning ? `&warning=${encodeURIComponent(createWarning)}` : ""}` };
+  }
   return {
     redirectTo: createWarning
       ? `/sales/${salesOrderId}?warning=${encodeURIComponent(createWarning)}`
