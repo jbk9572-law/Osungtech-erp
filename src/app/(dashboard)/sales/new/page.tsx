@@ -8,6 +8,7 @@ import { ListPageHeader } from "@/components/erp/page-header";
 import { applyDuePriceSchedules } from "@/lib/price-schedule";
 import { todayKstStr } from "@/lib/kst-date";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
+import { loadFutureStock } from "@/lib/stock-timeline-data";
 import { inventoryQuantityByWarehouse, resolveEffectiveInventory, sumInventoryQuantity } from "@/lib/inventory-quantity";
 import { getGridColumnWidths } from "@/lib/grid-column-widths-actions";
 import type { LocationOption } from "@/lib/location-stock-sync";
@@ -115,6 +116,7 @@ async function NewSalePage({
     }));
 
   const effectiveInventory = resolveEffectiveInventory(products ?? []);
+  const { futureStock, todayKst } = await loadFutureStock(supabase);
 
   return (
     <div>
@@ -144,6 +146,8 @@ async function NewSalePage({
         stockByWarehouse={Object.fromEntries(
           (products ?? []).map((p) => [p.id, inventoryQuantityByWarehouse(effectiveInventory.get(p.id))]),
         )}
+        futureStock={futureStock}
+        todayKst={todayKst}
         warehouseId={warehouses[0]?.id ?? ""}
         warehouses={warehouses}
         prices={prices ?? []}

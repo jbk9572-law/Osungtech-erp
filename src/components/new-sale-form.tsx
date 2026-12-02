@@ -47,6 +47,7 @@ import { useKeyedRows } from "@/lib/use-keyed-rows";
 import { useDraftAutosave, useDraftKey } from "@/lib/use-draft-autosave";
 import { DraftResumeBanner } from "@/components/draft-resume-banner";
 import { OrderRowStockCell, OrderRowStockHint, rowStockRemaining } from "@/components/order-row-stock-hint";
+import { saleStockShortages, type FutureStock } from "@/lib/stock-timeline-preview";
 import { useThemeFeatures } from "@/lib/erp-theme-features";
 import { ManualPriceToggle } from "@/components/order-manual-price-toggle";
 import { OrderTotalsRow } from "@/components/erp/order-totals-row";
@@ -172,6 +173,7 @@ export function NewSaleForm({
   warehouseId: defaultWarehouseId,
   warehouses = [],
   stockByWarehouse = {},
+  futureStock, todayKst,
   prices,
   history,
   productLocations = {},
@@ -197,6 +199,8 @@ export function NewSaleForm({
   // 쓰는 그 stock 그대로다). 창고 선택 UI가 없는 화면(1창고)에서는 빈
   // 객체로 넘어와 기존처럼 product.stock 값을 그대로 쓴다.
   stockByWarehouse?: Record<string, Record<string, number>>;
+  // 재고 시간축 미리보기용(없으면 저장 재고와 단순 비교) — 규칙: lib/stock-timeline-preview.ts
+  futureStock?: FutureStock; todayKst?: string;
   prices: CustomerPrice[];
   history: PriceHistoryEntry[];
   // 품목별 보관 위치 목록(2곳 이상인 품목만 저장 시 확인 모달을 띄우는 데
@@ -639,11 +643,7 @@ export function NewSaleForm({
     }
     return map;
   }, [rows]);
-  const stockShortages = isReturn ? [] : [...rowQtyByProduct].flatMap(([pid, qty]) => {
-    const p = products.find((x) => x.id === pid);
-    const short = p ? -rowStockRemaining({ stock: p.stock ?? 0, originalQty: originalQtyByProduct.get(pid) ?? 0, quantity: qty, totalQty: qty, isReturn: false }).remaining : 0;
-    return p && short > 0 ? [{ name: p.name, short, unit: p.unit ?? "" }] : [];
-  });
+  const stockShortages = isReturn ? [] : saleStockShortages({ qtyByProduct: rowQtyByProduct, products, originalQtyByProduct, warehouseId, orderDate, originalDate: initial?.orderDate, futureStock, todayKst, fallbackShort: (stock, originalQty, qty) => -rowStockRemaining({ stock, originalQty, quantity: qty, totalQty: qty, isReturn: false }).remaining });
 
   // "품목없이 직접입력" 켜고 끄기 — 켜면 품목 대신 이름을 직접 적고(규격·단가 직접입력도 함께 켜짐), 끄면 직접 입력한 값을 비운다.
   function toggleCustomEntry(key: number, isCustomEntry: boolean) {

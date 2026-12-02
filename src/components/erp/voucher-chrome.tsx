@@ -70,13 +70,13 @@ export function VoucherBasicHead({ actions }: { actions: ReactNode }) {
 }
 
 /** 재고 부족 경고 띠 — voucherLayout 테마만. 품목(상품) 단위로 합쳐서 넘긴다. */
-export function VoucherWarning({ shortages }: { shortages: { name: string; short: number; unit: string }[] }) {
+export function VoucherWarning({ shortages }: { shortages: { name: string; short: number; unit: string; date?: string }[] }) {
   const { voucherLayout } = useThemeFeatures();
   if (!voucherLayout || shortages.length === 0) return null;
   const [first, ...rest] = shortages;
   return (
     <div className="erp-voucher-warning" role="alert">
-      ⚠ {first.name} 출고 수량이 재고보다 {formatNumber(first.short)}{first.unit} 많습니다{rest.length > 0 && ` (외 ${rest.length}개 품목)`}. 저장하면 재고 부족으로 거부될 수 있습니다.
+      ⚠ {first.name}{first.date ? ` — ${first.date}에 예상 재고가 ${formatNumber(first.short)}${first.unit} 모자랍니다` : ` 출고 수량이 재고보다 ${formatNumber(first.short)}${first.unit} 많습니다`}{rest.length > 0 && ` (외 ${rest.length}개 품목)`}. 저장하면 재고 부족으로 거부될 수 있습니다{first.date ? " (입고 예정일·판매 날짜를 확인하세요)" : ""}.
     </div>
   );
 }
