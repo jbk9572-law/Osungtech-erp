@@ -430,7 +430,7 @@ describe("실행·이력·격리", () => {
       `select trigger_kind, check_count, problem_count, summary from public.data_check_runs where id = $1`, [id],
     )).rows[0];
     expect(run.trigger_kind).toBe("manual");
-    expect(run.check_count).toBe(19);
+    expect(run.check_count).toBe(20);
     expect(run.problem_count).toBe(0);
     expect(run.summary.find((s) => s.key === "order_net")?.target).toBe(1);
     expect(run.summary.find((s) => s.key === "cache_vs_ledger")?.target).toBe(1);
@@ -476,5 +476,26 @@ describe("실행·이력·격리", () => {
     expect(await collect()).toEqual([]);
     await h.as(h.ids.staff);
     expect(await errorKeys()).toEqual(["cache_vs_ledger"]);
+  });
+});
+
+describe("20) 팔린 적이 있는데 원가가 0원인 품목(참고)", () => {
+  it("팔린 품목의 원가가 0원이면 참고로 알리고(오류 아님), 원가가 있거나 팔린 적이 없으면 알리지 않는다", async () => {
+    const zero = await h.makeProduct({ name: "원가없음", cost: 0 });
+    const priced = await h.makeProduct({ name: "원가있음", cost: 500 });
+    const unsold = await h.makeProduct({ name: "안팔림", cost: 0 });
+    for (const p of [zero, priced, unsold]) await createPurchase("2026-11-01", 100, p);
+    await createSale("2026-11-02", 5, zero);
+    await createSale("2026-11-02", 5, priced);
+    const found = (await collect()).filter((f) => f.c_key === "cost_zero");
+    expect(found.map((f) => f.c_label)).toEqual(["원가없음"]);
+    expect(found[0].c_severity).toBe("info");
+    expect(await errorKeys()).toEqual([]);
+  });
+  it("원가가 0원인 품목이 전혀 없으면 항목이 비어 있다", async () => {
+    const priced = await h.makeProduct({ name: "원가있음", cost: 500 });
+    await createPurchase("2026-11-01", 100, priced);
+    await createSale("2026-11-02", 5, priced);
+    expect((await collect()).filter((f) => f.c_key === "cost_zero")).toEqual([]);
   });
 });
