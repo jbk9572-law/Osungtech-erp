@@ -34,11 +34,6 @@ const sale = async (date: string, qty: number) =>
     `select public.create_sale_with_items(p_customer_id => $1, p_warehouse_id => $2, p_order_date => $3, p_memo => null, p_created_by => $4, p_items => $5::jsonb) as id`,
     [h.ids.customer, h.ids.warehouse, date, h.ids.staff, items(qty, "sale")],
   )).rows[0].id;
-const updatePurchase = (id: string, date: string, qty: number) =>
-  h.db.query(
-    `select public.update_purchase_with_items(p_id => $1, p_supplier_id => $2, p_warehouse_id => $3, p_purchase_date => $4, p_memo => null, p_updated_by => $5, p_items => $6::jsonb)`,
-    [id, h.ids.supplier, h.ids.warehouse, date, h.ids.staff, items(qty, "purchase")],
-  );
 const updateSale = (id: string, date: string, qty: number) =>
   h.db.query(
     `select public.update_sale_with_items(p_id => $1, p_customer_id => $2, p_warehouse_id => $3, p_order_date => $4, p_memo => null, p_updated_by => $5, p_items => $6::jsonb)`,

@@ -1230,6 +1230,7 @@ export type Database = {
           is_sandbox: boolean;
           theme: string;
           stock_timeline_policy: string;
+          allow_negative_stock: boolean;
           allowed_invoice_forms: string[] | null;
           industry: string | null;
         };
@@ -1259,6 +1260,7 @@ export type Database = {
           is_sandbox?: boolean;
           theme?: string;
           stock_timeline_policy?: string;
+          allow_negative_stock?: boolean;
           allowed_invoice_forms?: string[] | null;
           industry?: string | null;
         };
@@ -1288,6 +1290,7 @@ export type Database = {
           is_sandbox?: boolean;
           theme?: string;
           stock_timeline_policy?: string;
+          allow_negative_stock?: boolean;
           allowed_invoice_forms?: string[] | null;
           industry?: string | null;
         };
@@ -6900,6 +6903,10 @@ export type Database = {
           industry: string | null;
           disabled_features: string[];
         }[];
+      };
+      set_tenant_stock_policy: {
+        Args: { p_tenant_id: string; p_policy: string };
+        Returns: void;
       };
       set_tenant_theme: {
         Args: { p_tenant_id: string; p_theme: string };

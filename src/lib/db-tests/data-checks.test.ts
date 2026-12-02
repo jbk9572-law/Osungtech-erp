@@ -67,6 +67,8 @@ beforeEach(async () => {
     );
   `);
   for (const fn of [
+    "kst_today",
+    "stock_timeline_min",
     "data_check_order_date_groups",
     "data_check_collect",
     "data_check_run_internal",
@@ -360,6 +362,36 @@ describe("15: 수기 조정 날짜", () => {
   });
 });
 
+describe("미래 재고 모순(마이그레이션 302, 재고 시간축)", () => {
+  // 날짜는 실제 오늘(KST) 기준 상대값 — 점검이 '오늘 이후'만 보기 때문이다.
+  const day = async (n: number) => (await h.db.query<{ d: string }>(`select (public.kst_today() + $1::int)::text as d`, [n])).rows[0].d;
+  it("오늘 이후 어느 날도 재고가 음수가 아니면 걸리지 않는다", async () => {
+    await createPurchase(await day(-5), 100);
+    await createSale(await day(0), 60);
+    expect(await keysOf()).not.toContain("stock_timeline_negative");
+  });
+  it("입고 예정일 전에 판매가 저장돼 있으면 '참고'로 잡힌다(오류가 아님) — 날짜와 최저 재고가 함께", async () => {
+    await createPurchase(await day(30), 100);
+    await createSale(await day(0), 60);
+    const found = (await collect()).filter((f) => f.c_key === "stock_timeline_negative");
+    expect(found).toHaveLength(1);
+    expect(found[0].c_severity).toBe("info");
+    expect(found[0].c_label).toContain(await day(0));
+    expect(await errorKeys()).toEqual([]);
+  });
+  it("입고 전 판매를 허용한 회사(allow_negative_stock)는 알리지 않는다", async () => {
+    await h.db.exec(`update public.tenants set allow_negative_stock = true`);
+    await createPurchase(await day(30), 100);
+    await createSale(await day(0), 60);
+    expect(await keysOf()).not.toContain("stock_timeline_negative");
+  });
+  it("과거 날짜의 모순은 오늘 이후 재고가 괜찮으면 잡지 않는다(늦게 입력한 전표)", async () => {
+    await createPurchase(await day(-1), 100); // 어제 입고로 오늘은 재고가 있다
+    await createSale(await day(-3), 60); // 3일 전 날짜로 늦게 입력한 판매 — 그날 시점엔 재고가 없었지만 오늘은 40개
+    expect(await keysOf()).not.toContain("stock_timeline_negative");
+  });
+});
+
 describe("직납 묶음(마이그레이션 297)", () => {
   async function combo() {
     const r = await h.db.query<{ purchase_order_id: string; sale_order_id: string }>(
@@ -397,7 +429,7 @@ describe("실행·이력·격리", () => {
       `select trigger_kind, check_count, problem_count, summary from public.data_check_runs where id = $1`, [id],
     )).rows[0];
     expect(run.trigger_kind).toBe("manual");
-    expect(run.check_count).toBe(18);
+    expect(run.check_count).toBe(19);
     expect(run.problem_count).toBe(0);
     expect(run.summary.find((s) => s.key === "order_net")?.target).toBe(1);
     expect(run.summary.find((s) => s.key === "cache_vs_ledger")?.target).toBe(1);
