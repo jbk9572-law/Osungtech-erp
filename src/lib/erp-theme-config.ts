@@ -29,13 +29,11 @@ export type ThemeFeatures = {
   listSidePanel: boolean;
   /** 목록 화면에 탭별 건수·요약 줄·행 부가정보(결재 단계 등)를 더 보여준다. */
   denseLists: boolean;
-  /** 앱 틀(상단바·하단 상태줄·사이드바 그룹 이름)을 모던 시안 모양으로 그린다 — 상단바에 메뉴 검색 버튼·아바타, 상태줄에 연결 상태·경로·행 위치·사용 힌트. */
-  appChrome: boolean;
   /** 목록 화면 새 틀(검색 박스 → 요약 → 도구 줄 → 표) — 도구 줄을 앱 틀 맨 위가 아니라 표 바로 위(내용 안)에 그린다. 모던 2에서만 켜서 미리 본다(design/REVISIONS.md R-008·R-003). */
   listFrameV2: boolean;
 };
 
-export const MODERN_FEATURES: ThemeFeatures = { defaultInvoiceForm: "N", rowNumbers: true, groupedHeader: true, stockNear: true, partnerPaymentTerms: true, gridSelectionStats: true, paymentStatusColumn: true, voucherLayout: true, kpiStrip: true, stockInsights: true, listSidePanel: true, denseLists: true, appChrome: true, listFrameV2: true };
+export const MODERN_FEATURES: ThemeFeatures = { defaultInvoiceForm: "N", rowNumbers: true, groupedHeader: true, stockNear: true, partnerPaymentTerms: true, gridSelectionStats: true, paymentStatusColumn: true, voucherLayout: true, kpiStrip: true, stockInsights: true, listSidePanel: true, denseLists: true, listFrameV2: true };
 
 export const DEFAULT_THEME = "grid-modern";
 

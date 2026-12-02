@@ -131,7 +131,7 @@ export function ErpShell({
     return <>{children}</>;
   }
 
-  const foldRibbon = getThemeFeatures(theme).appChrome && !isMobile;
+  const foldRibbon = !isMobile;
   const ribbon = (
     <Ribbon
       disabledFeatures={disabledFeatures}
@@ -144,7 +144,7 @@ export function ErpShell({
 
   return (
     <ThemeFeaturesProvider theme={theme}>
-    <div className={`erp${getThemeFeatures(theme).appChrome ? " erp-chrome-modern" : ""}${getThemeFeatures(theme).listFrameV2 ? " erp-frame-v2" : ""}`} data-theme={normalizeTheme(theme)}>
+    <div className={`erp erp-chrome-modern${getThemeFeatures(theme).listFrameV2 ? " erp-frame-v2" : ""}`} data-theme={normalizeTheme(theme)}>
       <a href="#erp-main-content" className="erp-skip-link">
         본문으로 바로가기
       </a>
@@ -212,7 +212,7 @@ export function ErpShell({
           </div>
         </div>
       </div>
-      <StatusBar email={email} companyName={companyName} />
+      <StatusBar />
       {modal}
     </div>
     </ThemeFeaturesProvider>

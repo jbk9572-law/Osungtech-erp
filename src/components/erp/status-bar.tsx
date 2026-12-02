@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { formatKstDate } from "@/lib/kst-date";
 import { GridSelectionStats } from "@/components/erp/grid-selection-stats";
 import { GridRowPositionStatus, useGridRowPosition } from "@/components/erp/grid-row-position";
-import { useThemeFeatures } from "@/lib/erp-theme-features";
 import { MENU_ITEMS } from "@/lib/erp-menu";
 import { findByLongestPrefix } from "@/lib/route-match";
 
@@ -29,33 +27,9 @@ function useOnline() {
   return online;
 }
 
-export function StatusBar({
-  email,
-  companyName,
-}: {
-  email: string | null;
-  companyName?: string | null;
-}) {
-  const { appChrome } = useThemeFeatures();
-  if (appChrome) return <ModernStatusBar />;
-  const now = formatKstDate();
-
-  return (
-    <div className="erp-statusbar">
-      <span>사용자: {email}</span>
-      <span className="sep">|</span>
-      <span>회사: {companyName || "회사명 미설정"}</span>
-      <span className="sep">|</span>
-      <span>{now}</span>
-      <GridSelectionStats />
-      <span style={{ marginLeft: "auto" }}>ELVONIX v1.0</span>
-    </div>
-  );
-}
-
-// 모던 틀의 하단 상태줄 — 왼쪽: 연결 상태 · 현재 메뉴 경로 · 행 위치 / 오른쪽: 이 화면에서 실제로 되는 조작 힌트.
+// 하단 상태줄 — 왼쪽: 연결 상태 · 현재 메뉴 경로 · 행 위치 / 오른쪽: 이 화면에서 실제로 되는 조작 힌트.
 // (사용자·회사·날짜는 상단바에 이미 있다.)
-function ModernStatusBar() {
+export function StatusBar() {
   const pathname = usePathname();
   const online = useOnline();
   const rowPos = useGridRowPosition();

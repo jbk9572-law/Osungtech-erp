@@ -13,13 +13,13 @@ export const TOOLBAR_SLOT_ID = "erp-toolbar-slot";
 // 버튼 자체는 화면이 만든다(링크·폼 제출·비활성 상태가 화면마다 다르므로) — 이 부품은 줄의 모양과 자리만 정한다(개발헌법 3번).
 // 모던 틀에서는 시안처럼 화면 본문이 아니라 상단바 바로 아래의 전체 폭 도구 줄 자리로 옮겨 그린다(자리가 없는 좁은 화면은 그 자리에 그대로).
 export function ListToolbar({ actions, tools, filters, status, search }: { actions?: ReactNode; tools?: ReactNode; filters?: ReactNode; status?: ReactNode; search?: ReactNode }) {
-  const { appChrome, listFrameV2 } = useThemeFeatures();
+  const { listFrameV2 } = useThemeFeatures();
   // undefined = 아직 모름(첫 그리기), null = 자리 없음(제자리에 그림), 요소 = 그 자리로 옮겨 그림
   const [slot, setSlot] = useState<HTMLElement | null | undefined>(undefined);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 뒤 도구 줄 자리(DOM)를 한 번 찾는다
-    setSlot(appChrome && !listFrameV2 ? document.getElementById(TOOLBAR_SLOT_ID) : null);
-  }, [appChrome, listFrameV2]);
+    setSlot(!listFrameV2 ? document.getElementById(TOOLBAR_SLOT_ID) : null);
+  }, [listFrameV2]);
 
   // 도구 줄이 화면 위에 붙어 따라다니면(sticky) 오른쪽 상세 패널(.erp-detail-side)도 그 높이만큼 아래에 붙어야 서로 겹치지 않는다 —
   // 도구 줄의 실제 높이(줄바꿈으로 달라진다)를 재서 --erp-detail-side-top 에 넣는다. 붙지 않는 모양(모바일·클래식)이면 0이다.
@@ -42,7 +42,7 @@ export function ListToolbar({ actions, tools, filters, status, search }: { actio
       window.removeEventListener("resize", apply);
       root.style.removeProperty("--erp-detail-side-top");
     };
-  }, [slot, appChrome, listFrameV2]);
+  }, [slot, listFrameV2]);
 
   // 모바일: 도구 줄은 위에 붙어 있고, 아래로 스크롤하면 검색칸만 남기고 접는다(data-collapsed). 위로 올리면 다시 펼치고, 맨 위 근처(40px)에서도 펼친다.
   // 숨김은 보이기만 감추고 높이는 그대로라 스크롤 위치가 흔들리지 않는다(CSS는 erp-theme.css의 "모바일 도구 줄 F1" 블록).
@@ -79,7 +79,7 @@ export function ListToolbar({ actions, tools, filters, status, search }: { actio
       mq.removeEventListener("change", onMq);
       delete el.dataset.collapsed;
     };
-  }, [slot, appChrome, listFrameV2]);
+  }, [slot, listFrameV2]);
 
   const bar = (
     <div className="erp-listtoolbar" role="toolbar" aria-label="목록 작업" ref={barRef}>
@@ -100,7 +100,7 @@ export function ListToolbar({ actions, tools, filters, status, search }: { actio
       {search && <div className="erp-listtoolbar-search">{search}</div>}
     </div>
   );
-  if (appChrome && !listFrameV2 && slot === undefined) return null; // 자리를 찾기 전에는 그리지 않는다(제자리→자리 깜빡임 방지)
+  if (!listFrameV2 && slot === undefined) return null; // 자리를 찾기 전에는 그리지 않는다(제자리→자리 깜빡임 방지)
   return slot ? createPortal(bar, slot) : bar;
 }
 

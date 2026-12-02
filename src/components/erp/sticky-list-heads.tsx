@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { useThemeFeatures } from "@/lib/erp-theme-features";
 
 // 모던 목록 표의 머리글 고정 — 스크롤은 페이지 하나뿐이고, 도구 줄(조회 박스) 바로 아래에 머리글이 떠서 따라온다. 화면마다 따로 연결하지 않고 표 박스에 data-sticky-list 만 붙인다.
 //  · 표가 박스 안에 들어가면 CSS(th sticky)만으로 따라온다(erp-theme.css). 이 컴포넌트는 "붙어 있는 중"일 때 박스에 data-stuck 만 걸어 머리글 색·그림자를 바꾼다.
@@ -14,9 +13,7 @@ const NOT_LIST = 'form, .erp-detail, .erp-detail-side, .erp-detail-bottom, aside
 const hasOwnScrollBox = (el: HTMLElement) => getComputedStyle(el).maxHeight !== "none";
 
 export function StickyListHeads() {
-  const { appChrome } = useThemeFeatures();
   useEffect(() => {
-    if (!appChrome) return;
     const mq = window.matchMedia("(min-width: 769px)");
     const bound = new Map<HTMLElement, () => void>();
 
@@ -177,6 +174,6 @@ export function StickyListHeads() {
       for (const off of bound.values()) off();
       bound.clear();
     };
-  }, [appChrome]);
+  }, []);
   return null;
 }
