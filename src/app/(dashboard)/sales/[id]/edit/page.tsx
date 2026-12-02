@@ -10,6 +10,7 @@ import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { getCurrentActor } from "@/lib/current-actor";
 import { canManage } from "@/lib/can-manage";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
+import { loadFutureStock } from "@/lib/stock-timeline-data";
 import { inventoryQuantityByWarehouse, resolveEffectiveInventory, sumInventoryQuantity } from "@/lib/inventory-quantity";
 import { getGridColumnWidths } from "@/lib/grid-column-widths-actions";
 import type { LocationOption } from "@/lib/location-stock-sync";
@@ -137,6 +138,7 @@ export default async function EditSalePage({
     }));
 
   const effectiveInventory = resolveEffectiveInventory(products ?? []);
+  const { futureStock, todayKst } = await loadFutureStock(supabase);
   // 입력 때 쓴 계산식(품목 칸의 fx) — 줄 값이 식의 결과와 맞는 것만 붙는다(lib/item-formulas.ts).
   const formulas = attachFormulaRows(
     (items ?? []).map((item) => ({
@@ -172,6 +174,8 @@ export default async function EditSalePage({
         stockByWarehouse={Object.fromEntries(
           (products ?? []).map((p) => [p.id, inventoryQuantityByWarehouse(effectiveInventory.get(p.id))]),
         )}
+        futureStock={futureStock}
+        todayKst={todayKst}
         warehouseId={warehouses[0]?.id ?? order.warehouse_id}
         warehouses={warehouses}
         prices={prices ?? []}

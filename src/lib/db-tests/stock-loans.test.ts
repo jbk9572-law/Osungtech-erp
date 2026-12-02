@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createHarness, latestFunctionSql, type Harness } from "./pg-harness";
+import { createHarness, latestFunctionSql, type Harness, stockGuardPrereqSql } from "./pg-harness";
 
 // 일시반출(migration 280): 반출하면 재고가 빠지고, 반납하면 돌아오고, 취소하면 복원되며, 어떤 경우에도 재고 원장(inventory_transactions)과
 // 재고 캐시(inventory)가 어긋나지 않는다. 마이그레이션 파일(280)과 재고 계산 트리거(266)를 그대로 실행한다.
@@ -25,6 +25,7 @@ beforeEach(async () => {
     create function public.is_sandbox_tenant() returns boolean language sql stable as $$ select false $$;
     create role authenticated;
   `);
+  await h.db.exec(stockGuardPrereqSql());
   await h.db.exec(latestFunctionSql("apply_inventory_transaction"));
   await h.db.exec(latestFunctionSql("guard_internal_stock_write"));
   await h.db.exec(`create trigger apply_inventory_transaction after insert on public.inventory_transactions for each row execute function public.apply_inventory_transaction()`);

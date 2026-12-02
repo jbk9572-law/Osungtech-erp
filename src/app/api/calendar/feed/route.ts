@@ -28,9 +28,13 @@ export async function GET(request: NextRequest) {
 
   const { data: tenant } = await admin
     .from("tenants")
-    .select("name")
+    .select("name, disabled_at")
     .eq("id", tokenRow.tenant_id)
     .maybeSingle();
+  // 로그인은 비활성화된 회사를 막는데(login/actions.ts) 구독 링크는 그대로 열려 있으면, 비활성 회사의 일정이 계속 새 나간다 — 같은 기준으로 막는다.
+  if (!tenant || tenant.disabled_at) {
+    return NextResponse.json({ error: "존재하지 않는 구독 링크입니다." }, { status: 404 });
+  }
 
   // 과거 3개월 ~ 앞으로 1년 범위만 담는다 — 캘린더 앱은 이 URL을 스스로
   // 주기적으로 다시 불러오므로(REFRESH-INTERVAL/X-PUBLISHED-TTL 힌트), 굳이
@@ -46,7 +50,7 @@ export async function GET(request: NextRequest) {
     isDemo: tokenRow.is_demo,
   });
 
-  const ics = buildIcsFeed(items, `${tenant?.name ?? "ELVONIX"} 캘린더`);
+  const ics = buildIcsFeed(items, `${tenant.name ?? "ELVONIX"} 캘린더`);
 
   return new NextResponse(ics, {
     status: 200,

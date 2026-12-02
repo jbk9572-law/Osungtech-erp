@@ -72,3 +72,8 @@ export function formatKstDateTime(value: KstInput = new Date(), options?: Intl.D
 export function formatKstTime(value: KstInput = new Date(), options?: Intl.DateTimeFormatOptions): string {
   return new Date(value).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", ...options });
 }
+
+/** 지금부터 n일 전의 시각(ISO) — 최근 n일 집계 조건용. 서버 컴포넌트에서 Date.now 를 직접 부르지 않게 함수로 둔다. */
+export function isoDaysAgo(days: number, now: Date = new Date()): string {
+  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+}

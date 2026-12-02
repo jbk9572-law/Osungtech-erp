@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GridBadge } from "@/components/grid/badge";
 import { requirePlatformAdmin } from "@/lib/require-platform-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { TenantStockPolicyForm } from "@/components/tenant-stock-policy-form";
 import { EditCompanyForm } from "@/components/edit-company-form";
 import { TenantStatusControls } from "@/components/tenant-status-controls";
 import { TenantPointsPanel } from "@/components/tenant-points-panel";
@@ -11,8 +12,8 @@ import { TenantQuotaPanel } from "@/components/tenant-quota-panel";
 import { TenantAddonPanel } from "@/components/tenant-addon-panel";
 import { DeleteTenantForm } from "@/components/delete-tenant-form";
 import { EnterTenantButton } from "@/components/enter-tenant-button";
-import { DetailPageHeader } from "@/components/erp/page-header";
-import { currentKstYearMonth, formatKstDate } from "@/lib/kst-date";
+import { DetailPageHeader, FormSection } from "@/components/erp/page-header";
+import { currentKstYearMonth, formatKstDate, isoDaysAgo } from "@/lib/kst-date";
 
 const ROLE_LABELS: Record<string, string> = { admin: "관리자", manager: "매니저", staff: "직원" };
 
@@ -36,7 +37,7 @@ export async function TenantDetailPanel({ tenantId, closeHref }: { tenantId: str
     admin
       .from("tenants")
       .select(
-        "id, name, slug, created_at, disabled_at, plan, plan_key, plan_started_at, plan_expires_at, points_balance, db_quota_bytes, file_quota_bytes, vendor_limit, monthly_email_quota, monthly_fax_quota, monthly_tax_invoice_quota, monthly_alimtalk_quota, custom_domain_mail, is_platform_operator, is_sandbox",
+        "id, name, slug, created_at, disabled_at, plan, plan_key, plan_started_at, plan_expires_at, points_balance, db_quota_bytes, file_quota_bytes, vendor_limit, monthly_email_quota, monthly_fax_quota, monthly_tax_invoice_quota, monthly_alimtalk_quota, custom_domain_mail, is_platform_operator, is_sandbox, stock_timeline_policy, allow_negative_stock",
       )
       .eq("id", tenantId)
       .maybeSingle(),
@@ -90,6 +91,7 @@ export async function TenantDetailPanel({ tenantId, closeHref }: { tenantId: str
     { data: usage },
     { count: vendorCount },
     { data: monthlyUsage },
+    { count: stockWarnCount },
   ] = await Promise.all([
     admin.from("sales_orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
     admin.from("purchase_orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
@@ -102,6 +104,11 @@ export async function TenantDetailPanel({ tenantId, closeHref }: { tenantId: str
       .eq("tenant_id", tenantId)
       .eq("year_month", currentKstYearMonth())
       .maybeSingle(),
+    admin
+      .from("stock_timeline_events")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .gte("created_at", isoDaysAgo(30)),
   ]);
 
   return (
@@ -168,6 +175,15 @@ export async function TenantDetailPanel({ tenantId, closeHref }: { tenantId: str
           />
         </div>
       </div>
+
+      <FormSection tabLabel="재고 시간축 검사">
+        <TenantStockPolicyForm
+          tenantId={tenant.id}
+          policy={tenant.stock_timeline_policy}
+          warnCount30d={stockWarnCount ?? 0}
+          allowNegative={tenant.allow_negative_stock}
+        />
+      </FormSection>
 
       <div className="erp-detail erp-u-mt-0 erp-u-mb-s5">
         <div className="erp-detail-tabs">

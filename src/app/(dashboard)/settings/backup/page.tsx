@@ -8,6 +8,7 @@ import { ServerRestoreForm } from "@/components/server-restore-form";
 import { listServerBackupSnapshots, RESTORE_WORKFLOW_URL } from "@/lib/github-restore";
 import { getServerEnv } from "@/lib/server-env";
 import { PageGuide } from "@/components/erp/page-guide";
+import { BACKUP_EXCLUDED_GROUPS, BACKUP_INCLUDED_LABELS } from "@/lib/backup-tables";
 
 export default async function BackupSettingsPage() {
   const { isAdmin } = await requireAdmin();
@@ -33,10 +34,18 @@ export default async function BackupSettingsPage() {
       <div className="erp-u-mt-12">
       <FormSection tabLabel="백업하기">
           <p className="mb-3 text-xs erp-u-muted">
-            거래처·품목·매출·매입·재고·할일·공지 등 업무 데이터 전체를 JSON 파일 하나로
-            내려받습니다. 이 파일은 아래 &ldquo;복원하기&rdquo;에 다시 업로드해 데이터를
-            되살리는 용도로 씁니다 — 잘 보관해두세요 (거래처 정보 등 민감한 내용이
-            포함되니 공유 금지).
+            아래 &ldquo;포함되는 것&rdquo;을 JSON 파일 하나로 내려받습니다. 이 파일은 아래 &ldquo;복원하기&rdquo;에 다시 업로드해 실수로 지운 데이터를
+            되살리는 용도로 씁니다 — 잘 보관해두세요 (거래처 정보 등 민감한 내용이 포함되니 공유 금지).
+          </p>
+          <PageGuide tone="warning">
+            <strong>이 파일은 업무 데이터 전체가 아닙니다.</strong> 아래 &ldquo;포함되지 않는 것&rdquo;은 이 파일에 없고 복원할 수도 없습니다.
+            시스템 전체는 서버에서 매시간 따로 백업되며, 그 복구는 플랫폼 운영자에게 요청하세요.
+          </PageGuide>
+          <p className="erp-u-mb-12 erp-u-text-xs">
+            <strong>포함되는 것</strong> — {BACKUP_INCLUDED_LABELS.join(" · ")}
+          </p>
+          <p className="erp-u-mb-12 erp-u-text-xs erp-u-muted">
+            <strong>포함되지 않는 것</strong> — {BACKUP_EXCLUDED_GROUPS.map((g) => g.label).join(" · ")}
           </p>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 파일 다운로드 API 경로라 <Link>(페이지 이동)가 아니라 일반 링크여야 한다 */}
           <a href="/api/backup/export" download className="erp-btn erp-btn-primary">

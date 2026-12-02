@@ -9,13 +9,15 @@ import {
   type CheckRun,
   type CheckSummary,
 } from "@/components/inventory-data-check-view";
+import { StockTimelinePanel, type StockTimelineStats } from "@/components/stock-timeline-panel";
 import { InventoryDirectLegacyPanel, type LegacyDirectPair } from "@/components/inventory-direct-legacy-panel";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
+import { isoDaysAgo } from "@/lib/kst-date";
 
 const KIND_LABEL = { auto: "자동", manual: "수동", fix: "바로잡기" } as const;
 
-// 데이터 점검 — 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 18가지를 보는 화면(마이그레이션 293). 열면 가장 최근 결과(오늘 새벽 자동 검사 또는 마지막 수동 검사)를 바로 보여주고,
+// 데이터 점검 — 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 19가지를 보는 화면(마이그레이션 293). 열면 가장 최근 결과(오늘 새벽 자동 검사 또는 마지막 수동 검사)를 바로 보여주고,
 // 새로 검사는 [지금 검사]를 눌렀을 때만 한다(전체 기록을 훑는 무거운 검사라 화면을 열 때마다 돌리지 않는다).
 export default async function InventoryDataCheckPage() {
   const supabase = await createClient();
@@ -52,6 +54,8 @@ export default async function InventoryDataCheckPage() {
     }));
   }
 
+  const stockTimeline = await loadStockTimelineStats(supabase);
+
   const r = latestRes.data as
     | (NonNullable<typeof latestRes.data> & { profiles: { full_name: string | null } | null })
     | null;
@@ -85,11 +89,31 @@ export default async function InventoryDataCheckPage() {
       <ListPageHeader title="재고관리 > 데이터 점검" />
       <InventorySubTabs />
       <PageGuide>
-        재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 18가지를 검사합니다. 검사는 데이터를 바꾸지 않고(읽기만), 매일 새벽에도 자동으로 돌아 문제가 있을 때만 알려 드립니다.
-        &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 18가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.
+        재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 19가지를 검사합니다. 검사는 데이터를 바꾸지 않고(읽기만), 매일 새벽에도 자동으로 돌아 문제가 있을 때만 알려 드립니다.
+        &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 19가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.
       </PageGuide>
       <InventoryDataCheckView run={run} history={history} isAdmin={isAdmin} />
+      {stockTimeline && <StockTimelinePanel stats={stockTimeline} isAdmin={isAdmin} />}
       <InventoryDirectLegacyPanel pairs={legacyPairs} />
     </div>
   );
+}
+
+// 재고 날짜 규칙 현황 — 정책(회사 설정)과 최근 30일 경고·예외 승인 건수, 지금 유효한 예외 승인. 읽지 못하면 패널만 숨긴다(점검 화면은 계속 뜬다).
+async function loadStockTimelineStats(supabase: Awaited<ReturnType<typeof createClient>>): Promise<StockTimelineStats | null> {
+  const since = isoDaysAgo(30);
+  const [tenantRes, warnRes, overrideRes, activeRes] = await Promise.all([
+    supabase.from("tenants").select("stock_timeline_policy").maybeSingle(),
+    supabase.from("stock_timeline_events").select("id", { count: "exact", head: true }).eq("policy", "warn").gte("created_at", since),
+    supabase.from("stock_timeline_events").select("id", { count: "exact", head: true }).eq("policy", "override").gte("created_at", since),
+    supabase.from("stock_timeline_overrides").select("reason, expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const policy = tenantRes.data?.stock_timeline_policy;
+  if (tenantRes.error || (policy !== "off" && policy !== "warn" && policy !== "block")) return null;
+  return {
+    policy,
+    warnCount: warnRes.count ?? 0,
+    overrideCount: overrideRes.count ?? 0,
+    activeOverride: activeRes.data ? { reason: activeRes.data.reason, expiresAt: activeRes.data.expires_at } : null,
+  };
 }

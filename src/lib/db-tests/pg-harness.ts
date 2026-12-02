@@ -55,6 +55,62 @@ export function latestFunctionSql(name: string): string {
   return latest;
 }
 
+
+/** 최신 apply_inventory_transaction(304)이 기대하는 앞선 정의 — 회사 정책 열과 시간축 제외 판정 함수. 이 함수를 직접 올리는 시험은 먼저 이 SQL을 실행한다. */
+export function stockGuardPrereqSql(): string {
+  return ["alter table public.tenants add column if not exists stock_timeline_policy text not null default 'off';", latestFunctionSql("stock_tx_is_exempt")].join("\n");
+}
+
+/** 재고 저장 트리거(캐시 갱신 + 음수 재고 가드)를 올리는 SQL — 하네스(enableStockGuard)와 동시성 시험 설정 덤프가 같이 쓴다. */
+export function stockGuardSql(tenantId: string, allowNegative = false): string {
+  return [
+    `alter table public.inventory_transactions add column if not exists is_demo boolean not null default false;
+     alter table public.tenants add column if not exists allow_negative_stock boolean not null default false;
+     alter table public.tenants add column if not exists is_sandbox boolean not null default false;
+     alter table public.tenants add column if not exists stock_timeline_policy text not null default 'off';
+     create table if not exists public.inventory (
+       id uuid primary key default gen_random_uuid(),
+       product_id uuid not null, warehouse_id uuid, quantity numeric not null default 0,
+       is_demo boolean not null default false, tenant_id uuid, updated_at timestamptz default now()
+     );
+     update public.tenants set allow_negative_stock = ${allowNegative ? "true" : "false"} where id = '${tenantId}';`,
+    latestFunctionSql("stock_tx_is_exempt"),
+    latestFunctionSql("apply_inventory_transaction"),
+    latestFunctionSql("stock_timeline_min"),
+    latestFunctionSql("stock_projected_on"),
+    `drop trigger if exists on_inventory_transaction_created on public.inventory_transactions;
+     create trigger on_inventory_transaction_created after insert on public.inventory_transactions
+       for each row execute procedure public.apply_inventory_transaction();`,
+  ].join("\n");
+}
+
+/** 재고 시간축 검사(마이그레이션 301)를 올리는 SQL — 정의를 마이그레이션 파일에서 그대로 읽는다. */
+export function stockTimelineSql(tenantId: string, policy: "off" | "warn" | "block"): string {
+  const sql301 = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000301_stock_timeline_enforce.sql"), "utf8");
+  const grab = (re: RegExp) => {
+    const m = sql301.match(re);
+    if (!m) throw new Error(`마이그레이션 301에서 정의를 찾지 못했습니다: ${re}`);
+    return m[0];
+  };
+  const sql305 = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000305_stock_timeline_override.sql"), "utf8");
+  const grab305 = (re: RegExp) => {
+    const m = sql305.match(re);
+    if (!m) throw new Error(`마이그레이션 305에서 정의를 찾지 못했습니다: ${re}`);
+    return m[0];
+  };
+  return [
+    grab(/alter table public\.tenants add column if not exists stock_timeline_policy[^;]*;/),
+    grab(/create table public\.stock_timeline_events \([\s\S]*?\n\);/),
+    // 305: 관리자 예외 승인 표·열·함수
+    grab305(/create table public\.stock_timeline_overrides \([\s\S]*?\n\);/),
+    grab305(/alter table public\.stock_timeline_events add column if not exists override_id uuid;/),
+    grab305(/alter table public\.stock_timeline_events add column if not exists override_reason text;/),
+    ...["kst_today", "stock_tx_delta", "stock_tx_is_exempt", "stock_change_check_points", "enforce_stock_timeline", "grant_stock_timeline_override"].map(latestFunctionSql),
+    grab(/create constraint trigger stock_timeline_enforce[\s\S]*?;/),
+    `update public.tenants set stock_timeline_policy = '${policy}' where id = '${tenantId}';`,
+  ].join("\n");
+}
+
 export const SCHEMA_SQL = `
 create schema if not exists auth;
 create or replace function auth.uid() returns uuid language sql stable as $$
@@ -205,6 +261,10 @@ export type Harness = {
   as: (userId: string) => Promise<void>;
   ids: { tenant: string; admin: string; staff: string; warehouse: string; customer: string; supplier: string };
   makeProduct: (opts?: { name?: string; cost?: number; parent?: string }) => Promise<string>;
+  /** 운영과 같은 재고 저장 트리거(apply_inventory_transaction — 재고 캐시 갱신 + 음수 재고 가드)를 켠다. 기본 하네스에는 없어서 필요한 시험만 부른다. */
+  enableStockGuard: (opts?: { allowNegative?: boolean }) => Promise<void>;
+  /** 재고 시간축 검사(마이그레이션 301)의 정의를 파일에서 그대로 읽어 켜고, 회사 정책을 정한다. enableStockGuard 를 먼저 부른다. */
+  enableStockTimeline: (policy: "off" | "warn" | "block") => Promise<void>;
 };
 
 export async function createHarness(): Promise<Harness> {
@@ -257,5 +317,13 @@ export async function createHarness(): Promise<Harness> {
     return res.rows[0].id;
   }
 
-  return { db, as, ids, makeProduct };
+  async function enableStockGuard(opts: { allowNegative?: boolean } = {}) {
+    await db.exec(stockGuardSql(ids.tenant, opts.allowNegative));
+  }
+
+  async function enableStockTimeline(policy: "off" | "warn" | "block") {
+    await db.exec(stockTimelineSql(ids.tenant, policy));
+  }
+
+  return { db, as, ids, makeProduct, enableStockGuard, enableStockTimeline };
 }

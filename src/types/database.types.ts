@@ -1229,6 +1229,8 @@ export type Database = {
           is_platform_operator: boolean;
           is_sandbox: boolean;
           theme: string;
+          stock_timeline_policy: string;
+          allow_negative_stock: boolean;
           allowed_invoice_forms: string[] | null;
           industry: string | null;
         };
@@ -1257,6 +1259,8 @@ export type Database = {
           is_platform_operator?: boolean;
           is_sandbox?: boolean;
           theme?: string;
+          stock_timeline_policy?: string;
+          allow_negative_stock?: boolean;
           allowed_invoice_forms?: string[] | null;
           industry?: string | null;
         };
@@ -1285,6 +1289,8 @@ export type Database = {
           is_platform_operator?: boolean;
           is_sandbox?: boolean;
           theme?: string;
+          stock_timeline_policy?: string;
+          allow_negative_stock?: boolean;
           allowed_invoice_forms?: string[] | null;
           industry?: string | null;
         };
@@ -3093,6 +3099,63 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      stock_timeline_events: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          is_demo: boolean;
+          created_at: string;
+          policy: string;
+          product_id: string | null;
+          warehouse_id: string | null;
+          transaction_id: string | null;
+          reference: string | null;
+          transaction_date: string | null;
+          min_quantity: number;
+          min_date: string;
+          override_id: string | null;
+          override_reason: string | null;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          created_at?: string;
+          policy: string;
+          product_id?: string | null;
+          warehouse_id?: string | null;
+          transaction_id?: string | null;
+          reference?: string | null;
+          transaction_date?: string | null;
+          min_quantity: number;
+          min_date: string;
+          override_id?: string | null;
+          override_reason?: string | null;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          created_at?: string;
+          policy?: string;
+          product_id?: string | null;
+          warehouse_id?: string | null;
+          transaction_id?: string | null;
+          reference?: string | null;
+          transaction_date?: string | null;
+          min_quantity?: number;
+          min_date?: string;
+          override_id?: string | null;
+          override_reason?: string | null;
+        };
+        Relationships: [];
+      };
+      stock_timeline_overrides: {
+        Row: { id: string; tenant_id: string; is_demo: boolean; created_at: string; created_by: string | null; reason: string; expires_at: string };
+        Insert: { id?: string; tenant_id?: string; is_demo?: boolean; created_at?: string; created_by?: string | null; reason: string; expires_at: string };
+        Update: { id?: string; tenant_id?: string; is_demo?: boolean; created_at?: string; created_by?: string | null; reason?: string; expires_at?: string };
+        Relationships: [];
       };
       stock_transfer_items: {
         Row: {
@@ -6852,6 +6915,14 @@ export type Database = {
           industry: string | null;
           disabled_features: string[];
         }[];
+      };
+      grant_stock_timeline_override: {
+        Args: { p_reason: string; p_minutes?: number };
+        Returns: string;
+      };
+      set_tenant_stock_policy: {
+        Args: { p_tenant_id: string; p_policy: string };
+        Returns: void;
       };
       set_tenant_theme: {
         Args: { p_tenant_id: string; p_theme: string };
