@@ -242,3 +242,51 @@ describe("정책 warn / off / 예외 스위치", () => {
     await expect(sale(d(0), 60)).resolves.toBeTruthy();
   });
 });
+
+describe("관리자 예외 승인(305)", () => {
+  beforeEach(async () => {
+    await setup("block");
+    await h.db.exec(`update public.profiles set role = 'admin' where id = '${h.ids.admin}'`);
+  }, 60000);
+  const grant = (reason: string, minutes = 10) => h.db.query(`select public.grant_stock_timeline_override($1, $2)`, [reason, minutes]);
+
+  it("승인이 없으면 차단, 관리자가 사유를 적고 승인하면 같은 판매가 저장되고 '예외 통과' 기록(사유 포함)이 남는다", async () => {
+    await purchase(d(30), 100);
+    await expect(sale(d(0), 60)).rejects.toThrow(/예외 승인/);
+    await h.as(h.ids.admin);
+    await grant("거래처 긴급 납품 — 입고는 내일 도착");
+    await h.as(h.ids.staff);
+    await expect(sale(d(0), 60)).resolves.toBeTruthy();
+    const r = await h.db.query<{ policy: string; override_reason: string }>(`select policy, override_reason from public.stock_timeline_events`);
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0].policy).toBe("override");
+    expect(r.rows[0].override_reason).toContain("긴급 납품");
+  });
+
+  it("일반 직원은 승인할 수 없고, 사유가 비었거나 시간이 범위를 벗어나면 거부한다", async () => {
+    await h.as(h.ids.staff);
+    await expect(grant("그냥")).rejects.toThrow(/관리자만/);
+    await h.as(h.ids.admin);
+    await expect(grant(" ")).rejects.toThrow(/사유/);
+    await expect(grant("정상 사유", 0)).rejects.toThrow(/1~60분/);
+    await expect(grant("정상 사유", 61)).rejects.toThrow(/1~60분/);
+  });
+
+  it("승인 시간이 지나면 다시 차단된다", async () => {
+    await purchase(d(30), 100);
+    await h.as(h.ids.admin);
+    await grant("잠깐 허용");
+    await h.db.exec(`update public.stock_timeline_overrides set expires_at = now() - interval '1 minute'`);
+    await h.as(h.ids.staff);
+    await expect(sale(d(0), 60)).rejects.toThrow(/재고가 모자랍니다/);
+  });
+
+  it("승인 중에도 재고 합계 자체가 모자라는 판매는 총 재고 가드가 아니라 시간축 예외로만 풀린다(기록은 남는다)", async () => {
+    await purchase(d(30), 100);
+    await h.as(h.ids.admin);
+    await grant("긴급");
+    await h.as(h.ids.staff);
+    await sale(d(0), 60);
+    expect((await events()).filter((e) => e.policy === "override").length).toBeGreaterThan(0);
+  });
+});

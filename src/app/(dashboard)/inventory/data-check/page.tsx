@@ -9,9 +9,11 @@ import {
   type CheckRun,
   type CheckSummary,
 } from "@/components/inventory-data-check-view";
+import { StockTimelinePanel, type StockTimelineStats } from "@/components/stock-timeline-panel";
 import { InventoryDirectLegacyPanel, type LegacyDirectPair } from "@/components/inventory-direct-legacy-panel";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
+import { isoDaysAgo } from "@/lib/kst-date";
 
 const KIND_LABEL = { auto: "자동", manual: "수동", fix: "바로잡기" } as const;
 
@@ -52,6 +54,8 @@ export default async function InventoryDataCheckPage() {
     }));
   }
 
+  const stockTimeline = await loadStockTimelineStats(supabase);
+
   const r = latestRes.data as
     | (NonNullable<typeof latestRes.data> & { profiles: { full_name: string | null } | null })
     | null;
@@ -89,7 +93,27 @@ export default async function InventoryDataCheckPage() {
         &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 19가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.
       </PageGuide>
       <InventoryDataCheckView run={run} history={history} isAdmin={isAdmin} />
+      {stockTimeline && <StockTimelinePanel stats={stockTimeline} isAdmin={isAdmin} />}
       <InventoryDirectLegacyPanel pairs={legacyPairs} />
     </div>
   );
+}
+
+// 재고 날짜 규칙 현황 — 정책(회사 설정)과 최근 30일 경고·예외 승인 건수, 지금 유효한 예외 승인. 읽지 못하면 패널만 숨긴다(점검 화면은 계속 뜬다).
+async function loadStockTimelineStats(supabase: Awaited<ReturnType<typeof createClient>>): Promise<StockTimelineStats | null> {
+  const since = isoDaysAgo(30);
+  const [tenantRes, warnRes, overrideRes, activeRes] = await Promise.all([
+    supabase.from("tenants").select("stock_timeline_policy").maybeSingle(),
+    supabase.from("stock_timeline_events").select("id", { count: "exact", head: true }).eq("policy", "warn").gte("created_at", since),
+    supabase.from("stock_timeline_events").select("id", { count: "exact", head: true }).eq("policy", "override").gte("created_at", since),
+    supabase.from("stock_timeline_overrides").select("reason, expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const policy = tenantRes.data?.stock_timeline_policy;
+  if (tenantRes.error || (policy !== "off" && policy !== "warn" && policy !== "block")) return null;
+  return {
+    policy,
+    warnCount: warnRes.count ?? 0,
+    overrideCount: overrideRes.count ?? 0,
+    activeOverride: activeRes.data ? { reason: activeRes.data.reason, expiresAt: activeRes.data.expires_at } : null,
+  };
 }

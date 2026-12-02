@@ -3114,6 +3114,8 @@ export type Database = {
           transaction_date: string | null;
           min_quantity: number;
           min_date: string;
+          override_id: string | null;
+          override_reason: string | null;
         };
         Insert: {
           id?: string;
@@ -3128,6 +3130,8 @@ export type Database = {
           transaction_date?: string | null;
           min_quantity: number;
           min_date: string;
+          override_id?: string | null;
+          override_reason?: string | null;
         };
         Update: {
           id?: string;
@@ -3142,7 +3146,15 @@ export type Database = {
           transaction_date?: string | null;
           min_quantity?: number;
           min_date?: string;
+          override_id?: string | null;
+          override_reason?: string | null;
         };
+        Relationships: [];
+      };
+      stock_timeline_overrides: {
+        Row: { id: string; tenant_id: string; is_demo: boolean; created_at: string; created_by: string | null; reason: string; expires_at: string };
+        Insert: { id?: string; tenant_id?: string; is_demo?: boolean; created_at?: string; created_by?: string | null; reason: string; expires_at: string };
+        Update: { id?: string; tenant_id?: string; is_demo?: boolean; created_at?: string; created_by?: string | null; reason?: string; expires_at?: string };
         Relationships: [];
       };
       stock_transfer_items: {
@@ -6903,6 +6915,10 @@ export type Database = {
           industry: string | null;
           disabled_features: string[];
         }[];
+      };
+      grant_stock_timeline_override: {
+        Args: { p_reason: string; p_minutes?: number };
+        Returns: string;
       };
       set_tenant_stock_policy: {
         Args: { p_tenant_id: string; p_policy: string };

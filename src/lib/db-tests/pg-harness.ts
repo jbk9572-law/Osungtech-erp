@@ -92,10 +92,20 @@ export function stockTimelineSql(tenantId: string, policy: "off" | "warn" | "blo
     if (!m) throw new Error(`마이그레이션 301에서 정의를 찾지 못했습니다: ${re}`);
     return m[0];
   };
+  const sql305 = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000305_stock_timeline_override.sql"), "utf8");
+  const grab305 = (re: RegExp) => {
+    const m = sql305.match(re);
+    if (!m) throw new Error(`마이그레이션 305에서 정의를 찾지 못했습니다: ${re}`);
+    return m[0];
+  };
   return [
     grab(/alter table public\.tenants add column if not exists stock_timeline_policy[^;]*;/),
     grab(/create table public\.stock_timeline_events \([\s\S]*?\n\);/),
-    ...["kst_today", "stock_tx_delta", "stock_tx_is_exempt", "stock_change_check_points", "enforce_stock_timeline"].map(latestFunctionSql),
+    // 305: 관리자 예외 승인 표·열·함수
+    grab305(/create table public\.stock_timeline_overrides \([\s\S]*?\n\);/),
+    grab305(/alter table public\.stock_timeline_events add column if not exists override_id uuid;/),
+    grab305(/alter table public\.stock_timeline_events add column if not exists override_reason text;/),
+    ...["kst_today", "stock_tx_delta", "stock_tx_is_exempt", "stock_change_check_points", "enforce_stock_timeline", "grant_stock_timeline_override"].map(latestFunctionSql),
     grab(/create constraint trigger stock_timeline_enforce[\s\S]*?;/),
     `update public.tenants set stock_timeline_policy = '${policy}' where id = '${tenantId}';`,
   ].join("\n");

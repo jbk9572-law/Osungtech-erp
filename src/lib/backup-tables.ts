@@ -123,7 +123,7 @@ export const BACKUP_EXCLUDED_GROUPS: readonly { key: string; label: string; tabl
   {
     key: "logs",
     label: "변경 이력·오류·점검 기록",
-    tables: ["audit_logs", "failure_logs", "server_error_logs", "data_check_runs", "notification_events", "signup_attempts", "stock_timeline_events"],
+    tables: ["audit_logs", "failure_logs", "server_error_logs", "data_check_runs", "notification_events", "signup_attempts", "stock_timeline_events", "stock_timeline_overrides"],
   },
   {
     key: "accounts-platform",
