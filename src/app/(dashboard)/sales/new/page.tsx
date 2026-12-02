@@ -19,9 +19,9 @@ import { logSlowSupabaseCall } from "@/lib/log-slow-supabase-call";
 async function NewSalePage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; warning?: string }>;
 }) {
-  const { saved } = await searchParams;
+  const { saved, warning } = await searchParams;
   const supabase = await createClient();
 
   // 오늘 이미 도래한 단가 예약(거래처별)을 먼저 반영해서, 이 화면의 단가
@@ -129,6 +129,11 @@ async function NewSalePage({
             방금 건 보기
           </Link>{" "}
           — 이어서 다음 건을 등록하세요.
+        </PageGuide>
+      )}
+      {saved && warning && (
+        <PageGuide tone="warning">
+          ⚠ 방금 거래는 정상 등록됐지만: {warning}
         </PageGuide>
       )}
       <NewSaleTypeSwitcher
