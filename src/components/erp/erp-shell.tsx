@@ -7,8 +7,7 @@ import { Ribbon } from "@/components/erp/ribbon";
 import { TreeMenu } from "@/components/erp/tree-menu";
 import { TabBar } from "@/components/erp/tab-bar";
 import { ThemeFeaturesProvider } from "@/lib/erp-theme-features";
-import { getThemeFeatures, normalizeTheme } from "@/lib/erp-theme-config";
-import { TOOLBAR_SLOT_ID } from "@/components/erp/list-toolbar";
+import { normalizeTheme } from "@/lib/erp-theme-config";
 import { StatusBar } from "@/components/erp/status-bar";
 import { RouteProgressBar } from "@/components/erp/route-progress-bar";
 import { ModifierSubmitGuard } from "@/components/erp/modifier-submit-guard";
@@ -144,7 +143,7 @@ export function ErpShell({
 
   return (
     <ThemeFeaturesProvider theme={theme}>
-    <div className={`erp erp-chrome-modern${getThemeFeatures(theme).listFrameV2 ? " erp-frame-v2" : ""}`} data-theme={normalizeTheme(theme)}>
+    <div className={`erp erp-chrome-modern erp-frame-v2`} data-theme={normalizeTheme(theme)}>
       <a href="#erp-main-content" className="erp-skip-link">
         본문으로 바로가기
       </a>
@@ -187,7 +186,6 @@ export function ErpShell({
         tools={foldRibbon ? ribbon : undefined}
       />
       {!foldRibbon && ribbon}
-      {foldRibbon && !getThemeFeatures(theme).listFrameV2 && <div id={TOOLBAR_SLOT_ID} className="erp-toolbar-slot" />}
       <div className="erp-body">
         <TreeMenu
           usageWidget={usageWidget}

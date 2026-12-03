@@ -4,16 +4,12 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { AnnouncementListBody, type AnnouncementRow } from "@/components/announcement-list-body";
 import { isThisWeek } from "@/lib/is-this-week";
 import { AnnouncementDetailPanel } from "@/components/announcement-detail-panel";
-import { AnnouncementForm } from "@/components/announcement-form";
 import { SplitDetailEmpty, ListTitleBar } from "@/components/erp/page-header";
 import { MegaphoneIcon } from "@/components/erp/groupware-icons";
-import { createAnnouncement } from "@/app/(dashboard)/announcements/actions";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { fetchAllRows, fetchLimitedRows } from "@/lib/fetch-all-rows";
 import { isUuid } from "@/lib/is-uuid";
 import { formatNumber } from "@/lib/format-number";
-import { getThemeFeatures } from "@/lib/erp-theme-config";
-import { getTenantTheme } from "@/lib/tenant-theme";
 import { getCurrentActor } from "@/lib/current-actor";
 
 const DEFAULT_LIST_LIMIT = 300;
@@ -30,7 +26,6 @@ export default async function AnnouncementsPage({
   const limit =
     Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_LIST_LIMIT;
   const supabase = await createClient();
-  const listFrameV2 = getThemeFeatures(await getTenantTheme(supabase)).listFrameV2;
   const user = await getUser();
 
   const [{ rows, hasMore }, summaryRows, readRows, { isManagerOrAdmin }] = await Promise.all([
@@ -97,7 +92,7 @@ export default async function AnnouncementsPage({
     <div className="erp-comm-shell">
       <KeyboardShortcuts
         shortcuts={{
-          ...(isManagerOrAdmin ? { F2: { href: listFrameV2 ? "/announcements/new" : newHref } } : {}),
+          ...(isManagerOrAdmin ? { F2: { href: "/announcements/new" } } : {}),
           Escape: { href: selectedId ? newHref : "/dashboard" },
         }}
       />
@@ -106,7 +101,7 @@ export default async function AnnouncementsPage({
         actions={
           <>
           {isManagerOrAdmin && (
-            <NewButton href={listFrameV2 ? "/announcements/new" : newHref}>글쓰기</NewButton>
+            <NewButton href="/announcements/new">글쓰기</NewButton>
           )}
           {selectedId && (
             <Link href={newHref} className="erp-btn">
@@ -154,8 +149,6 @@ export default async function AnnouncementsPage({
         <div className="erp-split-detail">
           {selectedId ? (
             <AnnouncementDetailPanel key={selectedId} id={selectedId} closeHref={newHref} />
-          ) : isManagerOrAdmin && !listFrameV2 ? (
-            <AnnouncementForm action={createAnnouncement} submitLabel="등록" />
           ) : (
             <SplitDetailEmpty
               icon={<MegaphoneIcon />}

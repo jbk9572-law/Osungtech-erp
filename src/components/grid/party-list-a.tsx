@@ -14,7 +14,7 @@ import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
 import { useBulkDelete } from "@/components/erp/use-bulk-delete";
 import { BULK_DELETE_ANCHOR_ID, ListActionToolbar } from "@/components/erp/list-action-toolbar";
 import type { FormState } from "@/components/form-message";
-import { useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
+import { useSideSplit } from "@/lib/erp-theme-features";
 import { formatNumber } from "@/lib/format-number";
 import { startRouteProgress } from "@/lib/route-progress";
 import { useRowKeyboard, useSheetTable } from "@/lib/use-sheet-table";
@@ -97,7 +97,6 @@ export function PartyListA({
   emptyMessage: string;
 }) {
   const sideSplit = useSideSplit();
-  const { listFrameV2 } = useThemeFeatures();
   const [filter, setFilter] = useState<Filter>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
@@ -186,7 +185,7 @@ export function PartyListA({
         total={rows.length}
         selectedCount={selected.size}
         dataKey={rows}
-        search={listFrameV2 ? searchSlot : undefined}
+        search={searchSlot}
       />
   );
   const filterEl = (
@@ -199,7 +198,6 @@ export function PartyListA({
             </button>
           ))}
         </div>
-        {!listFrameV2 && searchSlot}
       </div>
   );
   const summaryEl = hideSummary ? null : (
@@ -214,19 +212,9 @@ export function PartyListA({
 
   return (
     <>
-      {listFrameV2 ? (
-        <>
-          {filterEl}
-          {summaryEl}
-          {toolbarEl}
-        </>
-      ) : (
-        <>
-          {toolbarEl}
-          {filterEl}
-          {summaryEl}
-        </>
-      )}
+      {filterEl}
+      {summaryEl}
+      {toolbarEl}
       {bar && <div id={BULK_DELETE_ANCHOR_ID}>{bar}</div>}
       <div className={sideSplit ? "erp-master-detail" : undefined}>
         <div className={sideSplit ? "erp-master-detail-main" : undefined}>

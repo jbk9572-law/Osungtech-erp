@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ListToolbar, NewButton, ToolbarKey } from "@/components/erp/list-toolbar";
-import { useThemeFeatures } from "@/lib/erp-theme-features";
 import { formatKstTime } from "@/lib/kst-date";
 import { formatNumber } from "@/lib/format-number";
 import { startRouteProgress } from "@/lib/route-progress";
@@ -56,7 +55,6 @@ export function ListActionToolbar({
   filters?: ReactNode;
 }) {
   const router = useRouter();
-  const { listFrameV2 } = useThemeFeatures();
   // 마지막으로 목록을 받은 시각(KST). 서버·브라우저 시각이 다를 수 있어 마운트 뒤에만 채운다.
   const [loadedAt, setLoadedAt] = useState("");
   useEffect(() => {
@@ -84,7 +82,7 @@ export function ListActionToolbar({
       filters={filters}
       actions={
         <>
-          {searchFormId && (!listFrameV2 || !!filters) && (
+          {searchFormId && !!filters && (
             <button type="button" className="erp-btn erp-btn-primary erp-tb-query" onClick={() => (document.getElementById(searchFormId) as HTMLFormElement | null)?.requestSubmit()}>
               조회<ToolbarKey>F5</ToolbarKey>
             </button>
