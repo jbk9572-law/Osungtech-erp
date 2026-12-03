@@ -36,7 +36,7 @@ import { buildBackHref, resolveListHref } from "@/lib/list-return";
 import { useColumnVisibility } from "@/lib/use-column-visibility";
 import { ColumnVisibilityMenu, type ColumnVisibilityOption } from "@/components/grid/column-visibility-menu";
 import { GridToolbar } from "@/components/grid/grid-toolbar";
-import { useGridCheckboxWidth, useThemeFeatures } from "@/lib/erp-theme-features";
+import { useGridCheckboxWidth } from "@/lib/erp-theme-features";
 import { useListRowOpen } from "@/lib/use-list-row-open";
 import { visibleColumnCount } from "@/lib/grid-columns";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
@@ -165,13 +165,11 @@ export function SalesGridTable({
   const { sortedRows, toggleSort, sortIndicator, ariaSortFor, applySort } =
     useSortableRows<SalesRow, SortKey>(rows);
   const { isHidden, toggleColumn } = useColumnVisibility("sales-list");
-  const { paymentStatusColumn } = useThemeFeatures();
-  const hiddenCol = (key: string) => (key === "payment" ? !paymentStatusColumn : isHidden(key));
   const colStyle = (key: string, extra?: CSSProperties): CSSProperties => ({
     ...extra,
-    ...(hiddenCol(key) ? { display: "none" } : undefined),
+    ...(isHidden(key) ? { display: "none" } : undefined),
   });
-  const spanOf = (from = 0, to: number = SALES_COLUMN_KEYS.length) => visibleColumnCount(SALES_COLUMN_KEYS, hiddenCol, from, to);
+  const spanOf = (from = 0, to: number = SALES_COLUMN_KEYS.length) => visibleColumnCount(SALES_COLUMN_KEYS, isHidden, from, to);
   const supplyIdx = SALES_COLUMN_KEYS.indexOf("supplyAmount"); // colSpan은 spanOf(보이는 칸 수)로 — lib/grid-columns.ts
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmText, setConfirmText] = useState("");
@@ -275,7 +273,6 @@ export function SalesGridTable({
   }
 
   const checkW = useGridCheckboxWidth();
-  const { rowNumbers } = useThemeFeatures();
   const openRow = useListRowOpen(toggleAccordion);
   const thSticky1 = stickyHeaderStyle(0, checkW);
   const thSticky2 = stickyHeaderStyle(checkW, STICKY_2_WIDTH, {
@@ -378,7 +375,7 @@ export function SalesGridTable({
               label={`${row.date ? formatKstDate(row.date) + " " : ""}${row.customerName ?? ""} 선택`}
             />
           )}
-          {rowNumbers && <span className="erp-row-no">{opts.rowNo ?? ""}</span>}
+          <span className="erp-row-no">{opts.rowNo ?? ""}</span>
         </td>
         <OrderDateCell
           date={row.date}
@@ -650,7 +647,7 @@ export function SalesGridTable({
                   onChange={toggleAll}
                   aria-label="전체 선택"
                 />
-                {rowNumbers && <span className="erp-row-no">No</span>}
+                <span className="erp-row-no">No</span>
               </th>
               {sortableHeader("거래일자", "date", thSticky2)}
               <th style={colStyle("docNo", { width: 90 })}>전표번호</th>

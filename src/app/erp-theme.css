@@ -9071,6 +9071,11 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-modal-body:has(.erp-voucher) > div > :not(form):not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)):first-child {
   margin-top: 12px;
 }
+/* 전표 모달은 제목줄이 ✕ 자리를 비우므로 본문 위 띠(--erp-modal-close-band)를 두지 않는다 — 그 위에 남는 페이지 머리줄(.erp-page-head)의
+   오른쪽 버튼(예: 매출·매입 수정의 "모조지 계산")이 ✕와 겹치지 않게 머리줄 오른쪽에 ✕ 자리를 남긴다(개발헌법 12번: 모달 ✕ 자리 무시 금지). */
+.erp-modal-body:has(.erp-voucher) .erp-page-head {
+  padding-right: var(--erp-modal-close-band, 0px);
+}
 
 /* 종이 없는 단순 폼(수금·지급)도 문서 화면과 같은 안쪽 여백으로 — 띠(하단 바)만 가장자리까지 닿는다 */
 .erp-voucher-plain {

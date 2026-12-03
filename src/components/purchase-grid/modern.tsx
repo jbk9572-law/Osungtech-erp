@@ -41,7 +41,7 @@ import { buildBackHref, resolveListHref } from "@/lib/list-return";
 import { useColumnVisibility } from "@/lib/use-column-visibility";
 import { ColumnVisibilityMenu, type ColumnVisibilityOption } from "@/components/grid/column-visibility-menu";
 import { GridToolbar } from "@/components/grid/grid-toolbar";
-import { useGridCheckboxWidth, useThemeFeatures } from "@/lib/erp-theme-features";
+import { useGridCheckboxWidth } from "@/lib/erp-theme-features";
 import { useListRowOpen } from "@/lib/use-list-row-open";
 import { visibleColumnCount } from "@/lib/grid-columns";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
@@ -164,14 +164,12 @@ export function PurchaseGridTable({
   const { sortedRows, toggleSort, sortIndicator, ariaSortFor, applySort } =
     useSortableRows<PurchaseRow, SortKey>(rows);
   const { isHidden, toggleColumn } = useColumnVisibility("purchase-list");
-  const { paymentStatusColumn } = useThemeFeatures();
-  const hiddenCol = (key: string) => (key === "payment" ? !paymentStatusColumn : isHidden(key));
   const colStyle = (key: string, extra?: CSSProperties): CSSProperties => ({
     ...extra,
-    ...(hiddenCol(key) ? { display: "none" } : undefined),
+    ...(isHidden(key) ? { display: "none" } : undefined),
   });
   // colSpan은 보이는 칸 수로 계산한다(숨긴 칸까지 세면 표 오른쪽에 빈 공간·가로 스크롤이 생긴다).
-  const spanOf = (from = 0, to: number = PURCHASE_COLUMN_KEYS.length) => visibleColumnCount(PURCHASE_COLUMN_KEYS, hiddenCol, from, to);
+  const spanOf = (from = 0, to: number = PURCHASE_COLUMN_KEYS.length) => visibleColumnCount(PURCHASE_COLUMN_KEYS, isHidden, from, to);
   const supplyIdx = PURCHASE_COLUMN_KEYS.indexOf("supplyAmount");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmText, setConfirmText] = useState("");
@@ -271,7 +269,6 @@ export function PurchaseGridTable({
   }
 
   const checkW = useGridCheckboxWidth();
-  const { rowNumbers } = useThemeFeatures();
   const openRow = useListRowOpen(toggleAccordion);
   const thSticky1 = stickyHeaderStyle(0, checkW);
   const thSticky2 = stickyHeaderStyle(checkW, STICKY_2_WIDTH, {
@@ -364,7 +361,7 @@ export function PurchaseGridTable({
               label={`${row.date ? formatKstDate(row.date) + " " : ""}${row.supplierName ?? ""} 선택`}
             />
           )}
-          {rowNumbers && <span className="erp-row-no">{opts.rowNo ?? ""}</span>}
+          <span className="erp-row-no">{opts.rowNo ?? ""}</span>
         </td>
         <OrderDateCell
           date={row.date}
@@ -573,7 +570,7 @@ export function PurchaseGridTable({
                   onChange={toggleAll}
                   aria-label="전체 선택"
                 />
-                {rowNumbers && <span className="erp-row-no">No</span>}
+                <span className="erp-row-no">No</span>
               </th>
               {sortableHeader("매입일자", "date", thSticky2)}
               <th style={colStyle("docNo", { width: 90 })}>전표번호</th>

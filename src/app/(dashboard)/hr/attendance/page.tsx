@@ -263,7 +263,7 @@ export default async function AttendancePage() {
         clockOutAction={clockOut}
       />
 
-      <KpiStripFrame stackClassName="erp-u-mb-16">
+      <KpiStripFrame>
       <div className="erp-kpi-row">
         <div className="erp-home-panel erp-kpi-card">
           <div className="erp-kpi-label">{year}년 연차 총일수</div>

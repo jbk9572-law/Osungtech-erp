@@ -15,7 +15,7 @@ import { StockLevelBar, type ProductGridRow } from "@/components/product-grid-ta
 import { packageUnitLabel } from "@/lib/package-qty";
 import { formatNumber } from "@/lib/format-number";
 import { formatNumOrDash } from "@/lib/format-num-or-dash";
-import { useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
+import { useSideSplit } from "@/lib/erp-theme-features";
 import { startRouteProgress } from "@/lib/route-progress";
 import { stockBreakdown } from "@/lib/pending-stock";
 import { STOCK_STATUS_BADGE, isLowStock, stockStatus, type StockStatus } from "@/lib/stock-status";
@@ -34,16 +34,12 @@ const DEFAULT_HIDDEN = [11, 12, 13, 14, 15];
 
 export function InventoryListA({ rows, keyword, asofMode }: { rows: ProductGridRow[]; keyword?: string; /** 기준일 조회(읽기 전용)면 예정 입출고 칸을 그리지 않는다 */ asofMode?: boolean }) {
   const router = useRouter();
-  const { stockNear } = useThemeFeatures();
   const sideSplit = useSideSplit();
   const sheetCards = useSheetCards();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
 
-  const statusOf = (r: ProductGridRow): StockStatus => {
-    const s = stockStatus(r.quantity, r.reorderPoint);
-    return s === "near" && !stockNear ? "ok" : s;
-  };
+  const statusOf = (r: ProductGridRow): StockStatus => stockStatus(r.quantity, r.reorderPoint);
   const hasPending = !asofMode && rows.some((r) => r.pending && (r.pending.pendingIn || r.pending.pendingOut));
   const breakdownOf = (r: ProductGridRow) => stockBreakdown(r.quantity, r.pending);
 

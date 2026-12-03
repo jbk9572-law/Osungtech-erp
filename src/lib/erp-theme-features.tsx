@@ -23,7 +23,7 @@ export const ROW_NO_WIDTH = 36;
 
 /** 목록 표 맨 앞 고정 칸(체크박스[+번호])의 폭 — 뒤따르는 고정 칸의 left 오프셋 계산에 쓴다. */
 export function useGridCheckboxWidth(): number {
-  return GRID_CHECKBOX_WIDTH + (useThemeFeatures().rowNumbers ? ROW_NO_WIDTH : 0);
+  return GRID_CHECKBOX_WIDTH + ROW_NO_WIDTH;
 }
 
 // 오른쪽 상세 패널이 실제로 보이는 폭(erp-theme.css의 .erp-detail-side가 ≤1100px에서 숨는 기준과 같다).
