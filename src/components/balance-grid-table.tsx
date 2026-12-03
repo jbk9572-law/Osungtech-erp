@@ -8,7 +8,7 @@ import { GridBadge } from "@/components/grid/badge";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import type { ReactNode } from "react";
-import { useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
+import { useSideSplit } from "@/lib/erp-theme-features";
 import { ListToolbar } from "@/components/erp/list-toolbar";
 import { ListSummaryBar, type ListSummaryItem } from "@/components/grid/list-summary-bar";
 import { BalanceSidePanel } from "@/components/grid/balance-side-panel";
@@ -87,7 +87,6 @@ export function BalanceGridTable({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>({ key: "balance", dir: -1 });
   const [agingFilter, setAgingFilter] = useState<Filter>("all");
-  const { listFrameV2 } = useThemeFeatures();
   const sideSplit = useSideSplit() && !!detailKind;
   const [activeId, setActiveId] = useState<string | null>(null);
   const sheetCards = !!detailKind;
@@ -149,32 +148,6 @@ export function BalanceGridTable({
 
   return (
     <>
-      {!listFrameV2 && <div className="erp-field-grid erp-u-mb-s4">
-        <div className="erp-field erp-span-6">
-          <label htmlFor="balance-search-q">{partyLabel} 검색</label>
-          <input
-            id="balance-search-q"
-            type="text"
-            autoComplete="off"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={`${partyLabel}으로 검색`}
-            className="erp-input erp-u-w-full"
-          />
-        </div>
-        {!listFrameV2 && (
-          <div
-            className="erp-field erp-span-6 erp-u-items-end erp-u-justify-end"
-            style={{ flexDirection: "row" }}
-          >
-            <span className="erp-u-muted erp-u-flex erp-u-items-center erp-u-text-compact erp-u-h-30">
-              총 {sortedRows.length}건
-              {query.trim() && rows.length !== sortedRows.length ? ` (전체 ${rows.length}건 중 검색됨)` : ""}
-            </span>
-          </div>
-        )}
-      </div>}
-
       {showAging && (
         <div className="erp-date-presets erp-u-mb-8">
           {AGING_FILTER_OPTIONS.map((opt) => (
@@ -190,34 +163,32 @@ export function BalanceGridTable({
         </div>
       )}
 
-      {listFrameV2 && (
-        <>
-          {summaryItems && summaryItems.length > 0 && <ListSummaryBar items={summaryItems} />}
-          <ListToolbar
-            tools={toolsSlot}
-            search={
-              <div className="erp-party-search">
-                <input
-                  id="balance-search-q"
-                  type="text"
-                  autoComplete="off"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={`${partyLabel}으로 검색`}
-                  aria-label={`${partyLabel} 검색`}
-                  className="erp-input"
-                />
-              </div>
-            }
-            status={
-              <>
-                총 <b>{sortedRows.length}건</b>
-                {query.trim() && rows.length !== sortedRows.length ? ` (전체 ${rows.length}건 중 검색됨)` : ""}
-              </>
-            }
-          />
-        </>
-      )}
+      <>
+        {summaryItems && summaryItems.length > 0 && <ListSummaryBar items={summaryItems} />}
+        <ListToolbar
+          tools={toolsSlot}
+          search={
+            <div className="erp-party-search">
+              <input
+                id="balance-search-q"
+                type="text"
+                autoComplete="off"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`${partyLabel}으로 검색`}
+                aria-label={`${partyLabel} 검색`}
+                className="erp-input"
+              />
+            </div>
+          }
+          status={
+            <>
+              총 <b>{sortedRows.length}건</b>
+              {query.trim() && rows.length !== sortedRows.length ? ` (전체 ${rows.length}건 중 검색됨)` : ""}
+            </>
+          }
+        />
+      </>
 
       <div className={sideSplit ? "erp-master-detail" : undefined}>
       <div className={sideSplit ? "erp-master-detail-main" : undefined}>

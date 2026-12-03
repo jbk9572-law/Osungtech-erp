@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "@/components/delete-button";
 import { DetailPageHeader } from "@/components/erp/page-header";
-import { AnnouncementForm } from "@/components/announcement-form";
-import { deleteAnnouncement, updateAnnouncement } from "@/app/(dashboard)/announcements/actions";
+import { deleteAnnouncement } from "@/app/(dashboard)/announcements/actions";
 import { getCurrentActor } from "@/lib/current-actor";
 import { canManage } from "@/lib/can-manage";
 import { GridBadge } from "@/components/grid/badge";
@@ -13,8 +12,6 @@ import { markAnnouncementRead } from "@/lib/announcement-reads";
 import { PageGuide } from "@/components/erp/page-guide";
 import { RichTextView } from "@/components/erp/rich-text-view";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { getThemeFeatures } from "@/lib/erp-theme-config";
-import { getTenantTheme } from "@/lib/tenant-theme";
 
 // announcements/page.tsx의 목록+상세 분할 화면에서, 목록 옆 패널에 이
 // 컴포넌트를 그대로 렌더링한다. 모달/직접 URL 접근
@@ -43,8 +40,7 @@ export async function AnnouncementDetailPanel({ id, closeHref }: { id: string; c
   }
 
   const allowManage = canManage(row.created_by, actor.userId, actor.isAdmin);
-  // 새 틀(모던 2): 상세는 읽기 전용이고 수정은 [수정] → 수정 모달(C형)에서 한다. 이전 테마는 예전처럼 패널 안에서 바로 수정.
-  const readOnlyPanel = getThemeFeatures(await getTenantTheme(supabase)).listFrameV2;
+  // 상세는 읽기 전용이고 수정은 [수정] → 수정 모달(C형)에서 한다.
 
   // 목록의 "안읽음" 체크박스를 따로 눌러야만 읽음 처리가 되고, 정작 이
   // 상세 화면에서 내용을 다 읽어도 읽음으로 남지 않던 문제 — 알림종/대시보드
@@ -80,7 +76,7 @@ export async function AnnouncementDetailPanel({ id, closeHref }: { id: string; c
         title={`공지사항 > ${allowManage ? "수정" : "상세"}`}
         actions={
           <>
-            {allowManage && readOnlyPanel && (
+            {allowManage && (
               <Link href={`/announcements/${row.id}/edit`} className="erp-btn erp-act-edit">
                 수정
               </Link>
@@ -104,29 +100,20 @@ export async function AnnouncementDetailPanel({ id, closeHref }: { id: string; c
         </div>
       </div>
       <div className="erp-post-body">
-        {allowManage && !readOnlyPanel ? (
-          <AnnouncementForm
-            action={updateAnnouncement}
-            submitLabel="수정"
-            initial={{ id: row.id, title: row.title, content: row.content, pinned: row.pinned }}
-            embedded
-          />
-        ) : (
-          <div>
-            {/* content는 스마트에디터(리치텍스트)로 작성된 HTML이다 — RichTextView가
-                렌더링 전에 서버에서 한 번 더 걸러낸다. */}
-            {row.content ? (
-              <RichTextView
-                html={row.content}
-                className="erp-richtext-content"
-                style={{ padding: "10px 0", fontSize: 13.5, color: "var(--erp-text)" }}
-              />
-            ) : (
-              <p className="erp-u-text erp-u-m-0">-</p>
-            )}
-            <PageGuide className="mt-4">본인이 등록한 공지사항만 수정할 수 있습니다.</PageGuide>
-          </div>
-        )}
+        <div>
+          {/* content는 스마트에디터(리치텍스트)로 작성된 HTML이다 — RichTextView가
+              렌더링 전에 서버에서 한 번 더 걸러낸다. */}
+          {row.content ? (
+            <RichTextView
+              html={row.content}
+              className="erp-richtext-content"
+              style={{ padding: "10px 0", fontSize: 13.5, color: "var(--erp-text)" }}
+            />
+          ) : (
+            <p className="erp-u-text erp-u-m-0">-</p>
+          )}
+          <PageGuide className="mt-4">본인이 등록한 공지사항만 수정할 수 있습니다.</PageGuide>
+        </div>
       </div>
 
       {actor.isAdmin && (

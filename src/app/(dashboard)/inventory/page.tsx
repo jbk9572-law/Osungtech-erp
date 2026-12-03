@@ -6,15 +6,11 @@ import Link from "next/link";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { InventoryAdjustForm } from "@/components/inventory-adjust-form";
 import type { ProductGridRow } from "@/lib/product-grid-row";
 import { InventoryListA } from "@/components/grid/inventory-list-a";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { getThemeFeatures } from "@/lib/erp-theme-config";
-import { getTenantTheme } from "@/lib/tenant-theme";
-import { loadInventoryAdjustData } from "@/lib/inventory-adjust-data";
 import { matchesSearch } from "@/lib/search-match";
 import { sumInventoryQuantity } from "@/lib/inventory-quantity";
 import { DueOrdersSection } from "@/components/erp/due-orders-section";
@@ -29,17 +25,6 @@ async function InventoryPage({
   const { q, asof: asofRaw } = await searchParams;
   // 기준일(YYYY-MM-DD) — 형식이 틀리면 무시하고 오늘 기준으로 본다.
   const asof = asofRaw && /^\d{4}-\d{2}-\d{2}$/.test(asofRaw) ? asofRaw : undefined;
-  const supabase = await createClient();
-  // 재고 조정 폼(위쪽)에 필요한 건 전체 품목 목록 + 현재 재고 수량뿐이라,
-  // 카테고리/공급처까지 조인하는 아래 그리드용 무거운 쿼리를 기다리지
-  // 않고 먼저 렌더링할 수 있게 따로 가져온다. 그리드 자체는 그 무거운
-  // 쿼리가 끝나는 대로 Suspense로 뒤이어 스트리밍된다.
-  const listFrameV2 = getThemeFeatures(await getTenantTheme(supabase)).listFrameV2;
-  // 새 틀(모던 2)에서는 입력칸을 목록 위에 두지 않고 [재고 조정] 버튼으로 모달을 연다 — 그때는 폼 데이터가 필요 없다.
-  const { pickerProducts, stockLevels, warehouses } = listFrameV2
-    ? { pickerProducts: [], stockLevels: [], warehouses: [] }
-    : await loadInventoryAdjustData(supabase);
-
   return (
     <div>
       <ListPageHeader
@@ -47,11 +32,9 @@ async function InventoryPage({
         actionsInFilterBar
         actions={
           <>
-            {listFrameV2 && (
-              <GuardedLink href="/inventory/adjust" className="erp-btn erp-btn-primary">
-                재고 조정
-              </GuardedLink>
-            )}
+            <GuardedLink href="/inventory/adjust" className="erp-btn erp-btn-primary">
+              재고 조정
+            </GuardedLink>
             <Link href="/inventory/lot-lookup" className="erp-btn">
               품목·관리번호 통합조회
             </Link>
@@ -71,12 +54,6 @@ async function InventoryPage({
         때는 우측 상단 &quot;재고 실사&quot;를 사용하세요.
       </PageGuide>
 
-      {!listFrameV2 && (
-        <div className="erp-u-mb-12">
-          <InventoryAdjustForm products={pickerProducts} warehouseId={warehouses[0]?.id ?? ""} warehouses={warehouses} stockLevels={stockLevels} />
-        </div>
-      )}
-
       <ListFilterBar
         formId="inventory-search-form"
         basePath="/inventory"
@@ -84,11 +61,9 @@ async function InventoryPage({
         q={q}
         actions={
           <>
-            {listFrameV2 && (
-              <GuardedLink href="/inventory/adjust" className="erp-btn erp-btn-primary">
-                재고 조정
-              </GuardedLink>
-            )}
+            <GuardedLink href="/inventory/adjust" className="erp-btn erp-btn-primary">
+              재고 조정
+            </GuardedLink>
             <Link href="/inventory/count" className="erp-btn erp-btn-primary">
               재고 실사
             </Link>
