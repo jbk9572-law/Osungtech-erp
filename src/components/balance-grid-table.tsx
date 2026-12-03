@@ -87,7 +87,7 @@ export function BalanceGridTable({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>({ key: "balance", dir: -1 });
   const [agingFilter, setAgingFilter] = useState<Filter>("all");
-  const { rowNumbers, listFrameV2 } = useThemeFeatures();
+  const { listFrameV2 } = useThemeFeatures();
   const sideSplit = useSideSplit() && !!detailKind;
   const [activeId, setActiveId] = useState<string | null>(null);
   const sheetCards = useSheetCards() && !!detailKind;
@@ -225,7 +225,7 @@ export function BalanceGridTable({
         <table className="erp-grid">
           <thead>
             {/* 묶음 머리글(테마 기능) — 매출/수금/잔액 세 칸을 "금액(원)"으로 묶는다. 앞: [No]+이름, 뒤: [연체]+상세 */}
-            <GridGroupHeaderRow before={(rowNumbers ? 1 : 0) + 1} span={3} after={showAging ? 1 : 0} label="금액(원)" />
+            <GridGroupHeaderRow before={2} span={3} after={showAging ? 1 : 0} label="금액(원)" />
             <tr>
               <RowNoHead />
               {sortableHeader(partyLabel, "name")}
@@ -265,7 +265,7 @@ export function BalanceGridTable({
             ))}
             {!sortedRows.length && (
               <tr>
-                <td colSpan={(showAging ? 5 : 4) + (rowNumbers ? 1 : 0)} className="erp-grid-empty">
+                <td colSpan={showAging ? 6 : 5} className="erp-grid-empty">
                   {query.trim() ? "검색 결과가 없습니다." : emptyLabel}
                 </td>
               </tr>

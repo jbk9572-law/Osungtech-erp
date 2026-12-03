@@ -18,7 +18,7 @@ import { RowCheckbox } from "@/components/grid/row-checkbox";
 import { formatNumber } from "@/lib/format-number";
 import { ErpSelect } from "@/components/erp/erp-select";
 import { GridToolbar } from "@/components/grid/grid-toolbar";
-import { ROW_NO_WIDTH, useSideSplit, useThemeFeatures } from "@/lib/erp-theme-features";
+import { ROW_NO_WIDTH, useSideSplit } from "@/lib/erp-theme-features";
 import { InventorySidePanel } from "@/components/grid/inventory-side-panel";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
 import { stockBreakdown, type PendingStock } from "@/lib/pending-stock";
@@ -132,20 +132,15 @@ export function ProductGridTable({
     );
   }
 
-  const { rowNumbers, stockNear, stockInsights } = useThemeFeatures();
-  // 재고 수준 막대·재고금액 칸·묶음 머리글은 재고현황(inventory)에서 테마 기능이 켜졌을 때만.
-  const insights = stockInsights && mode === "inventory";
+  // 재고 수준 막대·재고금액 칸·묶음 머리글은 재고현황(inventory)에서만.
+  const insights = mode === "inventory";
   // 재고현황은 넓은 화면(테마 기능)에서 행을 누르면 이동하지 않고 오른쪽 패널에 보여준다 — 이동은 패널의 "상세·입출고내역"으로.
   const sideSplit = useSideSplit() && mode === "inventory";
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeRow = sortedRows.find((r) => r.id === activeId) ?? null;
-  // 근접 단계는 테마 기능이 켜졌을 때만 — 꺼져 있으면 클래식과 같은 두 단계(재주문 필요/정상).
-  const statusOf = (r: ProductGridRow): StockStatus => {
-    const s = stockStatus(r.quantity, r.reorderPoint);
-    return s === "near" && !stockNear ? "ok" : s;
-  };
-  // 행 번호(No) 칸 — 테마 기능이 켜졌을 때만. 체크박스 다음에 고정해서 뒤따르는 고정 칸 오프셋을 밀어준다.
-  const noWidth = rowNumbers ? ROW_NO_WIDTH : 0;
+  const statusOf = (r: ProductGridRow): StockStatus => stockStatus(r.quantity, r.reorderPoint);
+  // 행 번호(No) 칸 — 체크박스 다음에 고정해서 뒤따르는 고정 칸 오프셋을 밀어준다.
+  const noWidth = ROW_NO_WIDTH;
   const noLeft = allowBulkDelete ? GRID_CHECKBOX_WIDTH : 0;
   const thNo = stickyHeaderStyle(noLeft, noWidth);
   const tdNo = stickyCellStyle(noLeft, noWidth);
@@ -165,7 +160,7 @@ export function ProductGridTable({
   // 재고수량/상태가 안전재고 한 칸 대신 두 칸이라 결과적으로 항상 12칸이다.
   // 미래 날짜 전표가 하나라도 있을 때만(모던 틀) 실재고·예정 입고·예정 출고·판매 가능 칸을 더한다 — 없으면 칸을 늘리지 않는다.
   const showPending = insights && sortedRows.some((r) => r.pending && (r.pending.pendingIn || r.pending.pendingOut));
-  const colCount = 11 + (rowNumbers ? 1 : 0) + (insights ? 1 : 0) + (showPending ? 4 : 0);
+  const colCount = 12 + (insights ? 1 : 0) + (showPending ? 4 : 0);
 
   // 표의 각 행과 같은 데이터로 모바일 카드 한 장을 그린다 — 상품명/SKU/
   // 규격/단위와 재고모드의 재고수량·상태(또는 상품모드의 매입가·판매가)만
@@ -274,14 +269,14 @@ export function ProductGridTable({
         <table className="erp-grid">
         <thead>
           {/* 묶음 머리글 — 재고수량·상태·재고금액을 "재고"로 묶는다. 앞: [No]+SKU~판매가 9칸, 뒤: 상세 칸 */}
-          {insights && <GridGroupHeaderRow before={(rowNumbers ? 1 : 0) + 9} span={3 + (showPending ? 4 : 0)} after={0} label="재고" />}
+          {insights && <GridGroupHeaderRow before={10} span={3 + (showPending ? 4 : 0)} after={0} label="재고" />}
           <tr>
             {allowBulkDelete && (
               <th style={thCheckbox}>
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="전체 선택" />
               </th>
             )}
-            {rowNumbers && <th style={thNo}>No</th>}
+            <th style={thNo}>No</th>
             {sortableHeader("SKU", "sku", thSticky1)}
             {sortableHeader("상품명", "name", thSticky2)}
             <th>규격</th>
@@ -334,11 +329,9 @@ export function ProductGridTable({
                     />
                   </td>
                 )}
-                {rowNumbers && (
-                  <td style={tdNo}>
-                    <span className="erp-row-no">{rowIndex + 1}</span>
-                  </td>
-                )}
+                <td style={tdNo}>
+                  <span className="erp-row-no">{rowIndex + 1}</span>
+                </td>
                 <td style={tdSticky1}>{row.sku}</td>
                 <td style={tdSticky2}>{row.name}</td>
                 <td className="erp-u-muted">{row.spec ?? "-"}</td>
