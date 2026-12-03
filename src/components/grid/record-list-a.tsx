@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ClickableRow } from "@/components/clickable-row";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { DetailSideShell, type SideContent } from "@/components/grid/detail-side-shell";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
 import { useBulkDelete } from "@/components/erp/use-bulk-delete";
 import { BULK_DELETE_ANCHOR_ID, ListActionToolbar } from "@/components/erp/list-action-toolbar";
@@ -71,7 +71,6 @@ export function RecordListA({
   const sideSplit = useSideSplit();
   const router = useRouter();
   const [activeId, setActiveId] = useState<string | null>(null);
-  const sheetCards = useSheetCards();
   const [sheetId, setSheetId] = useState<string | null>(null);
   const sortable = rows.some((r) => r.values);
   const { ordered, sort, toggleSort, widths, setWidth, hidden, toggleHidden, isVisible, ariaSort } = useSheetTable(rows, (r, c) => r.values?.[c], `sheet:${newHref}`);
@@ -173,7 +172,7 @@ export function RecordListA({
 
       <div className="erp-row-card-list">
         {ordered.map((r) => (
-          <SheetCard key={r.id} href={r.href} onOpen={sheetCards ? () => setSheetId(r.id) : null}>
+          <SheetCard key={r.id} href={r.href} onOpen={() => setSheetId(r.id)}>
             <div className="erp-row-card-head">{r.card.title}</div>
             {r.card.sub && <div className="erp-u-muted erp-u-text-compact">{r.card.sub}</div>}
             {r.card.foot && <div className="erp-row-card-foot">{r.card.foot}</div>}
@@ -181,7 +180,7 @@ export function RecordListA({
         ))}
         {!rows.length && <p className="erp-grid-empty">{emptyMessage}</p>}
       </div>
-      {sheetCards && sheetRow && (
+      {sheetRow && (
         <MobileDetailSheet onClose={() => setSheetId(null)}>
           <DetailSideShell ariaLabel={panelAriaLabel} emptyText={panelEmptyText} content={sheetRow.panel} />
         </MobileDetailSheet>

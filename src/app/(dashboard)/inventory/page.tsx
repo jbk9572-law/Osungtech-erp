@@ -7,7 +7,7 @@ import { GuardedLink } from "@/components/erp/guarded-link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { InventoryAdjustForm } from "@/components/inventory-adjust-form";
-import { ProductGridTable, type ProductGridRow } from "@/components/product-grid-table";
+import type { ProductGridRow } from "@/lib/product-grid-row";
 import { InventoryListA } from "@/components/grid/inventory-list-a";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
@@ -123,7 +123,6 @@ async function InventoryPage({
 // 않고 먼저 뜨게 한다.
 async function InventoryGrid({ q, asof }: { q?: string; asof?: string }) {
   const supabase = await createClient();
-  const modern = getThemeFeatures(await getTenantTheme(supabase)).listSidePanel;
   // 매입/매출/조정이 한 번도 없어 inventory 행이 아예 없는 상품도 수량 0으로
   // 표시하기 위해 products를 기준으로 재고를 왼쪽 조인한다.
   const products = await fetchAllRows<{
@@ -195,8 +194,7 @@ async function InventoryGrid({ q, asof }: { q?: string; asof?: string }) {
   return (
     <>
       {asof && <PageGuide tone="warning">{asof} 기준 재고입니다(그날까지의 입출고 합, 조회용). 지금 재고는 [오늘 기준으로]를 누르세요.</PageGuide>}
-      {/* 테마별로 화면 코드를 나눈다(개발헌법 13번) — 모던은 공용 훅 기반 A형 목록, 클래식은 동결본(ProductGridTable). */}
-      {modern ? <InventoryListA rows={stockRows} keyword={keyword} asofMode={!!asof} /> : <ProductGridTable rows={stockRows} mode="inventory" keyword={keyword} />}
+      <InventoryListA rows={stockRows} keyword={keyword} asofMode={!!asof} />
     </>
   );
 }

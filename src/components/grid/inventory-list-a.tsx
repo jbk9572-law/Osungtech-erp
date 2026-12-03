@@ -8,10 +8,11 @@ import { GridBadge } from "@/components/grid/badge";
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { InventorySidePanel } from "@/components/grid/inventory-side-panel";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
-import { StockLevelBar, type ProductGridRow } from "@/components/product-grid-table";
+import { StockLevelBar } from "@/components/grid/stock-level-bar";
+import type { ProductGridRow } from "@/lib/product-grid-row";
 import { packageUnitLabel } from "@/lib/package-qty";
 import { formatNumber } from "@/lib/format-number";
 import { formatNumOrDash } from "@/lib/format-num-or-dash";
@@ -22,10 +23,9 @@ import { STOCK_STATUS_BADGE, isLowStock, stockStatus, type StockStatus } from "@
 import { useRowKeyboard, useSheetTable, type CellValue } from "@/lib/use-sheet-table";
 
 // 재고현황(A형 업무 목록, 모던) — 열 정렬·열 설정·↑↓ 행 이동·Enter 열기·Ctrl+C 행 복사는 공용 훅(useSheetTable/useRowKeyboard)이 맡는다(개발헌법 14번).
-// 예전 구형 표(ProductGridTable)는 모든 열을 한꺼번에 보여 줘서 옆으로 길어지고, "재고수량"에 예정 입출고가 섞여 판매 가능이 −로 보이는 등 읽기 어려웠다.
+// 예전 구형 표는 모든 열을 한꺼번에 보여 줘서 옆으로 길어지고, "재고수량"에 예정 입출고가 섞여 판매 가능이 −로 보이는 등 읽기 어려웠다.
 // 여기서는 ① 자주 보는 열만 기본으로 두고 나머지(포장·카테고리·공급처·매입가·판매가)는 [열 설정]에서 꺼내 쓰게 하고
 // ② 실재고·예정 입고·예정 출고·판매 가능은 예정분이 있을 때만 나타나며 ③ 상세 패널에도 같은 숫자를 보여 준다.
-// 클래식 테마는 동결이라 ProductGridTable 을 그대로 쓴다(화면 입구가 테마를 보고 고른다).
 const COLS = ["SKU", "품목명", "규격", "단위", "재고수량", "실재고", "예정 입고", "예정 출고", "판매 가능", "상태", "재고금액", "포장수량", "카테고리", "공급처", "매입가", "판매가"] as const;
 const NUM_COLS = new Set([4, 5, 6, 7, 8, 10, 14, 15]);
 const PENDING_COLS = new Set([5, 6, 7, 8]);
@@ -35,7 +35,6 @@ const DEFAULT_HIDDEN = [11, 12, 13, 14, 15];
 export function InventoryListA({ rows, keyword, asofMode }: { rows: ProductGridRow[]; keyword?: string; /** 기준일 조회(읽기 전용)면 예정 입출고 칸을 그리지 않는다 */ asofMode?: boolean }) {
   const router = useRouter();
   const sideSplit = useSideSplit();
-  const sheetCards = useSheetCards();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
 
@@ -179,7 +178,7 @@ export function InventoryListA({ rows, keyword, asofMode }: { rows: ProductGridR
           const b = breakdownOf(r);
           const pendingText = hasPending && (b.pendingIn || b.pendingOut) ? `실재고 ${formatNumber(b.onHand)}${b.pendingIn ? ` · 예정 입고 +${formatNumber(b.pendingIn)}` : ""}${b.pendingOut ? ` · 예정 출고 −${formatNumber(b.pendingOut)}` : ""} · 판매 가능 ${formatNumber(b.available)}` : null;
           return (
-            <SheetCard key={r.id} href={`/inventory/item/${r.id}`} onOpen={sheetCards ? () => setSheetId(r.id) : null}>
+            <SheetCard key={r.id} href={`/inventory/item/${r.id}`} onOpen={() => setSheetId(r.id)}>
               <div className="erp-row-card-head">
                 <span className="erp-row-card-partner">{r.name}</span>
                 <span className="erp-row-card-date">{r.sku}</span>
@@ -200,7 +199,7 @@ export function InventoryListA({ rows, keyword, asofMode }: { rows: ProductGridR
         })}
         {!ordered.length && <p className="erp-grid-empty">{keyword ? "검색 결과가 없습니다." : "등록된 상품이 없습니다."}</p>}
       </div>
-      {sheetCards && sheetRow && (
+      {sheetRow && (
         <MobileDetailSheet onClose={() => setSheetId(null)}>
           <InventorySidePanel row={sheetRow} status={statusOf(sheetRow)} />
         </MobileDetailSheet>

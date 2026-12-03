@@ -41,7 +41,6 @@ export function useListDateFormat(): (value: Parameters<typeof formatKstDate>[0]
 
 /** 목록에서 행을 누르면 "이동" 대신 "오른쪽 패널에 선택"으로 동작할지 — 테마 기능이 켜졌고 패널이 보이는 폭일 때만 true(서버 렌더·좁은 화면은 false = 기존처럼 이동). */
 export function useSideSplit(): boolean {
-  const { listSidePanel } = useThemeFeatures();
   const wide = useSyncExternalStore(subscribeSideSplit, () => window.matchMedia(SIDE_SPLIT_QUERY).matches, () => false);
-  return listSidePanel && wide;
+  return wide;
 }

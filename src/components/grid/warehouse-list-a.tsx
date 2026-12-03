@@ -6,7 +6,7 @@ import { InlineConfirmDelete } from "@/components/inline-confirm-delete";
 import { DetailSideShell, type SideContent } from "@/components/grid/detail-side-shell";
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { SortableTh } from "@/components/grid/sheet-parts";
 import type { FormState } from "@/components/form-message";
@@ -39,7 +39,6 @@ export function WarehouseListA({
   deleteAction: (state: FormState, formData: FormData) => Promise<FormState>;
 }) {
   const sideSplit = useSideSplit();
-  const sheetCards = useSheetCards();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
 
@@ -146,7 +145,7 @@ export function WarehouseListA({
 
       <div className="erp-row-card-list">
         {ordered.map((w) => (
-          <SheetCard key={w.id} href="/inventory/warehouses" onOpen={sheetCards ? () => setSheetId(w.id) : null}>
+          <SheetCard key={w.id} href="/inventory/warehouses" onOpen={() => setSheetId(w.id)}>
             <div className="erp-row-card-head">
               <span className="erp-row-card-partner">{w.name}</span>
             </div>
@@ -159,7 +158,7 @@ export function WarehouseListA({
         ))}
         {ordered.length === 0 && <p className="erp-grid-empty">등록된 창고가 없습니다.</p>}
       </div>
-      {sheetCards && sheetRow && (
+      {sheetRow && (
         <MobileDetailSheet onClose={() => setSheetId(null)}>
           <DetailSideShell ariaLabel="창고 상세" emptyText="" content={contentOf(sheetRow)} />
         </MobileDetailSheet>
