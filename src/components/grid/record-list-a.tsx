@@ -169,7 +169,7 @@ export function RecordListA({
               </tbody>
             </table>
           </div>
-          {sideSplit && <GridFootBar count={rows.length} selected={selected.size} partial={partial} />}
+          {sideSplit && <GridFootBar count={rows.length} selected={selected.size} partial={partial} sorted={!!sort} />}
         </div>
         {sideSplit && <DetailSideShell ariaLabel={panelAriaLabel} emptyText={panelEmptyText} content={active?.panel ?? null} />}
       </div>

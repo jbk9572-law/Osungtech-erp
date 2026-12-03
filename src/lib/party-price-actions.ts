@@ -52,6 +52,17 @@ export async function loadPartyNames(kind: string): Promise<{ id: string; name: 
   }
 }
 
+export async function loadProductNames(kind: string): Promise<{ id: string; name: string; sku: string | null }[] | null> {
+  if (!(await getUser())) return null;
+  const g = await guard(kind);
+  if (!g) return null;
+  try {
+    return await fetchAllRows<{ id: string; name: string; sku: string | null }>((from, to) => g.supabase.from("products").select("id, name, sku").range(from, to).order("name", { ascending: true }).order("id", { ascending: true }));
+  } catch {
+    return null;
+  }
+}
+
 export async function applyPriceChanges(kind: string, changes: PriceChange[], memo: string | null): Promise<{ error: string } | BatchResult> {
   if (!(await getUser())) return { error: "로그인이 필요합니다." };
   const g = await guard(kind);

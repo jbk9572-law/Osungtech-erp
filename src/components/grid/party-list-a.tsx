@@ -271,7 +271,7 @@ export function PartyListA({
               </tbody>
             </table>
           </div>
-          {sideSplit && <GridFootBar count={rows.length} selected={selected.size} unit="곳" partial={partial} sumLabel={`${balanceLabel} 합계`} sumValue={balanceSum} />}
+          {sideSplit && <GridFootBar count={rows.length} selected={selected.size} unit="곳" partial={partial} sorted={!!sort} sumLabel={`${balanceLabel} 합계`} sumValue={balanceSum} />}
         </div>
         {sideSplit && renderPanel(active)}
       </div>

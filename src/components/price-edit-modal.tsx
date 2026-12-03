@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ModalOverlay } from "@/components/erp/modal-overlay";
 import { FormMessage } from "@/components/form-message";
 import { PartySearchSelect } from "@/components/party-search-select";
-import { PartyPricePastePanel } from "@/components/party-price-paste-panel";
-import { applyPriceChanges, loadPartyNames, loadPriceMatrix, undoPriceChanges } from "@/lib/party-price-actions";
+import { PricePastePanel } from "@/components/price-paste-panel";
+import { applyPriceChanges, loadPartyNames, loadPriceMatrix, loadProductNames, undoPriceChanges } from "@/lib/party-price-actions";
 import { PRICE_KIND, type BatchResult, type PriceChange, type PriceKind, type PriceMatrix, type UndoResult } from "@/lib/party-price-kind";
 import { ROUND_UNIT_OPTIONS, applyBulkOp, changePercent, formatPercent, parsePriceInput, type BulkOp, type RoundUnit } from "@/lib/party-price-calc";
-import type { PasteMatch } from "@/lib/party-price-paste";
+import type { PasteContext, PasteMatch } from "@/lib/party-price-paste";
 import { formatNumber } from "@/lib/format-number";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
 import { todayKstStr } from "@/lib/kst-date";
@@ -61,6 +61,7 @@ export function PriceEditModal({ kind, target, onClose }: { kind: PriceKind; tar
   const [memo, setMemo] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [parties, setParties] = useState<{ id: string; name: string }[] | null>(null);
+  const [allProducts, setAllProducts] = useState<{ id: string; name: string; sku: string | null }[] | null>(null);
   const [addId, setAddId] = useState("");
   const [pasting, setPasting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -133,7 +134,23 @@ export function PriceEditModal({ kind, target, onClose }: { kind: PriceKind; tar
     setParties(list ?? []);
     if (!list) setMessage({ tone: "error", text: `${k.partyLabel} 목록을 불러오지 못했습니다.` });
   }
+  async function ensureLists() {
+    await ensureParties();
+    if (isParty && !allProducts) {
+      const list = await loadProductNames(kind);
+      setAllProducts(list ?? []);
+      if (!list) setMessage({ tone: "error", text: "품목 목록을 불러오지 못했습니다." });
+    }
+  }
   const productId = single && target.type === "products" ? target.productIds[0] : null;
+  // 엑셀 붙여넣기가 이름을 찾는 범위 — 한 품목: 그 품목 고정 + 거래처 전체 / 여러 품목: 고른 품목 + 거래처 전체 / 한 거래처: 그 거래처 고정 + 품목 전체
+  const pasteCtx: PasteContext = useMemo(() => {
+    if (target.type === "party") return { layout: "product", products: allProducts ?? [], fixedParty: { id: target.partyId, name: target.partyName } };
+    const prods = matrix?.products ?? [];
+    if (single) return { layout: "party", parties: parties ?? [], fixedProduct: { id: prods[0]?.id ?? "", name: prods[0]?.name ?? "" } };
+    return { layout: "product-party", parties: parties ?? [], products: prods.map((p) => ({ id: p.id, name: p.name, sku: p.sku })) };
+  }, [target, matrix, single, parties, allProducts]);
+  const pasteReady = target.type === "party" ? !!allProducts : !!parties;
   function addParty(id: string) {
     setAddId("");
     const p = parties?.find((x) => x.id === id);
@@ -142,17 +159,16 @@ export function PriceEditModal({ kind, target, onClose }: { kind: PriceKind; tar
     setEntries((cur) => [{ key: keyOf(productId, id), productId, productName: prod?.name ?? "-", partyId: id, partyName: p.name, price: null, scheduled: null, input: "", date: "", checked: true }, ...cur]);
   }
   function applyPaste(matches: PasteMatch[]) {
-    if (!productId || !matrix) return;
-    const prod = matrix.products.find((x) => x.id === productId);
+    if (!matrix) return;
     setEntries((cur) => {
-      const byId = new Map(matches.map((m) => [m.partyId, m]));
+      const byKey = new Map(matches.map((m) => [keyOf(m.productId, m.partyId), m]));
       const updated = cur.map((e) => {
-        const m = e.partyId ? byId.get(e.partyId) : undefined;
+        const m = e.partyId ? byKey.get(e.key) : undefined;
         if (!m) return e;
-        byId.delete(e.partyId!);
+        byKey.delete(e.key);
         return { ...e, input: String(m.price), date: m.date && m.date > today ? m.date : "" };
       });
-      const added: Entry[] = [...byId.values()].map((m) => ({ key: keyOf(productId, m.partyId), productId, productName: prod?.name ?? "-", partyId: m.partyId, partyName: m.partyName, price: null, scheduled: null, input: String(m.price), date: m.date && m.date > today ? m.date : "", checked: false }));
+      const added: Entry[] = [...byKey.values()].map((m) => ({ key: keyOf(m.productId, m.partyId), productId: m.productId, productName: m.productName, partyId: m.partyId, partyName: m.partyName, price: null, scheduled: null, input: String(m.price), date: m.date && m.date > today ? m.date : "", checked: false }));
       return [...added, ...updated];
     });
     setPasting(false);
@@ -287,22 +303,20 @@ export function PriceEditModal({ kind, target, onClose }: { kind: PriceKind; tar
                 표에 반영
               </button>
               {single && (
-                <>
-                  <button type="button" className="erp-btn" onClick={() => void ensureParties()}>
-                    + {k.partyLabel} 추가
-                  </button>
-                  <button
-                    type="button"
-                    className="erp-btn"
-                    onClick={() => {
-                      setPasting(true);
-                      void ensureParties();
-                    }}
-                  >
-                    엑셀 붙여넣기
-                  </button>
-                </>
+                <button type="button" className="erp-btn" onClick={() => void ensureParties()}>
+                  + {k.partyLabel} 추가
+                </button>
               )}
+              <button
+                type="button"
+                className="erp-btn"
+                onClick={() => {
+                  setPasting(true);
+                  void ensureLists();
+                }}
+              >
+                엑셀 붙여넣기
+              </button>
             </div>
             <div className="erp-price-edit-bulk">
               <b>메모</b>
@@ -315,7 +329,7 @@ export function PriceEditModal({ kind, target, onClose }: { kind: PriceKind; tar
               )}
             </div>
             {includeBase && <p className="erp-u-muted">기본가를 바꾸면 단가가 따로 없는 {k.partyLabel}의 다음 거래 단가도 함께 바뀝니다. 이미 입력된 전표는 바뀌지 않습니다.</p>}
-            {pasting && <PartyPricePastePanel parties={parties} partyLabel={k.partyLabel} existingIds={new Set(entries.filter((e) => e.partyId).map((e) => e.partyId as string))} onApply={applyPaste} onClose={() => setPasting(false)} />}
+            {pasting && <PricePastePanel ctx={pasteCtx} ready={pasteReady} partyLabel={k.partyLabel} existingKeys={new Set(entries.filter((e) => e.partyId).map((e) => e.key))} onApply={applyPaste} onClose={() => setPasting(false)} />}
             {parties && single && !pasting && (
               <div className="erp-u-mb-8">
                 <PartySearchSelect parties={parties.filter((p) => !entries.some((e) => e.partyId === p.id))} value={addId} onChange={addParty} placeholder={`추가할 ${k.partyLabel} 검색`} hideNote />

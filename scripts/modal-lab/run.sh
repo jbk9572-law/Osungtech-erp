@@ -13,7 +13,7 @@ cp -r "$ROOT/scripts/modal-lab/app" "$LAB/app"
 cp "$ROOT/scripts/modal-lab/next.config.js" "$ROOT/scripts/modal-lab/tsconfig.json" "$LAB/"
 echo '{"name":"modal-lab","private":true}' > "$LAB/package.json"
 mkdir -p "$LAB/src/lib" "$LAB/src/components/erp"
-for f in print-in-place.ts modal-context.tsx use-scroll-lock.ts nav-start.ts modal-origin.ts route-progress.ts soft-get-form.ts; do cp "$ROOT/src/lib/$f" "$LAB/src/lib/"; done
+for f in use-record-page-url.ts print-in-place.ts modal-context.tsx use-scroll-lock.ts nav-start.ts modal-origin.ts route-progress.ts soft-get-form.ts; do cp "$ROOT/src/lib/$f" "$LAB/src/lib/"; done
 cp "$ROOT/src/components/erp/registration-modal-shell.tsx" "$LAB/src/components/erp/"
 cp "$ROOT/src/components/print-button.tsx" "$LAB/src/components/"
 cp "$ROOT/src/app/erp-theme.css" "$LAB/app/erp-theme.css"

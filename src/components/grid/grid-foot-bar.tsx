@@ -8,6 +8,7 @@ export function GridFootBar({
   selected,
   unit = "건",
   partial,
+  sorted,
   sumLabel,
   sumValue,
 }: {
@@ -15,6 +16,8 @@ export function GridFootBar({
   selected: number;
   unit?: string;
   partial?: boolean;
+  /** 열 제목을 눌러 정렬 중인가 — 일부만 불러온 목록이면 "불러온 건 안에서만" 정렬된다는 것을 알린다(전체 순서와 다를 수 있다). */
+  sorted?: boolean;
   sumLabel?: ReactNode;
   sumValue?: number;
 }) {
@@ -22,6 +25,7 @@ export function GridFootBar({
     <div className="erp-grid-foot">
       <span>
         {partial ? "불러온" : "총"} <b>{formatNumber(count)}{unit}</b> · 선택 <b>{formatNumber(selected)}{unit}</b>
+        {partial && sorted ? <span className="erp-u-muted"> · 정렬은 불러온 건 안에서만 — 전체를 같은 기준으로 보려면 [더보기]로 모두 불러오세요</span> : null}
       </span>
       {sumLabel != null && sumValue != null && (
         <span>
