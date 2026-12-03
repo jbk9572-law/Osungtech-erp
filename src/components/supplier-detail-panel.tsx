@@ -24,6 +24,8 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { applyDuePurchasePriceSchedules } from "@/lib/price-schedule";
 import { getSupplierBalance } from "@/lib/ar-ap";
 import { canViewPage } from "@/lib/department-page-access";
+import { getCurrentActor } from "@/lib/current-actor";
+import { PartyPriceEditButton } from "@/components/party-price-edit-button";
 import { formatKstDate, todayKstStr } from "@/lib/kst-date";
 import { formatNumOrDash } from "@/lib/format-num-or-dash";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
@@ -34,6 +36,7 @@ import { formatNumber } from "@/lib/format-number";
 // 같은 컴포넌트를 쓴다.
 export async function SupplierDetailPanel({ id }: { id: string }) {
   const supabase = await createClient();
+  const { isManagerOrAdmin: canEditPrice } = await getCurrentActor(supabase);
 
   // 이 공급업체 화면을 열 때마다, 오늘 이미 도래한 매입단가 예약을 먼저
   // 반영한다 (거래처 상세 화면의 applyDuePriceSchedules와 동일한 방식).
@@ -207,8 +210,17 @@ export async function SupplierDetailPanel({ id }: { id: string }) {
           <span className="erp-detail-tab active">매입단가 등록/수정</span>
         </div>
         <div className="erp-detail-body">
-          <PageGuide>같은 상품에 새 단가를 등록하면 기존 단가는 최신 단가로 자동 갱신됩니다.</PageGuide>
-          <SupplierPriceForm supplierId={supplier.id} products={products ?? []} />
+          {canEditPrice ? (
+            <>
+              <PageGuide>같은 상품에 새 단가를 등록하면 기존 단가는 최신 단가로 자동 갱신됩니다. 여러 품목을 한 번에 바꾸려면 [품목 전체 단가 일괄 변경]을 쓰세요.</PageGuide>
+              <SupplierPriceForm supplierId={supplier.id} products={products ?? []} />
+              <div className="erp-u-mt-8">
+                <PartyPriceEditButton kind="supplier" partyId={supplier.id} partyName={supplier.name} />
+              </div>
+            </>
+          ) : (
+            <PageGuide>단가 등록·수정은 관리자·매니저만 할 수 있습니다.</PageGuide>
+          )}
         </div>
       </div>
 
@@ -220,13 +232,15 @@ export async function SupplierDetailPanel({ id }: { id: string }) {
           <p className="mb-3 text-xs erp-u-muted">
             지정한 날짜가 되면 자동으로 위 매입단가에 반영됩니다(그 전까지는 기존 단가 그대로 적용).
           </p>
-          <PriceScheduleForm
+          {canEditPrice && (
+            <PriceScheduleForm
             action={schedulePurchasePriceChange}
             partyIdField="supplier_id"
             partyId={supplier.id}
             unitFieldName="new_unit_cost"
             products={products ?? []}
           />
+          )}
 
           {schedules && schedules.length > 0 && (
             <div className="mt-3 flex flex-col gap-1.5">

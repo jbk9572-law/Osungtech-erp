@@ -29,6 +29,7 @@ export function ListActionToolbar({
   dataKey,
   search,
   filters,
+  extraActions,
 }: {
   /** 검색 폼의 id — 있으면 [조회]가 이 폼을 제출한다(없으면 [조회] 버튼을 그리지 않는다). */
   searchFormId?: string;
@@ -53,6 +54,8 @@ export function ListActionToolbar({
   search?: ReactNode;
   /** 조회 조건 칸들(FilterControls) — 도구줄 가운데. 주면 [조회]도 이 줄에 그린다. */
   filters?: ReactNode;
+  /** [삭제] 뒤에 놓는 화면 고유 작업 버튼(예: 품목의 [단가 일괄 변경]). */
+  extraActions?: ReactNode;
 }) {
   const router = useRouter();
   // 마지막으로 목록을 받은 시각(KST). 서버·브라우저 시각이 다를 수 있어 마운트 뒤에만 채운다.
@@ -110,6 +113,7 @@ export function ListActionToolbar({
               삭제
             </button>
           )}
+          {extraActions}
         </>
       }
       tools={

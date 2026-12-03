@@ -1,7 +1,7 @@
 "use client";
 
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
-import { useState, type ReactNode } from "react";
+import { cloneElement, useState, type ReactElement, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ClickableRow } from "@/components/clickable-row";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
@@ -39,6 +39,7 @@ export function RecordListA({
   panelEmptyText,
   emptyMessage,
   bulkDelete,
+  selectionAction,
   searchFormId,
   newHref,
   newLabel,
@@ -67,6 +68,8 @@ export function RecordListA({
   /** "더보기"로 일부만 불러온 목록인지 — 마감 줄이 "불러온 N건"으로 적는다 */
   partial?: boolean;
   bulkDelete?: { action: (state: FormState, formData: FormData) => Promise<FormState>; warningText: string };
+  /** 체크한 행에 대해 하는 화면 고유 작업(도구 줄 [삭제] 뒤) — 요소를 넘기면 체크한 행 id 목록(selectedIds)을 넣어 그린다. 체크박스는 bulkDelete 가 있는 목록에 생긴다. */
+  selectionAction?: ReactElement<{ selectedIds: string[] }>;
 }) {
   const sideSplit = useSideSplit();
   const router = useRouter();
@@ -114,6 +117,7 @@ export function RecordListA({
         dataKey={rows}
         search={search}
         filters={filters}
+        extraActions={selectionAction ? cloneElement(selectionAction, { selectedIds: [...selected] }) : undefined}
       />
       {bulkDelete && bar && <div id={BULK_DELETE_ANCHOR_ID}>{bar}</div>}
       <div className={sideSplit ? "erp-master-detail" : undefined}>

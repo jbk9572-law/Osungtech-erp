@@ -14,14 +14,14 @@ import {
   type ImportRowError,
 } from "@/lib/excel-import";
 import { todayKstStr } from "@/lib/kst-date";
+import { savePriceFromForm } from "@/lib/party-price-batch";
+import { PRICE_KIND } from "@/lib/party-price-kind";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { requireMutatedRow } from "@/lib/require-mutated-row";
 import {
   deleteParty,
   bulkDeleteParty,
-  upsertPartyPrice,
   updatePartyProductPriceNotes,
-  schedulePartyPriceChange,
   updatePartyPriceSchedule,
   cancelPartyPriceSchedule,
   addPartyPayment,
@@ -141,30 +141,10 @@ export async function upsertCustomerPrice(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const customerId = String(formData.get("customer_id") ?? "");
-  const productId = String(formData.get("product_id") ?? "");
-  const unitPrice = Number(formData.get("unit_price") ?? 0);
-  if (!customerId || !productId) {
-    return { error: "상품을 선택해주세요." };
-  }
-  if (unitPrice < 0) {
-    return { error: "단가는 0 이상이어야 합니다." };
-  }
-
   const supabase = await createClient();
-  const result = await upsertPartyPrice(
-    supabase,
-    "customer_product_prices",
-    "customer_id",
-    customerId,
-    productId,
-    "unit_price",
-    unitPrice,
-  );
-  if (result) return result;
-
-  revalidatePath(`/customers/${customerId}`);
-  return { success: "판매단가가 저장되었습니다." };
+  const result = await savePriceFromForm(supabase, "customer", formData, { scheduled: false });
+  if (result?.success) revalidatePath(`${PRICE_KIND.customer.pagePath}/${String(formData.get(PRICE_KIND.customer.partyField) ?? "")}`);
+  return result;
 }
 
 // 이 거래처+상품 조합에만 해당하는 특이사항(예: "여유분 5매 추가해서
@@ -196,40 +176,14 @@ export async function schedulePriceChange(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const customerId = String(formData.get("customer_id") ?? "");
-  const productId = String(formData.get("product_id") ?? "");
-  const newUnitPrice = Number(formData.get("new_unit_price") ?? 0);
-  const effectiveDate = String(formData.get("effective_date") ?? "");
-
-  if (!customerId || !productId || !effectiveDate) {
-    return { error: "상품과 적용일을 모두 입력해주세요." };
-  }
-  if (newUnitPrice < 0) {
-    return { error: "단가는 0 이상이어야 합니다." };
-  }
-  const today = todayKstStr();
-  if (effectiveDate <= today) {
+  // 예약은 내일 이후 날짜만(오늘·과거는 즉시 반영과 같으니 [단가 저장]을 쓰게 한다).
+  if (String(formData.get("effective_date") ?? "") <= todayKstStr()) {
     return { error: "적용일은 내일 이후 날짜여야 합니다." };
   }
-
   const supabase = await createClient();
-  const user = await getUser();
-
-  const result = await schedulePartyPriceChange(
-    supabase,
-    "price_change_schedules",
-    "customer_id",
-    customerId,
-    productId,
-    "new_unit_price",
-    newUnitPrice,
-    effectiveDate,
-    user?.id ?? null,
-  );
-  if (result) return result;
-
-  revalidatePath(`/customers/${customerId}`);
-  return { success: "단가 변경을 예약했습니다." };
+  const result = await savePriceFromForm(supabase, "customer", formData, { scheduled: true });
+  if (result?.success) revalidatePath(`${PRICE_KIND.customer.pagePath}/${String(formData.get(PRICE_KIND.customer.partyField) ?? "")}`);
+  return result;
 }
 
 // 아직 적용되지 않은 예약의 변경 단가/적용일을 고친다. 취소 후 다시

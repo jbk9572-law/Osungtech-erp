@@ -21,6 +21,14 @@ describe("단가 입력·일괄 계산", () => {
     expect(applyBulkOp(null, null, "percent", 10)).toBeNull();
     expect(applyBulkOp(null, null, "set", 500)).toBe(500);
   });
+  it("반올림 단위: 1원·10원·100원, 소수 둘째 자리", () => {
+    expect(applyBulkOp(73500, null, "percent", 5, 10)).toBe(77180); // 77175 → 10원 단위
+    expect(applyBulkOp(1234, null, "percent", 0, 100)).toBe(1200);
+    expect(applyBulkOp(1250, null, "amount", 49, 100)).toBe(1300);
+    expect(applyBulkOp(99.4, null, "percent", 0, 1)).toBe(99);
+    expect(applyBulkOp(10, null, "amount", -5000, 10)).toBe(0);
+    expect(applyBulkOp(1.25, null, "percent", 10, 0)).toBe(1.38);
+  });
   it("소수 단가(식품·kg)도 유지", () => {
     expect(applyBulkOp(1.25, null, "percent", 10)).toBe(1.38);
   });

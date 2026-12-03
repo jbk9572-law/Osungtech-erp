@@ -9,6 +9,8 @@ import { fetchAllRows, fetchLimitedRows } from "@/lib/fetch-all-rows";
 import { matchesSearch } from "@/lib/search-match";
 import { formatNumber } from "@/lib/format-number";
 import { PartyPriceSection } from "@/components/party-price-section";
+import { PriceBulkEntry } from "@/components/price-bulk-entry";
+import { getCurrentActor } from "@/lib/current-actor";
 
 const DEFAULT_LIST_LIMIT = 300;
 const LIST_LIMIT_STEP = 300;
@@ -32,6 +34,7 @@ async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: stri
   const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_LIST_LIMIT;
   const keyword = q?.trim().toLowerCase();
   const supabase = await createClient();
+  const { isManagerOrAdmin } = await getCurrentActor(supabase);
 
   // 검색이 없으면 최근 등록순 상한(limit)까지만(CPU 한도), 검색이 있으면 전체에서 찾는다 — 클래식과 같은 기준.
   let allProducts: ProductQueryRow[];
@@ -97,6 +100,7 @@ async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: stri
       search={<ListSearchForm formId="products-search-form" q={q} placeholder="상품명, SKU, 규격 검색" ariaLabel="품목 검색" resetHref="/products" hideSubmit />}
       columns={[{ label: "SKU" }, { label: "품목명" }, { label: "규격" }, { label: "단위" }, { label: "판매가", num: true }, { label: "구분" }]}
       rows={rows}
+      selectionAction={<PriceBulkEntry canEdit={isManagerOrAdmin} />}
       panelAriaLabel="선택한 품목 상세"
       hasMore={!keyword && hasMore}
       moreHref={`/products?${moreParams.toString()}`}

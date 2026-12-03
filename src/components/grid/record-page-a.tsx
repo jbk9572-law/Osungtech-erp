@@ -25,6 +25,7 @@ export function RecordPageA({
   moreStep,
   emptyMessage,
   bulkDelete,
+  selectionAction,
   newHref,
   excelHref,
 }: {
@@ -47,6 +48,8 @@ export function RecordPageA({
   moreStep: number;
   emptyMessage: string;
   bulkDelete?: ComponentProps<typeof RecordListA>["bulkDelete"];
+  /** 체크한 행에 대한 화면 고유 작업 버튼(RecordListA 참고). */
+  selectionAction?: ComponentProps<typeof RecordListA>["selectionAction"];
   /** 신규 버튼 주소 — 기본은 `${basePath}/new`. */
   newHref?: string;
   /** 전체 목록 엑셀 내려받기 경로 — 없으면 [엑셀] 버튼을 그리지 않는다. */
@@ -71,6 +74,7 @@ export function RecordPageA({
         panelEmptyText="행을 선택하면 상세가 여기에 보입니다."
         emptyMessage={emptyMessage}
         bulkDelete={bulkDelete}
+        selectionAction={selectionAction}
         searchFormId={searchFormId}
         newHref={newHref ?? `${basePath}/new`}
         newLabel={newLabel}

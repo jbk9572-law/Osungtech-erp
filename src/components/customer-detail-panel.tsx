@@ -28,6 +28,8 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { applyDuePriceSchedules } from "@/lib/price-schedule";
 import { getCustomerBalance } from "@/lib/ar-ap";
 import { canViewPage } from "@/lib/department-page-access";
+import { getCurrentActor } from "@/lib/current-actor";
+import { PartyPriceEditButton } from "@/components/party-price-edit-button";
 import { formatKstDate, todayKstStr } from "@/lib/kst-date";
 import { formatNumOrDash } from "@/lib/format-num-or-dash";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
@@ -41,6 +43,7 @@ import { formatNumber } from "@/lib/format-number";
 // 군데(여기)에만 있고, 어느 경로로 열렸는지에 따라 감싸는 틀만 다르다.
 export async function CustomerDetailPanel({ id }: { id: string }) {
   const supabase = await createClient();
+  const { isManagerOrAdmin: canEditPrice } = await getCurrentActor(supabase);
 
   // 이 거래처 화면을 열 때마다, 오늘 이미 도래한 단가 예약을 먼저 반영한다
   // (별도 크론 없이 "그 날짜가 된 뒤 누군가 화면을 열면 그때 적용"되는 방식).
@@ -285,8 +288,17 @@ export async function CustomerDetailPanel({ id }: { id: string }) {
           <span className="erp-detail-tab active">판매단가 등록/수정</span>
         </div>
         <div className="erp-detail-body">
-          <PageGuide>같은 상품에 새 단가를 등록하면 기존 단가는 최신 단가로 자동 갱신됩니다.</PageGuide>
-          <CustomerPriceForm customerId={customer.id} products={products ?? []} />
+          {canEditPrice ? (
+            <>
+              <PageGuide>같은 상품에 새 단가를 등록하면 기존 단가는 최신 단가로 자동 갱신됩니다. 여러 품목을 한 번에 바꾸려면 [품목 전체 단가 일괄 변경]을 쓰세요.</PageGuide>
+              <CustomerPriceForm customerId={customer.id} products={products ?? []} />
+              <div className="erp-u-mt-8">
+                <PartyPriceEditButton kind="customer" partyId={customer.id} partyName={customer.name} />
+              </div>
+            </>
+          ) : (
+            <PageGuide>단가 등록·수정은 관리자·매니저만 할 수 있습니다.</PageGuide>
+          )}
         </div>
       </div>
 
@@ -298,13 +310,15 @@ export async function CustomerDetailPanel({ id }: { id: string }) {
           <p className="mb-3 text-xs erp-u-muted">
             지정한 날짜가 되면 자동으로 위 판매단가에 반영됩니다(그 전까지는 기존 단가 그대로 적용).
           </p>
-          <PriceScheduleForm
+          {canEditPrice && (
+            <PriceScheduleForm
             action={schedulePriceChange}
             partyIdField="customer_id"
             partyId={customer.id}
             unitFieldName="new_unit_price"
             products={products ?? []}
           />
+          )}
 
           {schedules && schedules.length > 0 && (
             <div className="mt-3 flex flex-col gap-1.5">
