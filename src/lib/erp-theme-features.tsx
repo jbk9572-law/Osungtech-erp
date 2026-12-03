@@ -34,10 +34,9 @@ function subscribeSideSplit(onChange: () => void) {
   return () => mq.removeEventListener("change", onChange);
 }
 
-/** 목록 날짜 표시 함수 — 모던 틀은 "26.11.18"(YY.MM.DD), 클래식은 기존 "2026. 11. 18." 그대로(클래식은 동결). 두 테마가 같이 쓰는 목록 부품이 쓴다. */
+/** 목록 날짜 표시 함수 — "26.11.18"(YY.MM.DD). 목록 부품이 같이 쓴다. */
 export function useListDateFormat(): (value: Parameters<typeof formatKstDate>[0] | null | undefined) => string {
-  const { appChrome } = useThemeFeatures();
-  return appChrome ? formatShortDate : (v) => (v === null || v === undefined || v === "" ? "-" : formatKstDate(v));
+  return formatShortDate;
 }
 
 /** 목록에서 행을 누르면 "이동" 대신 "오른쪽 패널에 선택"으로 동작할지 — 테마 기능이 켜졌고 패널이 보이는 폭일 때만 true(서버 렌더·좁은 화면은 false = 기존처럼 이동). */

@@ -6,28 +6,11 @@ import { printInPlace } from "@/lib/print-in-place";
 import { startRouteProgress } from "@/lib/route-progress";
 import { shouldAllowNavigation } from "@/lib/nav-guard";
 import { useModalClose, useSetModalCloseHref } from "@/lib/modal-context";
-import { KeyboardHintBar } from "@/components/erp/keyboard-hint-bar";
-import { useThemeFeatures } from "@/lib/erp-theme-features";
 
 type ShortcutAction =
   | { href: string; newTab?: boolean }
   | { submitFormSelector: string }
   | { printHref: string };
-
-// shortcuts prop에 실제로 들어있는 키만, 항상 같은 순서로 라벨링한다 —
-// 화면마다 직접 힌트바 문구를 적어주는 대신 여기 한 곳에서만 매핑을
-// 관리하면, 새 화면이 KeyboardShortcuts를 쓰는 순간 힌트바도 자동으로
-// 따라온다(키 이름과 실제 동작이 어긋날 일이 없다).
-const HINT_LABELS: Record<string, string> = {
-  F2: "신규",
-  F4: "수정",
-  F5: "검색",
-  F7: "저장",
-  F8: "내보내기",
-  F9: "인쇄",
-  Escape: "닫기",
-};
-const HINT_ORDER = ["F2", "F4", "F5", "F7", "F8", "F9", "Escape"];
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -38,20 +21,8 @@ function isEditableTarget(target: EventTarget | null): boolean {
 // 목록/상세 페이지(서버 컴포넌트)에 얹어서 F2/F5/F9/ESC 같은 라벨이 실제
 // 키 입력에도 반응하게 만드는 컴포넌트. 페이지 자체는 서버 컴포넌트로 두고
 // 이 조그만 클라이언트 컴포넌트만 끼워 넣는다.
-export function KeyboardShortcuts({
-  shortcuts,
-  hideHintBar,
-}: {
-  shortcuts: Partial<Record<string, ShortcutAction>>;
-  // 플랫폼 관리자 고객사 화면처럼, 힌트바를 본문 맨 위에 독립된 박스로
-  // 띄우는 대신 제목 줄 안에 같이 녹여 넣고 싶은 화면을 위한 탈출구 —
-  // 키 입력 처리/힌트 라벨 계산 로직(아래)은 그대로 쓰고, 기본
-  // KeyboardHintBar 렌더링만 끈다. 호출하는 쪽이 같은 shortcuts로 직접
-  // 힌트를 그린다(예: platform-admin/page.tsx의 제목 줄).
-  hideHintBar?: boolean;
-}) {
+export function KeyboardShortcuts({ shortcuts }: { shortcuts: Partial<Record<string, ShortcutAction>> }) {
   const router = useRouter();
-  const { appChrome } = useThemeFeatures();
   // 모달 안에서 물리 Escape 키가 눌리면 registration-modal-shell.tsx가
   // 이 컴포넌트와 별개로(둘 다 window에 keydown 리스너를 건다) 자기
   // 자신의 close()를 이미 호출한다. 예전엔 여기서도 closeModal()을 또
@@ -118,11 +89,6 @@ export function KeyboardShortcuts({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [shortcuts, router, closeModal]);
 
-  const items = HINT_ORDER.filter((key) => shortcuts[key]).map((key) => ({
-    key: key === "Escape" ? "Esc" : key === "F2" ? "Ctrl+Enter" : key,
-    label: HINT_LABELS[key],
-  }));
-  // 모던 틀은 버튼에 단축키가 적혀 있고 하단 상태줄에 힌트가 있어, 화면 맨 위의 따로 뜬 단축키 줄은 그리지 않는다.
-  if (hideHintBar || appChrome || items.length === 0) return null;
-  return <KeyboardHintBar items={items} />;
+  // 화면 맨 위의 따로 뜬 단축키 줄은 없다 — 버튼에 단축키가 적혀 있고 하단 상태줄에 힌트가 있다.
+  return null;
 }

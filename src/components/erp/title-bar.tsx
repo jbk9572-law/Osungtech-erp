@@ -8,7 +8,6 @@ import { signOut } from "@/app/login/actions";
 import { LogoutButton } from "@/components/erp/logout-button";
 import { MENU_ITEMS } from "@/lib/erp-menu";
 import { findByLongestPrefix } from "@/lib/route-match";
-import { useThemeFeatures } from "@/lib/erp-theme-features";
 import { QUICK_SEARCH_EVENT } from "@/lib/quick-search-event";
 import { useClickOutside } from "@/lib/use-click-outside";
 import { useEscapeToClose } from "@/lib/use-escape-to-close";
@@ -85,7 +84,6 @@ export function TitleBar({
   tools?: ReactNode;
 }) {
   const pathname = usePathname();
-  const { appChrome } = useThemeFeatures();
   const menuLabel = findByLongestPrefix(SECTION_LABEL, pathname, (s) => s.prefix)?.label ?? "";
   const today = formatKstDate(new Date(), {
     year: "numeric",
@@ -114,7 +112,7 @@ export function TitleBar({
         </Link>
         <span className="erp-titlebar-menu">{menuLabel}</span>
       </div>
-      {appChrome && !isMobile ? (
+      {!isMobile ? (
         <div className="erp-titlebar-right">
           {tools}
           <button

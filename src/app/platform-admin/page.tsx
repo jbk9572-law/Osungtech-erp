@@ -111,7 +111,6 @@ export default async function PlatformAdminPage({
           넣는다(아래 h1 옆). */}
       <KeyboardShortcuts
         shortcuts={{ F2: { href: newHref }, Escape: { href: selectedId ? newHref : "/dashboard" } }}
-        hideHintBar
       />
       {/* "플랫폼 관리 > 고객사"를 제목 문자열에 그대로 꿰매 넣던 걸
           (7개 화면이 전부 똑같은 패턴으로 복붙하고 있었다) ListPageHeader가

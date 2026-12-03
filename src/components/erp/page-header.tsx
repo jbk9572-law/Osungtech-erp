@@ -66,22 +66,13 @@ export function SplitListFiller({
 // 쉬웠다. 이 레이아웃을 쓰는 화면은 전부 이 컴포넌트만 쓴다.
 // 제목(왼쪽) + 툴바(오른쪽) 한 줄 헤더 — 모던 테마의 A/B형 화면 공통 제목줄. 화면마다 `erp-page-toolbar erp-detail-header-row` 마크업을 다시 짜지 않는다.
 export function ListTitleBar({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
-  // 모던 틀(시안 A·B형): 화면 이름은 상단바 경로·탭에 이미 있고 제목 박스는 없다 — 제목은 화면 낭독용으로만 남기고,
+  // 시안 A·B형: 화면 이름은 상단바 경로·탭에 이미 있고 제목 박스는 없다 — 제목은 화면 낭독용으로만 남기고,
   // 화면이 넘긴 버튼은 시안의 도구 줄 자리에 둔다.
-  const { appChrome } = useThemeFeatures();
-  if (appChrome) {
-    return (
-      <>
-        <h1 className="erp-h1 erp-sr-only">{title}</h1>
-        {actions && <ListToolbar actions={actions} />}
-      </>
-    );
-  }
   return (
-    <div className="erp-page-toolbar erp-detail-header-row">
-      <h1 className="erp-h1">{title}</h1>
-      {actions && <div className="erp-toolbar erp-u-mb-0">{actions}</div>}
-    </div>
+    <>
+      <h1 className="erp-h1 erp-sr-only">{title}</h1>
+      {actions && <ListToolbar actions={actions} />}
+    </>
   );
 }
 
@@ -102,12 +93,12 @@ export function ListPageHeader({
   description?: ReactNode;
 }) {
   // 모던 테마는 제목 줄 오른쪽에 툴바를 둔다(A/B형 공통 제목줄과 같은 모양) — 클래식은 기존 그대로(제목 아래 툴바).
-  const { listSidePanel, appChrome } = useThemeFeatures();
+  const { listSidePanel } = useThemeFeatures();
   const inModal = useModalClose() !== null;
   if (listSidePanel) {
     // 모던 틀: "새 ○○" 같은 버튼은 제목줄 오른쪽이 아니라 모든 목록 화면 공통의 도구 줄에 둔다(R-007). 모달 안의 화면은 제자리.
-    const merged = actionsInFilterBar && appChrome && !inModal;
-    const toolbarActions = appChrome && !inModal && !merged && actions;
+    const merged = actionsInFilterBar && !inModal;
+    const toolbarActions = !inModal && !merged && actions;
     return (
       <>
         {eyebrow && <span className="erp-eyebrow">{eyebrow}</span>}
