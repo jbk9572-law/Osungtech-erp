@@ -92,33 +92,22 @@ export function ListPageHeader({
   eyebrow?: ReactNode;
   description?: ReactNode;
 }) {
-  // 모던 테마는 제목 줄 오른쪽에 툴바를 둔다(A/B형 공통 제목줄과 같은 모양) — 클래식은 기존 그대로(제목 아래 툴바).
-  const { listSidePanel } = useThemeFeatures();
   const inModal = useModalClose() !== null;
-  if (listSidePanel) {
-    // 모던 틀: "새 ○○" 같은 버튼은 제목줄 오른쪽이 아니라 모든 목록 화면 공통의 도구 줄에 둔다(R-007). 모달 안의 화면은 제자리.
-    const merged = actionsInFilterBar && !inModal;
-    const toolbarActions = !inModal && !merged && actions;
-    return (
-      <>
-        {eyebrow && <span className="erp-eyebrow">{eyebrow}</span>}
-        <div className="erp-page-head">
-          <h1 className="erp-h1">{title}</h1>
-          {actions && !toolbarActions && !merged && <div className="erp-page-head-actions">{actions}</div>}
-        </div>
-        {toolbarActions && <ListToolbar actions={actions} />}
-        {description && <p className="erp-page-desc erp-u-mb-12">{description}</p>}
-      </>
-    );
-  }
+  // 모던 틀: "새 ○○" 같은 버튼은 제목줄 오른쪽이 아니라 모든 목록 화면 공통의 도구 줄에 둔다(R-007). 모달 안의 화면은 제자리.
+  const merged = actionsInFilterBar && !inModal;
+  const toolbarActions = !inModal && !merged && actions;
   return (
     <>
       {eyebrow && <span className="erp-eyebrow">{eyebrow}</span>}
-      <h1 className="mb-3 erp-h1">{title}</h1>
-      {description && <p className="erp-page-desc erp-u-mb-12" style={{ marginTop: -8 }}>{description}</p>}
-      {actions && <div className="erp-toolbar">{actions}</div>}
+      <div className="erp-page-head">
+        <h1 className="erp-h1">{title}</h1>
+        {actions && !toolbarActions && !merged && <div className="erp-page-head-actions">{actions}</div>}
+      </div>
+      {toolbarActions && <ListToolbar actions={actions} />}
+      {description && <p className="erp-page-desc erp-u-mb-12">{description}</p>}
     </>
   );
+
 }
 
 // 상세 화면 공통 헤더 — 제목과 툴바가 한 줄에 나란히 오고, 그 아래

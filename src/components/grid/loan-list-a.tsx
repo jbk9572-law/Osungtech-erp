@@ -7,7 +7,7 @@ import { GridBadge, type BadgeTone } from "@/components/grid/badge";
 import { DetailSideShell, type SideContent } from "@/components/grid/detail-side-shell";
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { SortableTh } from "@/components/grid/sheet-parts";
 import { formatNumber } from "@/lib/format-number";
@@ -40,7 +40,6 @@ const NUM_COLS = new Set([3]);
 // 등록은 매출 전표 등록의 "일시반출" 탭 — 이 화면은 장부를 보고 반납·취소를 처리하는 곳이다.
 export function LoanListA({ rows, history }: { rows: LoanListRow[]; history: boolean }) {
   const sideSplit = useSideSplit();
-  const sheetCards = useSheetCards();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
 
@@ -140,7 +139,7 @@ export function LoanListA({ rows, history }: { rows: LoanListRow[]; history: boo
 
       <div className="erp-row-card-list">
         {ordered.map((l) => (
-          <SheetCard key={l.id} href="/inventory/loans" onOpen={sheetCards ? () => setSheetId(l.id) : null}>
+          <SheetCard key={l.id} href="/inventory/loans" onOpen={() => setSheetId(l.id)}>
             <div className="erp-row-card-head">
               <span className="erp-row-card-partner">{l.customerName ?? "반출처 없음"}</span>
               <span className="erp-row-card-date">{l.loanDate}</span>
@@ -154,7 +153,7 @@ export function LoanListA({ rows, history }: { rows: LoanListRow[]; history: boo
         ))}
         {ordered.length === 0 && <p className="erp-grid-empty">{history ? "이 기간에 일시반출이 없습니다." : "반출 중인 물건이 없습니다."}</p>}
       </div>
-      {sheetCards && sheetRow && (
+      {sheetRow && (
         <MobileDetailSheet onClose={() => setSheetId(null)}>
           <DetailSideShell ariaLabel="일시반출 상세" emptyText="" content={contentOf(sheetRow)} />
         </MobileDetailSheet>

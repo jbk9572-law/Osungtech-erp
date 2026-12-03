@@ -6,28 +6,14 @@ import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader, FormSection } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
-import { KpiStripFrame } from "@/components/erp/kpi-strip-frame";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
-import { getTenantTheme } from "@/lib/tenant-theme";
-import { getThemeFeatures } from "@/lib/erp-theme-config";
 import { ClockInOutPanel } from "@/components/clock-in-out-panel";
-import { LeaveRequestForm } from "@/components/leave-request-form";
-import { AttendanceCorrectionForm } from "@/components/attendance-correction-form";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { InlineConfirmDelete } from "@/components/inline-confirm-delete";
 import { LeaveDecisionButton } from "@/components/leave-decision-button";
-import {
-  clockIn,
-  clockOut,
-  requestLeave,
-  decideLeaveRequest,
-  cancelLeaveRequest,
-  requestAttendanceCorrection,
-  cancelAttendanceCorrection,
-} from "@/app/(dashboard)/hr/actions";
+import { clockIn, clockOut, decideLeaveRequest, cancelLeaveRequest, cancelAttendanceCorrection } from "@/app/(dashboard)/hr/actions";
 import { formatKstTime, todayKstStr } from "@/lib/kst-date";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { buildOrgTree } from "@/lib/org-chart";
 import { haversineDistanceMeters } from "@/lib/geo";
 import { LEAVE_UNIT_LABEL, type LeaveUnit } from "@/lib/leave-unit";
 import { getWeekRange, sumWorkedHours, weeklyHoursTone, WEEKLY_HOURS_WARNING } from "@/lib/weekly-hours";
@@ -46,8 +32,6 @@ export default async function AttendancePage() {
   await requireFeatureEnabled(supabase, "hr");
   const user = await getUser();
   const { isAdmin } = await getCurrentActor(supabase);
-  // 테마 기능(오른쪽 연차 패널) — 서버에서 이 회사 테마를 읽어 그 기능이 켜진 회사에서만 패널을 그린다.
-  const sidePanel = getThemeFeatures(await getTenantTheme(supabase)).listSidePanel;
   const today = todayKstStr();
   const year = Number(today.slice(0, 4));
   const week = getWeekRange(today);
@@ -57,9 +41,7 @@ export default async function AttendancePage() {
     { data: myLeaves },
     { data: myCorrections },
     { data: balance },
-    departments,
     profiles,
-    presetsRaw,
     { data: company },
     myWeekRecords,
   ] = await Promise.all([
@@ -84,14 +66,8 @@ export default async function AttendancePage() {
         .order("created_at", { ascending: false })
         .limit(50),
       supabase.from("leave_balances").select("total_days").eq("user_id", user!.id).eq("year", year).maybeSingle(),
-      fetchAllRows<{ id: string; name: string; parent_department_id: string | null; sort_order: number }>((from, to) =>
-        supabase.from("departments").select("id, name, parent_department_id, sort_order").order("sort_order").range(from, to),
-      ),
       fetchAllRows<{ id: string; full_name: string | null; position_title: string | null; department_id: string | null }>(
         (from, to) => supabase.from("profiles").select("id, full_name, position_title, department_id").order("full_name").range(from, to),
-      ),
-      fetchAllRows<{ id: string; name: string; approver_ids: string[]; reference_ids: string[] }>((from, to) =>
-        supabase.from("approval_line_presets").select("id, name, approver_ids, reference_ids").order("name").range(from, to),
       ),
       supabase.from("company_profile").select("office_lat, office_lng, office_radius_m").maybeSingle(),
       fetchAllRows<{ clock_in_at: string | null; clock_out_at: string | null }>((from, to) =>
@@ -133,13 +109,8 @@ export default async function AttendancePage() {
         .limit(100)
     : { data: [] as never[] };
 
-  const orgTree = buildOrgTree(
-    departments.map((d) => ({ id: d.id, name: d.name, parentDepartmentId: d.parent_department_id, sortOrder: d.sort_order })),
-    profiles.map((p) => ({ id: p.id, fullName: p.full_name, positionTitle: p.position_title, departmentId: p.department_id })),
-  );
   const profileNameById: Record<string, string> = {};
   for (const p of profiles) profileNameById[p.id] = p.full_name || "구성원";
-  const presets = presetsRaw.map((p) => ({ id: p.id, name: p.name, approverIds: p.approver_ids, referenceIds: p.reference_ids }));
 
   const usedThisYear = (myLeaves ?? [])
     .filter((l) => l.status === "approved" && l.start_date.startsWith(String(year)))
@@ -184,15 +155,13 @@ export default async function AttendancePage() {
       <ListPageHeader
         title="인사관리 > 근태"
         actions={
-          sidePanel ? (
-            <>
-              <NewButton href="/hr/attendance/leave/new">휴가 신청</NewButton>
-              {/* check-new-button:ignore 보조 신청 버튼(휴가 신청이 기본) */}
-              <GuardedLink href="/hr/attendance/correction/new" className="erp-btn">
-                근태 정정 신청
-              </GuardedLink>
-            </>
-          ) : undefined
+          <>
+            <NewButton href="/hr/attendance/leave/new">휴가 신청</NewButton>
+            {/* check-new-button:ignore 보조 신청 버튼(휴가 신청이 기본) */}
+            <GuardedLink href="/hr/attendance/correction/new" className="erp-btn">
+              근태 정정 신청
+            </GuardedLink>
+          </>
         }
       />
 
@@ -203,126 +172,53 @@ export default async function AttendancePage() {
         결재선을 타므로, 진행 상황은 기안함에서도 확인할 수 있습니다.
       </PageGuide>
 
-      {sidePanel ? (
-        // 모던: 출근 · 퇴근 · 연차 · 주간 근무시간을 같은 폭 4칸 한 줄로
-        <ClockInOutPanel
-        clockedIn={!!todayRecord?.clock_in_at}
-        clockedOut={!!todayRecord?.clock_out_at}
-        clockInTime={fmtTime(todayRecord?.clock_in_at ?? null)}
-        clockOutTime={fmtTime(todayRecord?.clock_out_at ?? null)}
-        clockInLocation={todayRecord?.clock_in_at ? describeLocation(todayRecord.clock_in_lat, todayRecord.clock_in_lng) : null}
-        clockOutLocation={todayRecord?.clock_out_at ? describeLocation(todayRecord.clock_out_lat, todayRecord.clock_out_lng) : null}
-        clockInAction={clockIn}
-        clockOutAction={clockOut}
-        >
-          <div className="erp-home-panel erp-kpi-card">
-            <div className="erp-kpi-label">{year}년 연차</div>
-            <div className="erp-kpi-trio">
-              <div>
-                <span>총</span>
-                <b>{formatNumber(totalDays)}일</b>
-              </div>
-              <div>
-                <span>사용</span>
-                <b>{formatNumber(usedThisYear)}일</b>
-              </div>
-              <div>
-                <span>잔여</span>
-                <b className={remaining < 0 ? "erp-u-danger" : "is-ok"}>{formatNumber(remaining)}일</b>
-              </div>
-            </div>
-            <div className="erp-kpi-foot">
-              진행 중 신청 {formatNumber((myLeaves ?? []).filter((l) => l.status === "pending").length)}건 · <Link href="/approvals">전자결재 기안함 ›</Link>
-            </div>
-          </div>
-          <div className="erp-home-panel erp-kpi-card">
-            <div className="erp-kpi-label">
-              이번주 근무시간 ({week.start.slice(5)}~{week.end.slice(5)})
-            </div>
-            <div className={myWeekTone === "danger" ? "erp-kpi-value erp-u-danger" : "erp-kpi-value"}>
-              {formatNumber(myWeekHours)}시간
-              {myWeekTone !== "ok" && (
-                <GridBadge tone={myWeekTone === "danger" ? "danger" : "warn"} className="erp-u-ml-6">
-                  {myWeekTone === "danger" ? "52시간 초과" : "초과 주의"}
-                </GridBadge>
-              )}
-            </div>
-            <div className="erp-kpi-foot">주 {WEEKLY_HOURS_WARNING}시간 이상이면 주의, 52시간 초과는 위반</div>
-          </div>
-        </ClockInOutPanel>
-      ) : (
-        <>
+      {/* 출근 · 퇴근 · 연차 · 주간 근무시간을 같은 폭 4칸 한 줄로 */}
       <ClockInOutPanel
-        clockedIn={!!todayRecord?.clock_in_at}
-        clockedOut={!!todayRecord?.clock_out_at}
-        clockInTime={fmtTime(todayRecord?.clock_in_at ?? null)}
-        clockOutTime={fmtTime(todayRecord?.clock_out_at ?? null)}
-        clockInLocation={todayRecord?.clock_in_at ? describeLocation(todayRecord.clock_in_lat, todayRecord.clock_in_lng) : null}
-        clockOutLocation={todayRecord?.clock_out_at ? describeLocation(todayRecord.clock_out_lat, todayRecord.clock_out_lng) : null}
-        clockInAction={clockIn}
-        clockOutAction={clockOut}
-      />
-
-      <KpiStripFrame>
-      <div className="erp-kpi-row">
+      clockedIn={!!todayRecord?.clock_in_at}
+      clockedOut={!!todayRecord?.clock_out_at}
+      clockInTime={fmtTime(todayRecord?.clock_in_at ?? null)}
+      clockOutTime={fmtTime(todayRecord?.clock_out_at ?? null)}
+      clockInLocation={todayRecord?.clock_in_at ? describeLocation(todayRecord.clock_in_lat, todayRecord.clock_in_lng) : null}
+      clockOutLocation={todayRecord?.clock_out_at ? describeLocation(todayRecord.clock_out_lat, todayRecord.clock_out_lng) : null}
+      clockInAction={clockIn}
+      clockOutAction={clockOut}
+      >
         <div className="erp-home-panel erp-kpi-card">
-          <div className="erp-kpi-label">{year}년 연차 총일수</div>
-          <div className="erp-kpi-value">{formatNumber(totalDays)}일</div>
-        </div>
-        <div className="erp-home-panel erp-kpi-card">
-          <div className="erp-kpi-label">사용(승인 기준)</div>
-          <div className="erp-kpi-value erp-u-text">
-            {formatNumber(usedThisYear)}일
+          <div className="erp-kpi-label">{year}년 연차</div>
+          <div className="erp-kpi-trio">
+            <div>
+              <span>총</span>
+              <b>{formatNumber(totalDays)}일</b>
+            </div>
+            <div>
+              <span>사용</span>
+              <b>{formatNumber(usedThisYear)}일</b>
+            </div>
+            <div>
+              <span>잔여</span>
+              <b className={remaining < 0 ? "erp-u-danger" : "is-ok"}>{formatNumber(remaining)}일</b>
+            </div>
           </div>
-        </div>
-        <div className="erp-home-panel erp-kpi-card">
-          <div className="erp-kpi-label">잔여</div>
-          <div className="erp-kpi-value" style={{ color: remaining < 0 ? "var(--erp-danger)" : undefined }}>
-            {formatNumber(remaining)}일
+          <div className="erp-kpi-foot">
+            진행 중 신청 {formatNumber((myLeaves ?? []).filter((l) => l.status === "pending").length)}건 · <Link href="/approvals">전자결재 기안함 ›</Link>
           </div>
         </div>
         <div className="erp-home-panel erp-kpi-card">
           <div className="erp-kpi-label">
             이번주 근무시간 ({week.start.slice(5)}~{week.end.slice(5)})
           </div>
-          <div
-            className="erp-kpi-value"
-            style={{
-              color:
-                myWeekTone === "danger"
-                  ? "var(--erp-danger)"
-                  : myWeekTone === "warn"
-                    ? "var(--erp-warning)"
-                    : undefined,
-            }}
-          >
+          <div className={myWeekTone === "danger" ? "erp-kpi-value erp-u-danger" : "erp-kpi-value"}>
             {formatNumber(myWeekHours)}시간
             {myWeekTone !== "ok" && (
-              <GridBadge tone={myWeekTone === "danger" ? "danger" : "warn"} style={{ marginLeft: 6 }}>
+              <GridBadge tone={myWeekTone === "danger" ? "danger" : "warn"} className="erp-u-ml-6">
                 {myWeekTone === "danger" ? "52시간 초과" : "초과 주의"}
               </GridBadge>
             )}
           </div>
+          <div className="erp-kpi-foot">주 {WEEKLY_HOURS_WARNING}시간 이상이면 주의, 52시간 초과는 위반</div>
         </div>
-      </div>
-      </KpiStripFrame>
-        </>
-      )}
+      </ClockInOutPanel>
 
-      {!sidePanel && (
-        <>
-          <LeaveRequestForm action={requestLeave} today={today} orgTree={orgTree} presets={presets} profileNameById={profileNameById} />
-          <div className="erp-u-mt-14">
-            <AttendanceCorrectionForm
-              action={requestAttendanceCorrection}
-              today={today}
-              orgTree={orgTree}
-              presets={presets}
-              profileNameById={profileNameById}
-            />
-          </div>
-        </>
-      )}
 
       {isAdmin && teamWarnings.length > 0 && (
         <div className="erp-detail erp-u-mb-14">

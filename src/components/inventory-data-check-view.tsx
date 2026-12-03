@@ -8,7 +8,6 @@ import { PageGuide } from "@/components/erp/page-guide";
 import {
   MobileDetailSheet,
   SheetCard,
-  useSheetCards,
 } from "@/components/grid/mobile-detail-sheet";
 import { formatNumber } from "@/lib/format-number";
 import { formatKstDateTime } from "@/lib/kst-date";
@@ -250,7 +249,6 @@ export function InventoryDataCheckView({
       Number(y.count > 0) - Number(x.count > 0) ||
       (x.severity === "error" ? 0 : 1) - (y.severity === "error" ? 0 : 1),
   );
-  const sheetCards = useSheetCards();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const panel = (
@@ -480,14 +478,10 @@ export function InventoryDataCheckView({
                   <SheetCard
                     key={s.key}
                     href="/inventory/data-check"
-                    onOpen={
-                      sheetCards
-                        ? () => {
-                            setActiveKey(s.key);
-                            setSheetOpen(true);
-                          }
-                        : null
-                    }
+                    onOpen={() => {
+                      setActiveKey(s.key);
+                      setSheetOpen(true);
+                    }}
                   >
                     <div className="erp-row-card-head">
                       <span className="erp-row-card-partner">{s.label}</span>
@@ -545,7 +539,7 @@ export function InventoryDataCheckView({
           </aside>
         </div>
       )}
-      {sheetCards && sheetOpen && active && (
+      {sheetOpen && active && (
         <MobileDetailSheet onClose={() => setSheetOpen(false)}>
           {panel}
         </MobileDetailSheet>

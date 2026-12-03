@@ -9,13 +9,11 @@ export type ThemeFeatures = {
   defaultInvoiceForm: "A" | "B" | "N";
   /** 매출/매입 전표 등록 모달을 밀집 시트 구조(상태 칩 제목줄 + 하단 합계·저장 바)로 그린다. */
   voucherLayout: boolean;
-  /** 재고현황·미수금/미지급금현황에서 행을 누르면 이동하지 않고 오른쪽 상세 패널에 보여준다(넓은 화면만). */
-  listSidePanel: boolean;
   /** 목록 화면 새 틀(검색 박스 → 요약 → 도구 줄 → 표) — 도구 줄을 앱 틀 맨 위가 아니라 표 바로 위(내용 안)에 그린다. 모던 2에서만 켜서 미리 본다(design/REVISIONS.md R-008·R-003). */
   listFrameV2: boolean;
 };
 
-export const MODERN_FEATURES: ThemeFeatures = { defaultInvoiceForm: "N", voucherLayout: true, listSidePanel: true, listFrameV2: true };
+export const MODERN_FEATURES: ThemeFeatures = { defaultInvoiceForm: "N", voucherLayout: true, listFrameV2: true };
 
 export const DEFAULT_THEME = "grid-modern";
 

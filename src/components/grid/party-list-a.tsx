@@ -8,7 +8,7 @@ import { GridBadge } from "@/components/grid/badge";
 import { GridGroupHeaderRow } from "@/components/grid/group-header-row";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { BalanceSidePanel } from "@/components/grid/balance-side-panel";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
 import { useBulkDelete } from "@/components/erp/use-bulk-delete";
@@ -100,7 +100,6 @@ export function PartyListA({
   const { listFrameV2 } = useThemeFeatures();
   const [filter, setFilter] = useState<Filter>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const sheetCards = useSheetCards();
   const [sheetId, setSheetId] = useState<string | null>(null);
 
   const counts = useMemo(
@@ -293,7 +292,7 @@ export function PartyListA({
         {ordered.map((r) => {
           const { tone, label } = creditBadge(r);
           return (
-            <SheetCard key={r.id} href={`${hrefBase}/${r.id}`} onOpen={sheetCards ? () => setSheetId(r.id) : null}>
+            <SheetCard key={r.id} href={`${hrefBase}/${r.id}`} onOpen={() => setSheetId(r.id)}>
               <div className="erp-row-card-head">
                 <span className="erp-row-card-partner">{r.name}</span>
                 <GridBadge tone={tone}>{label}</GridBadge>
@@ -308,7 +307,7 @@ export function PartyListA({
         })}
         {!visible.length && <p className="erp-grid-empty">{emptyMessage}</p>}
       </div>
-      {sheetCards && sheetId && <MobileDetailSheet onClose={() => setSheetId(null)}>{renderPanel(ordered.find((r) => r.id === sheetId) ?? null)}</MobileDetailSheet>}
+      {sheetId && <MobileDetailSheet onClose={() => setSheetId(null)}>{renderPanel(ordered.find((r) => r.id === sheetId) ?? null)}</MobileDetailSheet>}
     </>
   );
 }

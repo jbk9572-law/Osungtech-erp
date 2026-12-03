@@ -6,7 +6,7 @@ import { ClickableRow } from "@/components/clickable-row";
 import { DetailSideShell, type SideContent } from "@/components/grid/detail-side-shell";
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { SortableTh } from "@/components/grid/sheet-parts";
 import { formatNumber } from "@/lib/format-number";
@@ -33,7 +33,6 @@ const NUM_COLS = new Set([3, 4]);
 export function TransferListA({ rows, backHref }: { rows: TransferListRow[]; backHref: string }) {
   const router = useRouter();
   const sideSplit = useSideSplit();
-  const sheetCards = useSheetCards();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
   const hrefOf = (id: string) => `/inventory/transfers/${id}?back=${backHref}`;
@@ -126,7 +125,7 @@ export function TransferListA({ rows, backHref }: { rows: TransferListRow[]; bac
 
       <div className="erp-row-card-list">
         {ordered.map((t) => (
-          <SheetCard key={t.id} href={hrefOf(t.id)} onOpen={sheetCards ? () => setSheetId(t.id) : null}>
+          <SheetCard key={t.id} href={hrefOf(t.id)} onOpen={() => setSheetId(t.id)}>
             <div className="erp-row-card-head">
               <span className="erp-row-card-partner">
                 {t.fromName} → {t.toName}
@@ -141,7 +140,7 @@ export function TransferListA({ rows, backHref }: { rows: TransferListRow[]; bac
         ))}
         {ordered.length === 0 && <p className="erp-grid-empty">이 기간에 등록된 창고 이동이 없습니다.</p>}
       </div>
-      {sheetCards && sheetRow && (
+      {sheetRow && (
         <MobileDetailSheet onClose={() => setSheetId(null)}>
           <DetailSideShell ariaLabel="창고 이동 상세" emptyText="" content={contentOf(sheetRow)} />
         </MobileDetailSheet>

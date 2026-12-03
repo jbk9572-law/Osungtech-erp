@@ -5,7 +5,7 @@ import { ClickableRow } from "@/components/clickable-row";
 import { DetailSideShell, type SideContent } from "@/components/grid/detail-side-shell";
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
-import { MobileDetailSheet, SheetCard, useSheetCards } from "@/components/grid/mobile-detail-sheet";
+import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { ListToolbar, NewButton } from "@/components/erp/list-toolbar";
@@ -43,7 +43,6 @@ export function InventoryCountListA({
   lastDaysAgo: number | null;
 }) {
   const sideSplit = useSideSplit();
-  const sheetCards = useSheetCards();
   const [activeRef, setActiveRef] = useState<string | null>(null);
   const [sheetRef, setSheetRef] = useState<string | null>(null);
   const active = sessions.find((s) => s.reference === activeRef) ?? null;
@@ -142,7 +141,7 @@ export function InventoryCountListA({
 
       <div className="erp-row-card-list">
         {sessions.map((s) => (
-          <SheetCard key={s.reference} href={detailHref(s)} onOpen={sheetCards ? () => setSheetRef(s.reference) : null}>
+          <SheetCard key={s.reference} href={detailHref(s)} onOpen={() => setSheetRef(s.reference)}>
             <div className="erp-row-card-head">
               <span className="erp-row-card-partner">{formatKstDateTime(s.createdAt)}</span>
               <span className="erp-row-card-date">{s.authorName ?? "-"}</span>
@@ -156,7 +155,7 @@ export function InventoryCountListA({
         ))}
         {sessions.length === 0 && <p className="erp-grid-empty">진행한 재고 실사가 없습니다.</p>}
       </div>
-      {sheetCards && sheet && (
+      {sheet && (
         <MobileDetailSheet onClose={() => setSheetRef(null)}>
           <DetailSideShell ariaLabel="실사 상세" emptyText="" content={contentOf(sheet)} />
         </MobileDetailSheet>

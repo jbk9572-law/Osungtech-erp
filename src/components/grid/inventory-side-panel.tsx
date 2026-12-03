@@ -6,7 +6,7 @@ import { formatNumber } from "@/lib/format-number";
 import { formatNumOrDash } from "@/lib/format-num-or-dash";
 import { useRowDetail } from "@/lib/use-row-detail";
 import { STOCK_STATUS_BADGE, type StockStatus } from "@/lib/stock-status";
-import type { ProductGridRow } from "@/components/product-grid-table";
+import type { ProductGridRow } from "@/lib/product-grid-row";
 import { stockBreakdown } from "@/lib/pending-stock";
 
 const TX_LABEL = { in: "입고", out: "출고", adjustment: "조정" } as const;
