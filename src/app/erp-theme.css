@@ -11493,6 +11493,9 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-price-edit-grid td.num .erp-input {
   text-align: right;
 }
+.erp-price-edit-grid td {
+  vertical-align: middle; /* 입력칸이 있는 줄에서 글자가 칸 위쪽에 붙어 보이지 않게 */
+}
 .erp-price-edit-grid tr.is-changed > td {
   background: var(--erp-warning-bg);
 }
@@ -11549,4 +11552,33 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-price-edit-paste-actions {
   display: flex;
   gap: var(--erp-space-2);
+}
+
+/* 단가 편집·일괄 변경 창 보충 (price-edit-modal) */
+.erp-price-edit-memo {
+  width: min(360px, 100%);
+}
+.erp-price-edit-base,
+.erp-price-edit-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+}
+.erp-price-edit-confirm {
+  margin-top: var(--erp-space-2);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  border: 1px solid var(--erp-warning-border);
+  border-radius: var(--erp-radius-xl, 0);
+  background: var(--erp-warning-bg);
+}
+.erp-price-edit-conflict {
+  margin: var(--erp-space-3) 0;
+  padding: var(--erp-space-3);
+  border: 1px solid var(--erp-warning-border);
+  border-radius: var(--erp-radius-xl, 0);
+  background: var(--erp-warning-bg);
+}
+.erp-price-edit-conflict ul {
+  margin: var(--erp-space-2) 0 0;
+  padding-left: 1.2em;
 }

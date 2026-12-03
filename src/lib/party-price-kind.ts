@@ -1,5 +1,5 @@
 // 거래처별 판매단가 / 공급처별 매입단가 — 두 쪽의 테이블·컬럼 이름 차이를 한 곳에 모은 표.
-// 품목 패널 [거래처별 단가] 구역·단가 편집 창·저장 함수가 모두 이 표 하나로 두 쪽을 처리한다(복붙 방지).
+// 품목 패널 [거래처별 단가] 구역·단가 편집/일괄 변경 창·저장 함수가 모두 이 표 하나로 두 쪽을 처리한다(복붙 방지).
 export type PriceKind = "customer" | "supplier";
 
 export const PRICE_KIND = {
@@ -13,6 +13,7 @@ export const PRICE_KIND = {
     partyLabel: "거래처",
     priceLabel: "판매단가",
     pagePath: "/customers",
+    hasBasePrice: true,
   },
   supplier: {
     partyTable: "suppliers",
@@ -24,6 +25,7 @@ export const PRICE_KIND = {
     partyLabel: "공급처",
     priceLabel: "매입단가",
     pagePath: "/suppliers",
+    hasBasePrice: false,
   },
 } as const;
 
@@ -31,7 +33,7 @@ export function isPriceKind(v: unknown): v is PriceKind {
   return v === "customer" || v === "supplier";
 }
 
-/** 한 품목에 대한 한 거래처(공급처)의 단가 상태 */
+/** 단가 표의 한 줄 — 한 품목에 대한 한 거래처(공급처)의 지금 단가와 대기 중인 예약 */
 export type PartyPriceRow = {
   partyId: string;
   partyName: string;
@@ -41,7 +43,22 @@ export type PartyPriceRow = {
   scheduled: { id: string; price: number; date: string } | null;
 };
 
-export type ProductPartyPrices = { basePrice: number | null; rows: PartyPriceRow[] };
+export type ProductPartyPrices = { basePrice: number | null; rows: PartyPriceRow[]; canEdit: boolean };
 
-/** 저장할 변경 한 줄 — date가 없거나 오늘 이전이면 즉시 반영, 내일 이후면 예약 */
-export type PartyPriceChange = { partyId: string; price: number; date: string | null };
+/** 여러 품목 × 거래처 표(일괄 변경 창) */
+export type PriceMatrix = {
+  products: { id: string; name: string; sku: string; spec: string | null; basePrice: number | null }[];
+  rows: (PartyPriceRow & { productId: string })[];
+  /** 한도(2,000줄)를 넘어 일부만 가져왔는가 */
+  truncated: boolean;
+  canEdit: boolean;
+};
+
+/** 저장할 변경 한 줄 — partyId 가 null 이면 품목의 기본 판매가. date 가 없거나 오늘 이전이면 즉시 반영, 내일 이후면 예약.
+ *  expected: 화면이 본 "현재 단가"(null = 등록 없음). 주면 저장 때 그 사이 다른 사람이 바꾼 줄은 건너뛴다. 안 주면(undefined) 검사하지 않는다. */
+export type PriceChange = { productId: string; partyId: string | null; price: number; date: string | null; expected?: number | null };
+
+export type BatchSkip = { productId: string; partyId: string | null; reason: string; expected: number | null; current: number | null; updatedAt: string | null; actor: string | null };
+export type BatchResult = { batchId: string | null; batchNo: number | null; applied: number; scheduled: number; base: number; unchanged: number; skipped: BatchSkip[] };
+export type BatchRecord = { id: string; batchNo: number; kind: PriceKind; memo: string | null; createdAt: string; createdByName: string | null; appliedCount: number; scheduledCount: number; baseCount: number; undoneAt: string | null; undoRestored: number | null; undoSkipped: number | null };
+export type UndoResult = { restored: number; skipped: number };

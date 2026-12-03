@@ -55,22 +55,6 @@ export async function bulkDeleteParty(
   return { failCount: results.filter((r) => r.error || !r.data || r.data.length === 0).length };
 }
 
-export async function upsertPartyPrice(
-  supabase: SupabaseServerClient,
-  table: "customer_product_prices" | "supplier_product_prices",
-  partyIdField: "customer_id" | "supplier_id",
-  partyId: string,
-  productId: string,
-  priceField: "unit_price" | "unit_cost",
-  priceValue: number,
-): Promise<ActionResult> {
-  const { error } = await dynamicTable(supabase, table).upsert(
-    { [partyIdField]: partyId, product_id: productId, [priceField]: priceValue },
-    { onConflict: `${partyIdField},product_id` },
-  );
-  return error ? { error: `저장에 실패했습니다: ${error.message}` } : null;
-}
-
 export async function updatePartyProductPriceNotes(
   supabase: SupabaseServerClient,
   table: "customer_product_prices" | "supplier_product_prices",
@@ -81,31 +65,7 @@ export async function updatePartyProductPriceNotes(
   return error ? { error: `저장에 실패했습니다: ${error.message}` } : null;
 }
 
-// 단가 예약(schedulePriceChange/schedulePurchasePriceChange) — 미래 적용
-// 단가를 별도 테이블에 쌓아두고, 그 날짜가 된 뒤 applyDuePriceSchedules가
-// 실제 단가 테이블에 반영한다(customers/suppliers 양쪽 다 "거래처+상품당
-// 최신 단가 하나"만 남기는 구조라 지금 당장 바꿀 수 없어서).
-export async function schedulePartyPriceChange(
-  supabase: SupabaseServerClient,
-  table: "price_change_schedules" | "purchase_price_change_schedules",
-  partyIdField: "customer_id" | "supplier_id",
-  partyId: string,
-  productId: string,
-  priceField: "new_unit_price" | "new_unit_cost",
-  priceValue: number,
-  effectiveDate: string,
-  createdBy: string | null,
-): Promise<ActionResult> {
-  const { error } = await dynamicTable(supabase, table).insert({
-    [partyIdField]: partyId,
-    product_id: productId,
-    [priceField]: priceValue,
-    effective_date: effectiveDate,
-    created_by: createdBy,
-  });
-  return error ? { error: `예약에 실패했습니다: ${error.message}` } : null;
-}
-
+// 단가 예약의 수정·취소(등록은 apply_price_batch 하나로 — party-price-batch.ts)
 export async function updatePartyPriceSchedule(
   supabase: SupabaseServerClient,
   table: "price_change_schedules" | "purchase_price_change_schedules",

@@ -7,7 +7,7 @@ import { PRICE_KIND, type PriceKind } from "@/lib/party-price-kind";
 import { changePercent, formatPercent } from "@/lib/party-price-calc";
 import { formatNumber } from "@/lib/format-number";
 import { useRowDetail } from "@/lib/use-row-detail";
-import { PartyPriceEditModal } from "@/components/party-price-edit-modal";
+import { PriceEditModal } from "@/components/price-edit-modal";
 
 const SHOWN_ROWS = 5;
 
@@ -54,21 +54,19 @@ export function PartyPriceSection({ kind, productId, productName }: { kind: Pric
         </>
       )}
       <div className="erp-u-mt-8">
-        <button type="button" className="erp-btn erp-u-w-full" onClick={() => setEditing(true)} disabled={loading || !data}>
+        <button type="button" className="erp-btn erp-u-w-full" onClick={() => setEditing(true)} disabled={loading || !data || !data.canEdit}>
           단가 편집 · 일괄 변경
         </button>
+        {data && !data.canEdit && <p className="erp-detail-side-note">단가 편집은 관리자·매니저만 할 수 있습니다.</p>}
       </div>
       {/* 포털: 모바일 상세 시트(아래에서 올라오는 창) 안에서 열어도 편집 창이 시트에 갇히지 않게 화면 맨 위 층에 그린다. */}
-      {editing && data && createPortal(
-        <PartyPriceEditModal
+      {editing && data?.canEdit && createPortal(
+        <PriceEditModal
           kind={kind}
-          productId={productId}
-          productName={productName}
-          data={data}
-          onClose={() => setEditing(false)}
-          onSaved={() => {
+          target={{ type: "products", productIds: [productId], title: productName }}
+          onClose={(changed) => {
             setEditing(false);
-            setVersion((v) => v + 1);
+            if (changed) setVersion((v) => v + 1);
           }}
         />,
         document.body,
