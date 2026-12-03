@@ -15,11 +15,18 @@ import { useEffect } from "react";
 export function PrintButton({ autoPrint = true }: { autoPrint?: boolean } = {}) {
   useEffect(() => {
     if (!autoPrint) return;
-    if (document.readyState === "complete") {
+    // 이 문서(창)에서 자동 인쇄는 한 번만 — 개발 모드의 효과 이중 실행·다시 그리기로 인쇄창이 연달아 뜨지 않게 한다.
+    const printOnce = () => {
+      const w = window as Window & { __erpAutoPrinted?: boolean };
+      if (w.__erpAutoPrinted) return;
+      w.__erpAutoPrinted = true;
       window.print();
+    };
+    if (document.readyState === "complete") {
+      printOnce();
       return;
     }
-    const handleLoad = () => window.print();
+    const handleLoad = () => printOnce();
     window.addEventListener("load", handleLoad);
     return () => window.removeEventListener("load", handleLoad);
   }, [autoPrint]);

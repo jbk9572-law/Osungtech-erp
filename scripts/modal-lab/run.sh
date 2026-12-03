@@ -13,15 +13,16 @@ cp -r "$ROOT/scripts/modal-lab/app" "$LAB/app"
 cp "$ROOT/scripts/modal-lab/next.config.js" "$ROOT/scripts/modal-lab/tsconfig.json" "$LAB/"
 echo '{"name":"modal-lab","private":true}' > "$LAB/package.json"
 mkdir -p "$LAB/src/lib" "$LAB/src/components/erp"
-for f in modal-context.tsx use-scroll-lock.ts nav-start.ts modal-origin.ts route-progress.ts soft-get-form.ts; do cp "$ROOT/src/lib/$f" "$LAB/src/lib/"; done
+for f in print-in-place.ts modal-context.tsx use-scroll-lock.ts nav-start.ts modal-origin.ts route-progress.ts soft-get-form.ts; do cp "$ROOT/src/lib/$f" "$LAB/src/lib/"; done
 cp "$ROOT/src/components/erp/registration-modal-shell.tsx" "$LAB/src/components/erp/"
+cp "$ROOT/src/components/print-button.tsx" "$LAB/src/components/"
 cp "$ROOT/src/app/erp-theme.css" "$LAB/app/erp-theme.css"
 ln -s "$ROOT/node_modules" "$LAB/node_modules"
 PORT="${LAB_PORT:-3210}"
 (cd "$LAB" && exec node node_modules/next/dist/bin/next dev --webpack -p "$PORT" > "$LAB/dev.log" 2>&1) &
 SRV=$!
 for i in $(seq 1 40); do curl -sf -o /dev/null "http://localhost:$PORT/list" && break; sleep 2; done
-for u in /list /item/1 /new /other; do curl -s -o /dev/null "http://localhost:$PORT$u"; done
+for u in /list /item/1 /new /other /print-page; do curl -s -o /dev/null "http://localhost:$PORT$u"; done
 cd "$ROOT"
 STATUS=0
 LAB_URL="http://localhost:$PORT" node scripts/modal-lab/matrix.mjs "$@" || STATUS=$?

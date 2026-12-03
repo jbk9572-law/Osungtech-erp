@@ -30,6 +30,22 @@ const ok = (c, msg) => (c ? true : msg);
   const openItem = async (p) => { await p.click("#open-item"); await W(p, 1500); };
   const closed = async (p) => { const s = await state(p); return s.modals === 0 && s.list === 1; };
 
+  await t("P1 모달 안 [인쇄] → 인쇄창 1번만, 모달 깜빡임 없음, 안 보이는 틀(iframe) 정리", async (p) => {
+    await p.addInitScript(() => { window.__prints = (window.__prints || 0); const orig = window.print; window.print = () => { (window.top || window).__printCount = ((window.top || window).__printCount || 0) + 1; }; });
+    await openItem(p);
+    await p.evaluate(() => { window.__dlgRemoved = 0; new MutationObserver((ms) => ms.forEach((m) => m.removedNodes.forEach((n) => { if (n.nodeType === 1 && (n.matches?.("[role=dialog]") || n.querySelector?.("[role=dialog]"))) window.__dlgRemoved++; }))).observe(document.body, { childList: true, subtree: true }); });
+    await p.click("#print"); await p.waitForTimeout(6000);
+    const r = await p.evaluate(() => ({ prints: window.__printCount || 0, removed: window.__dlgRemoved, iframes: document.querySelectorAll("iframe").length, visibleIframe: [...document.querySelectorAll("iframe")].some((f) => f.getBoundingClientRect().width > 1) }));
+    const s = await state(p);
+    return ok(r.prints === 1 && r.removed === 0 && s.modals === 1 && !r.visibleIframe, JSON.stringify({ ...r, s }));
+  });
+  await t("P2 인쇄 버튼 3번 연타 → 인쇄창은 1번만", async (p) => {
+    await p.addInitScript(() => { window.print = () => { (window.top || window).__printCount = ((window.top || window).__printCount || 0) + 1; }; });
+    await openItem(p);
+    await p.click("#print"); await p.click("#print"); await p.click("#print"); await p.waitForTimeout(6000);
+    const r = await p.evaluate(() => ({ prints: window.__printCount || 0, iframes: document.querySelectorAll("iframe").length }));
+    return ok(r.prints === 1, JSON.stringify(r));
+  });
   await t("01 열기 → 모달 1개, 주소 /item/1", async (p) => { await openItem(p); const s = await state(p); return ok(s.modals === 1 && s.url === "/item/1", JSON.stringify(s)); });
   await t("02 ✕ 버튼으로 닫기 → 목록, 모달 0", async (p) => { await openItem(p); await p.click(".erp-modal-window-close"); await W(p, 1500); const s = await state(p); return ok(s.modals === 0 && s.list === 1 && s.url === "/list", JSON.stringify(s)); });
   await t("03 Esc로 닫기(입력칸 밖 포커스)", async (p) => { await openItem(p); await p.locator('[role=dialog]').focus(); await p.keyboard.press("Escape"); await W(p, 1500); return ok(await closed(p), JSON.stringify(await state(p))); });
