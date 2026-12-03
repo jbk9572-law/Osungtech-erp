@@ -18,6 +18,7 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { SplitDetailEmpty, ListTitleBar } from "@/components/erp/page-header";
 import { CheckCircleIcon } from "@/components/erp/groupware-icons";
 import { SplitFilterColumn, type SplitFilterGroup } from "@/components/erp/split-filter-column";
+import { LoadMoreButton } from "@/components/erp/load-more-button";
 
 const DEFAULT_LIST_LIMIT = 300;
 const LIST_LIMIT_STEP = 300;
@@ -288,9 +289,9 @@ export default async function TodosPage({
           </div>
           {!keyword && hasMore && (
             <div className="erp-u-bt-border" style={{ padding: "var(--erp-space-3)" }}>
-              <Link href={moreHref} className="erp-btn" style={{ width: "100%" }}>
+              <LoadMoreButton href={moreHref} className="erp-btn erp-u-w-full">
                 더보기 (다음 {formatNumber(LIST_LIMIT_STEP)}건)
-              </Link>
+              </LoadMoreButton>
             </div>
           )}
         </section>

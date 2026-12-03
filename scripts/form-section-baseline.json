@@ -8,7 +8,6 @@
   "src/app/(dashboard)/sales/tax-invoices/export/page.tsx": 2,
   "src/app/(dashboard)/settings/support/page.tsx": 1,
   "src/app/(dashboard)/settings/users/[id]/page.tsx": 1,
-  "src/app/(dashboard)/subcontractor-payables/page.tsx": 1,
   "src/app/platform-admin/addons/page.tsx": 1,
   "src/app/platform-admin/announcements/page.tsx": 1,
   "src/app/platform-admin/plans/page.tsx": 1,

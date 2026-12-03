@@ -33,6 +33,9 @@ import { buildExtraFilter } from "@/lib/extra-filters";
 import { formatNumber } from "@/lib/format-number";
 import { quantityLabelByUnit, type QtyItem } from "@/lib/quantity-by-unit";
 import { ExcelDownloadLink } from "@/components/erp/excel-download-link";
+import { ListOrderSelect } from "@/components/erp/list-order-select";
+import { DEFAULT_LIST_ORDER, compareByListOrder, isDateAscending, needsFullLoad, parseListOrder } from "@/lib/list-order";
+import { LoadMoreButton } from "@/components/erp/load-more-button";
 
 type DisplayRow = PurchaseRow;
 
@@ -42,9 +45,12 @@ const LIST_LIMIT_STEP = 300;
 async function PurchasesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; q?: string; party?: string; spec?: string; limit?: string; check?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; q?: string; party?: string; spec?: string; limit?: string; check?: string; order?: string }>;
 }) {
-  const { from, to, q, party, spec, limit: limitParam, check } = await searchParams;
+  const { from, to, q, party, spec, limit: limitParam, check, order: orderParam } = await searchParams;
+  const order = parseListOrder(orderParam);
+  // 거래처 가나다순은 DB에서 상위 N건만 자를 수 없어 조회기간 전체를 받아 정렬한다(검색 때와 같은 방식) — 그래서 더보기가 필요 없다.
+  const fullLoad = needsFullLoad(order);
   const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
   const limit =
     Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_LIST_LIMIT;
@@ -53,7 +59,7 @@ async function PurchasesPage({
   const { from: effectiveFrom, to: effectiveTo } = defaultListRange(from, to);
   // 상세 화면에서 ESC/닫기를 누르면 지금 걸어둔 검색/필터로 되돌아오게,
   // 목록 링크에 지금 화면의 쿼리스트링을 실어 보낸다.
-  const backParam = buildListReturnParam({ q, from, to, limit: limitParam });
+  const backParam = buildListReturnParam({ q, from, to, limit: limitParam, order: orderParam });
   const supabase = await createClient();
   // 미확인(날짜가 된 미리 입력 전표) 조회는 화면 내용과 상관없이 먼저 출발시켜 다른 조회와 겹쳐 기다린다.
   const duePromise = loadDueFutureOrders(supabase, "purchase").catch(() => null);
@@ -84,7 +90,7 @@ async function PurchasesPage({
     supabase
       .from("purchase_order_items")
       .select(PURCHASE_ITEM_SELECT)
-      .order("purchase_orders(purchase_date)", { ascending: false })
+      .order("purchase_orders(purchase_date)", { ascending: isDateAscending(order) })
       .order("created_at", { ascending: false })
       .order("line_no", { ascending: true })
       .gte("purchase_orders.purchase_date", effectiveFrom)
@@ -96,7 +102,7 @@ async function PurchasesPage({
     supabase
       .from("supplier_payments")
       .select("id, paid_at, amount, memo, suppliers(id, name)")
-      .order("paid_at", { ascending: false })
+      .order("paid_at", { ascending: isDateAscending(order) })
       .gte("paid_at", effectiveFrom)
       .lte("paid_at", effectiveTo);
 
@@ -105,7 +111,7 @@ async function PurchasesPage({
       .from("purchase_order_items")
       .select(PURCHASE_ITEM_SELECT)
       .eq("purchase_orders.is_carryover", true)
-      .order("purchase_orders(purchase_date)", { ascending: false })
+      .order("purchase_orders(purchase_date)", { ascending: isDateAscending(order) })
       .gte("purchase_orders.purchase_date", range.from)
       .lte("purchase_orders.purchase_date", range.to);
 
@@ -125,18 +131,18 @@ async function PurchasesPage({
   // 없을 때는 기존처럼 DB에서 최근 limit건만 받아 일반 조회 성능을
   // 그대로 유지한다.
   const [rawItemsUnsorted, rawPayments, rawCarryoverItemsUnsorted] = await Promise.all([
-    keyword || extraFilter
+    keyword || extraFilter || fullLoad
       ? fetchAllRows((from, to) => buildItemQuery().range(from, to).order("id", { ascending: true }))
       : buildItemQuery()
           .limit(limit)
           .then((r) => r.data ?? []),
-    keyword || extraFilter
+    keyword || extraFilter || fullLoad
       ? fetchAllRows((from, to) => buildPaymentQuery().range(from, to).order("id", { ascending: true }))
       : buildPaymentQuery()
           .limit(limit)
           .then((r) => r.data ?? []),
     carryoverRange
-      ? keyword || extraFilter
+      ? keyword || extraFilter || fullLoad
         ? fetchAllRows((from, to) => buildCarryoverQuery(carryoverRange).range(from, to).order("id", { ascending: true }))
         : buildCarryoverQuery(carryoverRange)
             .limit(limit)
@@ -168,7 +174,7 @@ async function PurchasesPage({
   // "더보기"는 검색 중이 아닐 때만 의미가 있다 — sales/page.tsx와 같은
   // 이유.
   const hasMore =
-    !keyword && !extraFilter && (rawItems.length >= limit || rawPayments.length >= limit);
+    !keyword && !extraFilter && !fullLoad && (rawItems.length >= limit || rawPayments.length >= limit);
 
   const itemRows = (items ?? []).map((item) => {
     const supplyAmount = item.quantity * Number(item.unit_cost);
@@ -406,8 +412,8 @@ async function PurchasesPage({
     deliveryMethod: null,
   }));
 
-  const rows: DisplayRow[] = [...purchaseRows, ...paymentRows].sort((a, b) =>
-    (b.date ?? "").localeCompare(a.date ?? ""),
+  const rows: DisplayRow[] = [...purchaseRows, ...paymentRows].sort(
+    compareByListOrder(order, (r) => ({ date: r.date, partyName: r.supplierName })),
   );
 
   // 미리 입력한 전표가 날짜가 됐는데 아직 확인 안 한 것 — 위 안내 막대와 표의 "확인 대기" 딱지가 같은 목록을 쓴다.
@@ -505,6 +511,7 @@ async function PurchasesPage({
   if (q) moreParams.set("q", q);
   if (party) moreParams.set("party", party);
   if (spec) moreParams.set("spec", spec);
+  if (order !== DEFAULT_LIST_ORDER) moreParams.set("order", order);
   moreParams.set("limit", String(limit + LIST_LIMIT_STEP));
   const moreHref = `/purchases?${moreParams.toString()}`;
 
@@ -522,7 +529,7 @@ async function PurchasesPage({
 
       <ListFilterBar
         formId="purchases-search-form"
-        extra={<ExtraFilters formId="purchases-search-form" screenKey="purchases" defs={[{ key: "party", label: "공급처", placeholder: "공급처명" }, { key: "spec", label: "규격", placeholder: "규격" }]} values={{ party, spec }} />}
+        extra={<><ListOrderSelect formId="purchases-search-form" value={order} partyLabel="공급처" /><ExtraFilters formId="purchases-search-form" screenKey="purchases" defs={[{ key: "party", label: "공급처", placeholder: "공급처명" }, { key: "spec", label: "규격", placeholder: "규격" }]} values={{ party, spec }} /></>}
         basePath="/purchases"
         from={effectiveFrom}
         to={effectiveTo}
@@ -530,7 +537,7 @@ async function PurchasesPage({
         searchPlaceholder="공급처, 상품명, 규격 검색…"
         presets={presets}
         monthButtons={monthButtons}
-        showReset={!!(from || to || q || party || spec || limitParam)}
+        showReset={!!(from || to || q || party || spec || limitParam || orderParam)}
         actions={
           <NewButton href="/purchases/new" keyHint>신규</NewButton>
         }
@@ -579,9 +586,9 @@ async function PurchasesPage({
 
       {hasMore && (
         <div className="erp-u-flex erp-u-justify-center erp-u-mt-12">
-          <Link href={moreHref} className="erp-btn">
+          <LoadMoreButton href={moreHref} className="erp-btn">
             더보기 (다음 {formatNumber(LIST_LIMIT_STEP)}줄)
-          </Link>
+          </LoadMoreButton>
         </div>
       )}
     </div>

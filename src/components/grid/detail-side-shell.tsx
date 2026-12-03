@@ -20,6 +20,8 @@ export type SideContent = {
   sections?: SideSection[];
   links?: SideLink[];
   actions?: SideAction[];
+  /** 서버에서 한 행분만 따로 불러오는 구역(예: 품목 패널의 거래처별 단가) — 정해진 구역(sections) 뒤, 바로가기 앞에 그린다. */
+  extra?: ReactNode;
 };
 
 export function DetailSideShell({
@@ -102,6 +104,7 @@ export function DetailSideShell({
               )}
             </div>
           ))}
+          {content.extra}
           {content.links && content.links.length > 0 && (
             <div className="erp-detail-side-sec">
               <h4>바로가기</h4>

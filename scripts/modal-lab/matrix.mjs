@@ -31,7 +31,7 @@ const ok = (c, msg) => (c ? true : msg);
   const closed = async (p) => { const s = await state(p); return s.modals === 0 && s.list === 1; };
 
   await t("P1 모달 안 [인쇄] → 인쇄창 1번만, 모달 깜빡임 없음, 안 보이는 틀(iframe) 정리", async (p) => {
-    await p.addInitScript(() => { window.__prints = (window.__prints || 0); const orig = window.print; window.print = () => { (window.top || window).__printCount = ((window.top || window).__printCount || 0) + 1; }; });
+    await p.addInitScript(() => { window.__prints = (window.__prints || 0); window.print = () => { (window.top || window).__printCount = ((window.top || window).__printCount || 0) + 1; }; });
     await openItem(p);
     await p.evaluate(() => { window.__dlgRemoved = 0; new MutationObserver((ms) => ms.forEach((m) => m.removedNodes.forEach((n) => { if (n.nodeType === 1 && (n.matches?.("[role=dialog]") || n.querySelector?.("[role=dialog]"))) window.__dlgRemoved++; }))).observe(document.body, { childList: true, subtree: true }); });
     await p.click("#print"); await p.waitForTimeout(6000);

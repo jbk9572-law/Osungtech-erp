@@ -10,6 +10,7 @@ import { SplitListFiller } from "@/components/erp/page-header";
 import { MegaphoneIcon } from "@/components/erp/groupware-icons";
 import { formatNumber } from "@/lib/format-number";
 import { ErpSelect } from "@/components/erp/erp-select";
+import { LoadMoreButton } from "@/components/erp/load-more-button";
 
 export type AnnouncementRow = {
   id: string;
@@ -188,9 +189,9 @@ export function AnnouncementListBody({
         </div>
         {hasMore && (
           <div className="erp-u-p-8 erp-u-bt-border">
-            <Link href={moreHref} className="erp-btn" style={{ width: "100%" }}>
+            <LoadMoreButton href={moreHref} className="erp-btn erp-u-w-full">
               더보기 (다음 {formatNumber(limit)}건)
-            </Link>
+            </LoadMoreButton>
           </div>
         )}
       </section>
