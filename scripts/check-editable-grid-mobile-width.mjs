@@ -38,7 +38,7 @@ const SRC_ROOT = path.join(__dirname, "..", "src");
 
 const ALLOWLIST = new Set([
   // 단가 편집 창: 칸 폭·표 최소 폭(760px)을 CSS(.erp-price-edit-grid)로 정해 두었고, 좁은 화면에서는 .erp-grid-wrap 안에서만 가로 스크롤된다(시험 앱 390px에서 입력칸 찌그러짐 없음). 인라인 스타일 예산을 늘리지 않으려고 CSS 클래스로 처리.
-  "src/components/party-price-edit-modal.tsx:133",
+  "src/components/party-price-edit-modal.tsx:161",
 ]);
 
 // 표 안에서 "사용자가 입력하는 요소"로 칠 컴포넌트 이름(소문자 HTML

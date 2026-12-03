@@ -11524,3 +11524,29 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
     min-height: 44px;
   }
 }
+
+/* 단가 편집 창 [엑셀 붙여넣기] 패널 (party-price-paste-panel) */
+.erp-price-edit-paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-2);
+  margin-bottom: var(--erp-space-3);
+  padding: var(--erp-space-3);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-xl, 0);
+  background: var(--erp-bg-subtle);
+}
+.erp-price-edit-paste textarea {
+  font-family: inherit;
+  resize: vertical;
+}
+.erp-price-edit-issues {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--erp-danger);
+  font-size: var(--erp-font-sm);
+}
+.erp-price-edit-paste-actions {
+  display: flex;
+  gap: var(--erp-space-2);
+}

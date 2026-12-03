@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { ModalOverlay } from "@/components/erp/modal-overlay";
 import { FormMessage } from "@/components/form-message";
 import { PartySearchSelect } from "@/components/party-search-select";
+import { PartyPricePastePanel } from "@/components/party-price-paste-panel";
+import type { PasteMatch } from "@/lib/party-price-paste";
 import { loadPartyNames, saveProductPartyPrices } from "@/lib/party-price-actions";
 import { PRICE_KIND, type PartyPriceChange, type PriceKind, type ProductPartyPrices } from "@/lib/party-price-kind";
 import { applyBulkOp, changePercent, formatPercent, parsePriceInput, type BulkOp } from "@/lib/party-price-calc";
@@ -25,6 +27,7 @@ export function PartyPriceEditModal({ kind, productId, productName, data, onClos
   const [opDate, setOpDate] = useState("");
   const [parties, setParties] = useState<{ id: string; name: string }[] | null>(null);
   const [addId, setAddId] = useState("");
+  const [pasting, setPasting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
@@ -67,11 +70,32 @@ export function PartyPriceEditModal({ kind, productId, productName, data, onClos
     setMessage(checkedCount === 0 ? { tone: "error", text: "일괄 적용할 곳을 먼저 체크해 주세요." } : skipped ? { tone: "error", text: `${skipped}곳은 기준 단가가 없어 계산하지 못했습니다(고정값으로 넣거나 직접 입력).` } : null);
   }
 
-  async function showAdd() {
+  async function ensureParties() {
     if (parties) return;
     const list = await loadPartyNames(kind);
     setParties(list ?? []);
     if (!list) setMessage({ tone: "error", text: `${k.partyLabel} 목록을 불러오지 못했습니다.` });
+  }
+  const showAdd = ensureParties;
+  function openPaste() {
+    setPasting(true);
+    void ensureParties();
+  }
+  // 붙여넣은 단가표를 표에 채운다(저장 아님) — 이미 표에 있는 곳은 새 단가·적용일 칸만, 없는 곳은 새 줄로 추가한다.
+  function applyPaste(matches: PasteMatch[]) {
+    setEntries((cur) => {
+      const byId = new Map(matches.map((m) => [m.partyId, m]));
+      const updated = cur.map((e) => {
+        const m = byId.get(e.partyId);
+        if (!m) return e;
+        byId.delete(e.partyId);
+        return { ...e, input: String(m.price), date: m.date && m.date > today ? m.date : "" };
+      });
+      const added: Entry[] = [...byId.values()].map((m) => ({ partyId: m.partyId, partyName: m.partyName, price: null, scheduled: null, input: String(m.price), date: m.date && m.date > today ? m.date : "", checked: false }));
+      return [...added, ...updated];
+    });
+    setPasting(false);
+    setMessage({ tone: "ok", text: `${matches.length}곳을 표에 채웠습니다. 확인 후 [저장]을 누르세요.` });
   }
   function addParty(id: string) {
     setAddId("");
@@ -123,8 +147,12 @@ export function PartyPriceEditModal({ kind, productId, productName, data, onClos
           <button type="button" className="erp-btn" onClick={showAdd}>
             + {k.partyLabel} 추가
           </button>
+          <button type="button" className="erp-btn" onClick={openPaste}>
+            엑셀 붙여넣기
+          </button>
         </div>
-        {parties && (
+        {pasting && <PartyPricePastePanel parties={parties} partyLabel={k.partyLabel} existingIds={new Set(entries.map((e) => e.partyId))} onApply={applyPaste} onClose={() => setPasting(false)} />}
+        {parties && !pasting && (
           <div className="erp-u-mb-8">
             <PartySearchSelect parties={parties.filter((p) => !entries.some((e) => e.partyId === p.id))} value={addId} onChange={addParty} placeholder={`추가할 ${k.partyLabel} 검색`} hideNote />
           </div>
