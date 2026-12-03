@@ -1,11 +1,11 @@
 import { ListTitleBar } from "@/components/erp/page-header";
 import type { ComponentProps, ReactNode } from "react";
-import Link from "next/link";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { FilterBarForm, FilterControls } from "@/components/erp/list-filter-bar";
 import type { DatePreset } from "@/lib/date-presets";
 import { RecordListA, type RecordColumn, type RecordRow } from "@/components/grid/record-list-a";
 import { formatNumber } from "@/lib/format-number";
+import { LoadMoreButton } from "@/components/erp/load-more-button";
 
 // A형(업무 목록) 일반형 화면의 서버 틀 — 제목줄 + 조회 조건(filters 슬롯) + 표/패널 + 더보기.
 // 조회 조건(기간 빠른선택·검색 폼)은 화면마다 다르므로 슬롯으로 받는다. 신규는 C형 모달(`${basePath}/new`).
@@ -85,9 +85,9 @@ export function RecordPageA({
       />
       {hasMore && (
         <div className="erp-u-p-8">
-          <Link href={moreHref} className="erp-btn erp-u-w-full">
+          <LoadMoreButton href={moreHref} className="erp-btn erp-u-w-full">
             더보기 (다음 {formatNumber(moreStep)}건)
-          </Link>
+          </LoadMoreButton>
         </div>
       )}
     </div>

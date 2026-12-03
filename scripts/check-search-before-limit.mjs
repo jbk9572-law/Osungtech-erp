@@ -25,8 +25,9 @@
 
 import ts from "typescript";
 
-const isSearchOn = (t) => t === "keyword" || t === "keyword || extraFilter";
-const isSearchOff = (t) => t === "!keyword" || t === "!keyword && !extraFilter";
+// 검색 외에도 "기간 전체를 받아야 하는 조건"(필터·거래처순 보기 등)을 || 로 더 이을 수 있다 — 전부 같은 뜻(전체 조회)이다.
+const isSearchOn = (t) => /^keyword( \|\| \w+)*$/.test(t);
+const isSearchOff = (t) => /^!keyword( && !\w+)*$/.test(t);
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,11 +1,11 @@
 import { ListTitleBar } from "@/components/erp/page-header";
-import Link from "next/link";
 import { ListSearchForm } from "@/components/erp/list-search-form";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { PartyListA, type PartyListRow } from "@/components/grid/party-list-a";
 import type { FormState } from "@/components/form-message";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format-number";
+import { LoadMoreButton } from "@/components/erp/load-more-button";
 
 // 거래처·공급처관리 A형(업무 목록) 화면의 서버 틀 — 제목줄 + 도구 줄(조회·신규·수정·삭제·엑셀·열 설정, PartyListA 안) + 검색 + 표/패널(PartyListA) + 더보기.
 // 두 화면이 같은 틀을 쓰도록 한 곳에서 그린다. 신규·수정은 C형 모달(`${basePath}/new`, `${basePath}/[id]` 가로채기 경로).
@@ -87,9 +87,9 @@ export function PartyPageA({
       />
       {!q && hasMore && (
         <div className="erp-u-p-8">
-          <Link href={moreHref} className="erp-btn erp-u-w-full">
+          <LoadMoreButton href={moreHref} className="erp-btn erp-u-w-full">
             더보기 ({formatNumber(moreStep)}개 더)
-          </Link>
+          </LoadMoreButton>
         </div>
       )}
     </div>

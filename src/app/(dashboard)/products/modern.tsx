@@ -8,6 +8,7 @@ import { GridBadge } from "@/components/grid/badge";
 import { fetchAllRows, fetchLimitedRows } from "@/lib/fetch-all-rows";
 import { matchesSearch } from "@/lib/search-match";
 import { formatNumber } from "@/lib/format-number";
+import { PartyPriceSection } from "@/components/party-price-section";
 
 const DEFAULT_LIST_LIMIT = 300;
 const LIST_LIMIT_STEP = 300;
@@ -74,6 +75,13 @@ async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: stri
           { label: "단위", value: p.unit ?? "-" },
         ],
         totals: [{ label: "판매가", value: p.price == null ? "-" : formatNumber(p.price), strong: true }],
+        // 거래처별 판매단가·공급처별 매입단가 — 고른 품목 한 개 분량만 그때 불러온다(응답속도 기준). 입력·일괄 변경은 구역 안의 [단가 편집] 창 하나.
+        extra: (
+          <>
+            <PartyPriceSection kind="customer" productId={p.id} productName={p.name} />
+            <PartyPriceSection kind="supplier" productId={p.id} productName={p.name} />
+          </>
+        ),
         actions: [{ label: "수정·상세", href: `/products/${p.id}` }],
       },
     };

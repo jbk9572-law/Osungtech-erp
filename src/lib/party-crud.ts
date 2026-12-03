@@ -18,7 +18,7 @@ type ActionResult = { error: string } | null;
 // 요구해 insert/update 페이로드를 과잉 프로퍼티 오류로 거부한다. 이
 // 브리지 함수 하나에서만 그 스키마 검증을 건너뛴다 — 일반 .from() 호출을
 // 쓰는 다른 코드에는 전혀 영향이 없다.
-function dynamicTable(supabase: SupabaseServerClient, table: string) {
+export function dynamicTable(supabase: SupabaseServerClient, table: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 위 주석 참고, 이 한 줄로만 범위를 좁혔다.
   return (supabase as unknown as { from: (t: string) => any }).from(table);
 }

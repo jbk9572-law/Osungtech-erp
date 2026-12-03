@@ -1438,6 +1438,7 @@ html:has(.erp) body {
 /* 카드를 누르면 올라오는 읽기 전용 상세 시트(MobileDetailSheet) — 안쪽은 PC 오른쪽 패널(.erp-detail-side)을 그대로 쓰되, 시트 안에서는 고정 폭·붙는 위치를 풀고 화면 높이 안에서 스크롤한다. */
 .erp-modal-sheet .erp-detail-side {
   display: flex;
+  align-self: stretch; /* 기본 패널의 flex-start가 남으면 시트 안에서 내용 폭(약 절반)으로 쪼그라든다 */
   position: static;
   flex: 1 1 auto;
   width: auto;
@@ -11459,4 +11460,67 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   align-items: center;
   gap: var(--erp-space-2);
   padding-right: var(--erp-space-3);
+}
+
+/* ===== 품목 패널 [거래처별 단가] 구역 + 단가 편집·일괄 변경 창 (party-price-section / party-price-edit-modal) ===== */
+.erp-price-edit-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--erp-space-2);
+  padding-bottom: var(--erp-space-3);
+}
+.erp-price-edit-bulk .erp-input {
+  width: auto;
+}
+.erp-price-edit-bulk .erp-price-edit-num {
+  width: 90px;
+  text-align: right;
+}
+.erp-price-edit-grid td.num,
+.erp-price-edit-grid th.num {
+  white-space: nowrap;
+}
+.erp-price-edit-grid {
+  min-width: 760px; /* 좁은 화면에서는 표 상자(.erp-grid-wrap) 안에서만 가로로 밀리고, 입력칸이 찌그러지지 않게 */
+}
+.erp-price-edit-grid th.erp-price-edit-col-price {
+  width: 130px;
+}
+.erp-price-edit-grid th.erp-price-edit-col-date {
+  width: 150px;
+}
+.erp-price-edit-grid td.num .erp-input {
+  text-align: right;
+}
+.erp-price-edit-grid tr.is-changed > td {
+  background: var(--erp-warning-bg);
+}
+.erp-price-edit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--erp-space-2);
+  padding: var(--erp-space-3) var(--erp-space-4);
+  border-top: 1px solid var(--erp-border);
+}
+.erp-price-edit-foot-actions {
+  display: flex;
+  gap: var(--erp-space-2);
+}
+.erp-price-up {
+  color: var(--erp-danger);
+}
+.erp-price-down {
+  color: var(--erp-success);
+}
+@media (max-width: 640px) {
+  .erp-price-edit-foot-actions {
+    width: 100%;
+  }
+  .erp-price-edit-foot-actions .erp-btn {
+    flex: 1;
+    min-height: 44px;
+  }
 }

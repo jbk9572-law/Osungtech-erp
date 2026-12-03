@@ -180,7 +180,7 @@ export async function PartyListScreen({
         ) : undefined
       }
       rows={rows}
-      detailHrefBase={cfg.balancePath}
+      detailHrefBase={cfg.listPath}
       recentSince={kstDateStrOffset(-30)}
       q={q}
       hasMore={found.hasMore}
