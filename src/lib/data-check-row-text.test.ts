@@ -16,7 +16,11 @@ describe("데이터 점검 줄 문장·링크", () => {
   it("살아 있는 전표는 전표 보기 + 입출고내역 둘 다", () => {
     const d = row({ label: "매출 #7", detail: "전표 수량과 입출고 기록 합계가 다릅니다", expected: 10, actual: 7 });
     expect(rowLinks(d)).toEqual([{ href: "/sales/o1", label: "전표 보기" }, { href: "/inventory/item/p1", label: "입출고내역" }]);
-    expect(rowText(d)).toBe("전표 수량 10개 · 입출고 기록 합 7개");
+    expect(rowText(d)).toBe("전표는 입고(반품) 10개인데, 입출고 기록을 모두 더하면 7개입니다");
+  });
+  it("출고 전표의 기록 합이 0이면 마이너스 숫자 대신 '출고 75개 · 반영 안 된 상태' 문장", () => {
+    const d = row({ label: "매출 #9", detail: "전표 수량과 입출고 기록 합계가 다릅니다", expected: -75, actual: 0 });
+    expect(rowText(d)).toBe("전표는 출고 75개인데, 입출고 기록을 모두 더하면 0개입니다 — 기록이 서로 상쇄돼 재고에 반영이 안 된 상태일 수 있습니다");
   });
   it("숫자 의미가 없는 항목은 설명 문장 그대로", () => {
     expect(rowText(row({ key: "cost_zero", detail: "원가 0원", expected: 1, actual: 0 }))).toBe("원가 0원");

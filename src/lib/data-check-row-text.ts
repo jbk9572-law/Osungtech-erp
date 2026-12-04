@@ -19,7 +19,14 @@ export const isDeletedOrderRemnant = isDeletedOrder;
 // 숫자가 의미 있는 항목만 문장으로 풀어 쓴다(나머지는 DB 가 준 설명 문장 그대로).
 const SENTENCE: Record<string, (d: RowInfo) => string | null> = {
   cache_vs_ledger: (d) => `화면 재고 ${n(d.actual)}개 · 입출고 기록을 더하면 ${n(d.expected)}개`,
-  order_net: (d) => (isDeletedOrder(d) ? `전표는 삭제됐고, 입출고 기록 합이 ${n(d.actual)}개 남아 있습니다` : `전표 수량 ${n(d.expected)}개 · 입출고 기록 합 ${n(d.actual)}개`),
+  order_net: (d) => {
+    if (isDeletedOrder(d)) return `전표는 삭제됐고, 입출고 기록 합이 ${n(d.actual)}개 남아 있습니다`;
+    // 점검 값은 재고 기준 부호(출고 = 마이너스)라 그대로 보이면 뜻을 알 수 없다 — 전표 쪽 말(출고·입고)로 푼다.
+    const q = d.expected ?? 0;
+    const dir = q < 0 ? "출고" : d.label.startsWith("매출") ? "입고(반품)" : "입고";
+    const tail = (d.actual ?? 0) === 0 ? " — 기록이 서로 상쇄돼 재고에 반영이 안 된 상태일 수 있습니다" : "";
+    return `전표는 ${dir} ${n(Math.abs(q))}개인데, 입출고 기록을 모두 더하면 ${n(d.actual)}개입니다${tail}`;
+  },
   fifo_layer: (d) => `입고분 남은 수량 ${n(d.actual)}개 · 계산하면 ${n(d.expected)}개`,
   fifo_layer_empty: (d) => `입고 ${n(d.expected)}개 · 남은 수량 ${n(d.actual)}개 · 출고에 쓴 기록 없음`,
   fifo_overuse: (d) => `출고 수량 ${n(d.expected)}개 · 쓴 입고분 합 ${n(d.actual)}개`,
