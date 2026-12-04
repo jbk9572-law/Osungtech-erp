@@ -81,9 +81,7 @@ function HistorySection({ kind, title, canEdit, onChanged }: { kind: PriceKind; 
             <table className="erp-grid erp-price-edit-grid">
               <thead>
                 <tr>
-                  <th>번호</th>
-                  <th>일시</th>
-                  <th>작업자</th>
+                  <th>변경 일시</th>
                   <th>내용</th>
                   <th>메모</th>
                   <th>상태</th>
@@ -94,17 +92,23 @@ function HistorySection({ kind, title, canEdit, onChanged }: { kind: PriceKind; 
                 {rows.map((b) => (
                   <Fragment key={b.id}>
                   <tr className={openId === b.id ? "master-active" : undefined}>
-                    <td>#{b.batchNo}</td>
-                    <td>{formatKstDateTime(b.createdAt, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
-                    <td>{b.createdByName ?? "-"}</td>
                     <td>
-                      {[b.appliedCount ? `즉시 ${formatNumber(b.appliedCount)}` : "", b.scheduledCount ? `예약 ${formatNumber(b.scheduledCount)}` : "", b.baseCount ? `기본가 ${formatNumber(b.baseCount)}` : ""].filter(Boolean).join(" · ")}
+                      <b>{formatKstDateTime(b.createdAt, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</b>
+                      <span className="erp-price-hist-sub">
+                        #{b.batchNo} · {b.createdByName ?? "-"}
+                      </span>
                     </td>
-                    <td>{b.memo ?? ""}</td>
-                    <td>{b.undoneAt ? <span className="erp-badge">되돌림{b.undoSkipped ? ` (${formatNumber(b.undoSkipped)}줄은 그 뒤 바뀌어 유지)` : ""}</span> : <span className="erp-badge">적용됨</span>}</td>
+                    <td>
+                      {[b.appliedCount ? `${formatNumber(b.appliedCount)}줄 바로 적용` : "", b.scheduledCount ? `${formatNumber(b.scheduledCount)}줄 예약` : "", b.baseCount ? `기본가 ${formatNumber(b.baseCount)}개` : ""].filter(Boolean).join(" · ") || "-"}
+                    </td>
+                    <td>{b.memo ?? <span className="erp-u-muted">-</span>}</td>
+                    <td>
+                      {b.undoneAt ? <span className="erp-badge erp-badge-muted">되돌림</span> : <span className="erp-badge erp-badge-success">적용됨</span>}
+                      {b.undoneAt && b.undoSkipped ? <span className="erp-price-hist-sub">{formatNumber(b.undoSkipped)}줄은 그 뒤 바뀌어 유지</span> : null}
+                    </td>
                     <td className="erp-price-edit-actions-cell">
                       <button type="button" className="erp-btn erp-btn-sm" aria-expanded={openId === b.id} onClick={() => void toggle(b.id)}>
-                        내용 보기 {openId === b.id ? "▴" : "▾"}
+                        {openId === b.id ? "접기 ▴" : "내용 보기 ▾"}
                       </button>{" "}
                       {canEdit && !b.undoneAt &&
                         (confirmId === b.id ? (
@@ -120,7 +124,7 @@ function HistorySection({ kind, title, canEdit, onChanged }: { kind: PriceKind; 
                   </tr>
                   {openId === b.id && (
                     <tr>
-                      <td colSpan={7}>
+                      <td colSpan={5}>
                         <BatchDetail kind={kind} state={details[b.id]} />
                       </td>
                     </tr>
@@ -129,7 +133,7 @@ function HistorySection({ kind, title, canEdit, onChanged }: { kind: PriceKind; 
                 ))}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={7} className="erp-grid-empty">
+                    <td colSpan={5} className="erp-grid-empty">
                       아직 일괄 변경 기록이 없습니다.
                     </td>
                   </tr>
@@ -185,7 +189,7 @@ function BatchDetail({ kind, state }: { kind: PriceKind; state: { items: BatchIt
                     <b>{formatNumber(it.newPrice)}</b>
                   </td>
                   <td className="num">{pct != null ? <span className={pct > 0 ? "erp-price-up" : pct < 0 ? "erp-price-down" : undefined}>{formatPercent(pct)}</span> : null}</td>
-                  <td>{it.itemType === "schedule" ? <span className="erp-badge">{it.effectiveDate ? `${it.effectiveDate.slice(5).replace("-", "/")}부터 예약` : "예약"}</span> : it.undoStatus === "restored" ? <span className="erp-badge">되돌림</span> : it.undoStatus ? <span className="erp-badge">되돌리기 제외</span> : <span className="erp-u-muted">적용됨</span>}</td>
+                  <td>{it.itemType === "schedule" ? <span className="erp-badge erp-badge-warning">{it.effectiveDate ? `${it.effectiveDate.slice(5).replace("-", "/")}부터 예약` : "예약"}</span> : it.undoStatus === "restored" ? <span className="erp-badge erp-badge-muted">되돌림</span> : it.undoStatus ? <span className="erp-badge erp-badge-muted">되돌리기 제외</span> : <span className="erp-u-muted">적용됨</span>}</td>
                 </tr>
               </Fragment>
             );
