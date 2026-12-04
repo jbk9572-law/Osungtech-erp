@@ -676,10 +676,11 @@ describe("참고 항목 확인함·끄기", () => {
     expect((await ack([{ product_id: crypto.randomUUID(), warehouse_id: null, ref_id: null }])).rows[0].n).toBe(0);
     expect((await h.db.query<{ n: string }>(`select count(*)::text as n from public.data_check_acks`)).rows[0].n).toBe("1");
   });
-  it("오류 항목은 확인함·끄기가 거절된다", async () => {
+  it("오류 항목은 확인함·끄기가 거절된다(삭제된 전표 잔여 기록 order_net 만 사유와 함께 예외)", async () => {
     await h.as(h.ids.admin);
-    await expect(h.db.query(`select public.ack_data_check_rows('order_net', '[{"ref_id":null}]'::jsonb)`)).rejects.toThrow(/오류 항목/);
+    await expect(h.db.query(`select public.ack_data_check_rows('cache_vs_ledger', '[{"ref_id":null}]'::jsonb, '시도')`)).rejects.toThrow(/오류 항목/);
     await expect(h.db.query(`select public.set_data_check_item_off('cache_vs_ledger', true)`)).rejects.toThrow(/오류 항목/);
+    await expect(h.db.query(`select public.set_data_check_item_off('order_net', true)`)).rejects.toThrow(/오류 항목/); // 통째로 끄기는 안 된다
   });
   it("관리자가 아니면 거절되고, 빈 선택·500줄 초과도 거절된다", async () => {
     await costZeroSetup();
@@ -708,3 +709,76 @@ describe("참고 항목 확인함·끄기", () => {
   });
 });
 
+
+describe("삭제된 전표 잔여 기록 [확인함] — 재고는 그대로, 그 뒤 달라지면 다시 문제", () => {
+  const orderNetRows = async () =>
+    (await h.db.query<{ c_product_id: string; c_warehouse_id: string | null; c_ref_id: string | null; c_actual: string }>(
+      `select c_product_id, c_warehouse_id, c_ref_id, c_actual::text from public.data_check_collect() where c_key = 'order_net' and c_detail like '삭제된 전표%'`,
+    )).rows.map((r) => ({ product_id: r.c_product_id, warehouse_id: r.c_warehouse_id, ref_id: r.c_ref_id }));
+  const ackNet = (rows: unknown, reason: string | null) => h.db.query<{ n: number }>(`select public.ack_data_check_rows('order_net', $1::jsonb, $2) as n`, [JSON.stringify(rows), reason]);
+  const orderNetCount = async () => {
+    const id = (await h.db.query<{ id: string }>(`select public.run_data_checks() as id`)).rows[0].id;
+    const run = (await h.db.query<{ summary: Array<{ key: string; count: number; acked: number }> }>(`select summary from public.data_check_runs where id = $1`, [id])).rows[0];
+    return run.summary.find((x) => x.key === "order_net")!;
+  };
+
+  it("확인함 → 점검 목록에서만 빠지고 재고·기록은 그대로(되돌림 기록을 더하지 않는다)", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    const before = { stock: await stockOf(), ledger: await ledgerOf(), rows: (await h.db.query<{ n: string }>(`select count(*)::text as n from public.inventory_transactions`)).rows[0].n };
+    await h.as(h.ids.admin);
+    expect((await ackNet(await orderNetRows(), "재고실사로 현재 재고가 맞음")).rows[0].n).toBe(1);
+    expect(await orderNetCount()).toMatchObject({ count: 0, acked: 1 });
+    expect(await stockOf()).toBe(before.stock);
+    expect(await ledgerOf()).toBe(before.ledger);
+    expect((await h.db.query<{ n: string }>(`select count(*)::text as n from public.inventory_transactions`)).rows[0].n).toBe(before.rows);
+  });
+  it("사유가 없으면 거절된다", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    await expect(ackNet(await orderNetRows(), null)).rejects.toThrow(/사유/);
+    await expect(ackNet(await orderNetRows(), " ")).rejects.toThrow(/사유/);
+  });
+  it("확인한 그 뒤 남은 수량이 달라지면 다시 문제로 뜬다", async () => {
+    const id = await makeOrphanPurchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    await ackNet(await orderNetRows(), "확인");
+    expect((await orderNetCount()).count).toBe(0);
+    // 같은 삭제된 전표의 기록 합이 달라지는 새 어긋남
+    await h.db.exec(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date)
+      select product_id, warehouse_id, 'adjustment', 7, 'purchase_order_reversal:${id}', transaction_date from public.inventory_transactions where reference = 'purchase_order:${id}' limit 1`);
+    expect((await orderNetCount()).count).toBe(1);
+  });
+  it("새로 생긴 삭제 전표 잔여 기록은 계속 문제로 뜬다(확인한 건만 빠진다)", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    await ackNet(await orderNetRows(), "확인");
+    await makeOrphanPurchase("2026-12-02", 50);
+    expect((await orderNetCount()).count).toBe(1);
+  });
+  it("살아 있는 전표의 수량 불일치는 확인함으로 숨길 수 없다", async () => {
+    await createPurchase("2026-12-01", 100);
+    const sale = await createSale("2026-12-05", 10);
+    await h.db.exec(`update public.inventory_transactions set quantity = 7 where sales_order_id = '${sale}'`);
+    await h.as(h.ids.admin);
+    const live = (await h.db.query<{ c_product_id: string; c_ref_id: string }>(`select c_product_id, c_ref_id from public.data_check_collect() where c_key = 'order_net'`)).rows.map((r) => ({ product_id: r.c_product_id, warehouse_id: null, ref_id: r.c_ref_id }));
+    expect((await ackNet(live, "시도")).rows[0].n).toBe(0);
+    expect((await orderNetCount()).count).toBe(1);
+  });
+  it("확인함 모두 취소하면 다시 문제로 뜬다", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    await ackNet(await orderNetRows(), "확인");
+    expect((await orderNetCount()).count).toBe(0);
+    await h.db.query(`select public.set_data_check_item_off('order_net', false)`);
+    expect((await orderNetCount()).count).toBe(1);
+  });
+  it("재고가 실제로 틀어지면(저장 재고 ≠ 기록 합계) 확인함과 상관없이 따로 잡힌다", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    await ackNet(await orderNetRows(), "확인");
+    await h.db.exec(`update public.inventory set quantity = quantity + 5`);
+    const id = (await h.db.query<{ id: string }>(`select public.run_data_checks() as id`)).rows[0].id;
+    const run = (await h.db.query<{ summary: Array<{ key: string; severity: string; count: number }> }>(`select summary from public.data_check_runs where id = $1`, [id])).rows[0];
+    expect(run.summary.filter((x) => x.severity === "error" && x.count > 0).map((x) => x.key)).toEqual(["cache_vs_ledger"]);
+  });
+});

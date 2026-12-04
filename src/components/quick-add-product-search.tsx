@@ -133,7 +133,7 @@ export function QuickAddProductSearch({
         typeof document !== "undefined" &&
         createPortal(
           <ul
-            className="max-h-56 overflow-y-auto rounded-sm border border-[var(--erp-border)] bg-white text-[12.5px] shadow-md erp-u-fixed"
+            className="erp-select-popup erp-u-fixed"
             style={{ top: dropdownRect.top, left: dropdownRect.left, width: dropdownRect.width, zIndex: 1000 }}
           >
             {results.map((product, i) => (
@@ -148,19 +148,18 @@ export function QuickAddProductSearch({
                     e.preventDefault();
                     pick(product.id);
                   }}
-                  className={`block w-full px-2.5 py-2 text-left ${
-                    i === highlight ? "bg-[var(--erp-selected)]" : "hover:bg-[var(--erp-selected)]"
-                  }`}
+                  className="erp-select-option"
+                  data-highlight={i === highlight ? "1" : undefined}
                 >
-                  <span className="font-medium text-[var(--erp-text)]">{product.sku}</span>
-                  <span className="ml-2 text-[var(--erp-text-muted)]">
+                  <span className="erp-select-option-strong">{product.sku}</span>
+                  <span className="erp-select-option-sub-inline">
                     {productLabel(product)}
                   </span>
                 </button>
               </li>
             ))}
             {results.length === 0 && (
-              <li className="px-2.5 py-2 text-[var(--erp-text-muted)]">검색 결과가 없습니다.</li>
+              <li className="erp-select-empty">검색 결과가 없습니다.</li>
             )}
           </ul>,
           document.body

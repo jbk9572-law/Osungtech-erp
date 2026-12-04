@@ -36,6 +36,7 @@ export async function GET(request: Request) {
           .gte("purchase_orders.purchase_date", lookbackFrom)
           .lte("purchase_orders.purchase_date", to)
           .order("purchase_orders(purchase_date)", { ascending: true })
+          .order("id", { ascending: true }) // 같은 날짜 줄이 1000건 경계에 걸려도 중복·누락이 없게 유일 키로 마무리
           .range(f, t)
       ),
     ]);
@@ -62,6 +63,7 @@ export async function GET(request: Request) {
           .gte("sales_orders.order_date", lookbackFrom)
           .lte("sales_orders.order_date", to)
           .order("sales_orders(order_date)", { ascending: true })
+          .order("id", { ascending: true }) // 같은 날짜 줄이 1000건 경계에 걸려도 중복·누락이 없게 유일 키로 마무리
           .range(f, t)
       ),
     ]);

@@ -62,6 +62,21 @@ if (idOrderProblems.length) {
   process.exit(1);
 }
 
+// 연결된 표의 날짜(.order("sales_orders(order_date)"))로만 정렬하면 같은 날짜 줄이 1000건 경계에 걸릴 때 중복·누락이 생긴다(월간 리포트 합계에서 발견) —
+// 그런 호출은 유일 키(.order("id"))로 마무리해야 한다.
+const tiebreakProblems = [];
+for (const f of walk(join(ROOT, "src"))) {
+  if (f.endsWith("lib/fetch-all-rows.ts")) continue;
+  const src = readFileSync(f, "utf8");
+  for (const c of callBodies(src)) {
+    if (/\.order\("[a-z_]+\([a-z_]+\)"/.test(c.body) && !/\.order\("id"/.test(c.body)) tiebreakProblems.push(`  - ${relative(ROOT, f)}:${c.line}`);
+  }
+}
+if (tiebreakProblems.length) {
+  console.error('연결 표의 날짜로만 정렬하는 fetchAllRows 호출 — 마지막에 .order("id", { ascending: true })를 더하세요:\n' + tiebreakProblems.join("\n"));
+  process.exit(1);
+}
+
 const found = {};
 for (const f of walk(join(ROOT, "src"))) {
   if (f.endsWith("lib/fetch-all-rows.ts")) continue;

@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/erp/confirm-dialog";
+import { ListPageHeader } from "@/components/erp/page-header";
 import { ModalOverlay } from "@/components/erp/modal-overlay";
 import { PriceBatchHistoryPanel } from "@/components/price-batch-history-panel";
 import { PriceEditPane, type PriceEditTarget } from "@/components/price-edit-pane";
@@ -33,15 +34,17 @@ export function PriceManageModal({ target, kinds, initialTab, canEdit, onClose }
     setTab(next);
   };
   const close = () => onClose(changedRef.current);
-  const title = target.type === "party" ? `단가 관리 — ${target.partyName}` : `단가 관리 — ${heading || target.title}`;
+  const title = target.type === "party" ? target.partyName : heading || target.title;
+  const subtitle = target.type === "party" ? `${kinds[0] === "supplier" ? "공급처" : "거래처"} 단가 관리` : "단가 관리";
 
   return (
     <ModalOverlay onClose={close} size="lg">
-      <div className="erp-modal-title">
-        {title}
-        <button type="button" className="erp-modal-close" onClick={close} aria-label="닫기">
-          ✕
-        </button>
+      {/* 수정·상세 등 등록 모달과 같은 틀 — 파란 제목줄 대신 위 브랜드색 테두리 + 떠 있는 ✕ + 본문 맨 위 제목(공용 ListPageHeader) */}
+      <button type="button" className="erp-modal-window-close" onClick={close} aria-label="닫기">
+        ✕
+      </button>
+      <div className="erp-price-edit-head">
+        <ListPageHeader title={title} description={subtitle} />
       </div>
       <div className="erp-subtabs" role="tablist" aria-label="단가 관리 종류">
         {tabs.map((t) => (

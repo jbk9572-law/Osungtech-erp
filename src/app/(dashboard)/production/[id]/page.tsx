@@ -95,7 +95,7 @@ export default async function WorkOrderDetailPage({
           actions={
             <>
               <Link href={`/production/${workOrder.id}/print`} className="erp-btn">
-                F9 출력
+                F9 인쇄
               </Link>
               <Link href={closeHref} className="erp-btn">
                 목록

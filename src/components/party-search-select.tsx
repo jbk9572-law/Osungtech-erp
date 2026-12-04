@@ -123,7 +123,7 @@ export function PartySearchSelect({
         typeof document !== "undefined" &&
         createPortal(
           <ul
-            className="max-h-56 overflow-y-auto rounded-sm border border-[var(--erp-border)] bg-white text-[12.5px] shadow-md erp-u-fixed"
+            className="erp-select-popup erp-u-fixed"
             style={{ top: dropdownRect.top, left: dropdownRect.left, width: dropdownRect.width, zIndex: 1000 }}
           >
             {results.map((party, i) => (
@@ -138,13 +138,12 @@ export function PartySearchSelect({
                     e.preventDefault();
                     selectParty(party.id);
                   }}
-                  className={`block w-full px-2.5 py-2 text-left ${
-                    i === highlight ? "bg-[var(--erp-selected)]" : "hover:bg-[var(--erp-selected)]"
-                  }`}
+                  className="erp-select-option"
+                  data-highlight={i === highlight ? "1" : undefined}
                 >
                   {party.name}
                   {party.notes && (
-                    <span className="block truncate text-[11px] text-[var(--erp-text-muted)]">
+                    <span className="erp-select-option-sub">
                       {party.notes}
                     </span>
                   )}
@@ -152,7 +151,7 @@ export function PartySearchSelect({
               </li>
             ))}
             {results.length === 0 && (
-              <li className="px-2.5 py-2 text-[var(--erp-text-muted)]">검색 결과가 없습니다.</li>
+              <li className="erp-select-empty">검색 결과가 없습니다.</li>
             )}
           </ul>,
           document.body

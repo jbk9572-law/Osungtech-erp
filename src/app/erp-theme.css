@@ -532,6 +532,7 @@
   --erp-control-h-cell: 30px;
   /* 인라인으로 쓰이던 11px/12px 글자 크기의 공용 토큰(값 그대로) — 11.5/12.5 토큰으로 합칠지는 화면을 보며 결정. */
   --erp-font-caption: 11px;
+  --erp-font-touch-input: 16px; /* 터치 화면 입력칸 최소 글자 크기 — 16px 미만이면 iOS 가 입력칸을 누를 때 화면을 확대한다 */
   --erp-font-compact: 12px;
   /* 앱 틀·패널 폭과 좌측 메뉴 크기 — 테마가 바꾼다(design/SPEC.md §3). */
   --erp-sidebar-w: 240px;
@@ -787,6 +788,26 @@ html:has(.erp) body {
 
 .erp * {
   box-sizing: border-box;
+}
+
+/* document.body 로 포털되는 층(모달·팝업·토스트)은 .erp 바깥에 그려져 위 글꼴·글자 크기·글자색을 못 물려받는다 — 그대로 두면 브라우저 기본(Arial 16px)으로 나와
+   본문(13px)과 어긋난다(단가 관리 창에서 발견). 포털 층은 전부 이 한 규칙을 받는다. 새 포털 층의 최상위 클래스는 아래 목록에 더하고(check-portal-root 가 확인),
+   임의 마크업이면 .erp-portal-root 를 붙인다. */
+.erp-portal-root,
+.erp-modal-overlay,
+.erp-cell-pop,
+.erp-select-popup,
+.erp-ribbon-dropdown,
+.erp-share-overlay,
+.erp-nav-overlay {
+  color: var(--erp-text);
+  font-family:
+    var(--font-pretendard),
+    "Malgun Gothic",
+    "Segoe UI",
+    -apple-system,
+    sans-serif;
+  font-size: var(--erp-font-md);
 }
 
 .erp button {
@@ -1453,7 +1474,7 @@ html:has(.erp) body {
   width: 40px;
   height: 4px;
   margin: var(--erp-space-2) auto 0;
-  border-radius: var(--erp-radius-pill, 2px);
+  border-radius: var(--erp-radius-pill);
   background: var(--erp-border-strong);
 }
 .erp-sheet-close {
@@ -1769,14 +1790,14 @@ html:has(.erp) body {
 .erp-usage-bar-track {
   width: 100%;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--erp-radius-sm);
   background: var(--erp-bg-subtle);
   overflow: hidden;
 }
 
 .erp-usage-bar-fill {
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--erp-radius-sm);
 }
 
 .erp-tree-toggle {
@@ -1901,7 +1922,7 @@ html:has(.erp) body {
   font-size: var(--erp-font-2xs);
   color: var(--erp-text-muted);
   border: 1px solid var(--erp-tree-badge-border);
-  border-radius: 999px;
+  border-radius: var(--erp-radius-pill);
   padding: 1px 5px;
 }
 
@@ -2181,7 +2202,7 @@ html:has(.erp) body {
   align-items: center;
   justify-content: center;
   padding: 0 9px;
-  border-radius: var(--erp-radius-md, 3px);
+  border-radius: var(--erp-radius-md);
   border: 1px solid var(--erp-border);
   background: var(--erp-panel);
   color: var(--erp-text-muted);
@@ -2256,7 +2277,7 @@ html:has(.erp) body {
      빠뜨려서, 둥근 테마인 회사에서도 입력칸/셀렉트만 계속 3px(사실상
      거의 안 보이는 각짐)로 남아있던 실제 버그였다(사용자 스크린샷으로
      확인 — 공급처/입고방법/과세구분 입력칸이 전부 각져 보임). */
-  border-radius: var(--erp-radius-xl, 3px);
+  border-radius: var(--erp-radius-xl);
   padding: 0 8px;
   font-size: var(--erp-font-base);
   background: var(--erp-panel);
@@ -2354,6 +2375,31 @@ html:has(.erp) body {
   cursor: pointer;
 }
 
+.erp-select-option:hover {
+  background: var(--erp-selected);
+}
+.erp-select-option-strong {
+  font-weight: 600;
+  color: var(--erp-text);
+}
+.erp-select-option-sub,
+.erp-select-option-sub-inline {
+  color: var(--erp-text-muted);
+}
+.erp-select-option-sub {
+  display: block;
+  overflow: hidden;
+  font-size: var(--erp-font-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-select-option-sub-inline {
+  margin-left: var(--erp-space-2);
+}
+.erp-select-empty {
+  padding: 7px 10px;
+  color: var(--erp-text-muted);
+}
 .erp-select-option[data-highlight="1"] {
   background: var(--erp-selected);
 }
@@ -2526,7 +2572,7 @@ form.erp-field-grid {
   height: var(--erp-control-h-md);
   min-width: 64px;
   padding: 0 12px;
-  border-radius: var(--erp-radius-xl, 3px);
+  border-radius: var(--erp-radius-xl);
   border: 1px solid var(--erp-border);
   background: var(--erp-panel);
   color: var(--erp-text);
@@ -2651,6 +2697,10 @@ form.erp-field-grid {
 @media (pointer: coarse) {
   :is(.erp-btn, .erp-input, .erp-select):not(.erp-grid *) {
     min-height: 40px;
+  }
+  /* iOS Safari 는 글자 크기 16px 미만 입력칸을 누르면 화면을 확대해 버린다 — 터치 화면의 입력칸·셀렉트는 16px (표 안 칸은 밀도 때문에 제외) */
+  :is(.erp-input, .erp-select, textarea):not(.erp-grid *) {
+    font-size: var(--erp-font-touch-input);
   }
 }
 
@@ -3513,7 +3563,7 @@ form.erp-field-grid {
    각각 같은 반경을 직접 줘서 잘림 없이 둥글게 맞춘다. */
 .erp-richtext {
   border: 1px solid var(--erp-border);
-  border-radius: var(--erp-radius-xl, 3px);
+  border-radius: var(--erp-radius-xl);
   background: var(--erp-panel);
   transition:
     border-color 0.12s ease,
@@ -5616,7 +5666,7 @@ a.erp-detail-tab:hover:not(.active) {
 .erp-aging-dist-bar {
   display: flex;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--erp-radius-md);
   overflow: hidden;
   background: var(--erp-border);
 }
@@ -6013,7 +6063,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-loading-gauge {
   position: relative;
   height: 5px;
-  border-radius: 999px;
+  border-radius: var(--erp-radius-pill);
   overflow: hidden;
   background: var(--erp-border);
 }
@@ -6032,7 +6082,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   position: absolute;
   inset: 0;
   width: 0%;
-  border-radius: 999px;
+  border-radius: var(--erp-radius-pill);
   background: var(--erp-primary);
   animation: erp-loading-gauge-fill 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -6107,7 +6157,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   min-width: 15px;
   height: 15px;
   padding: 0 3px;
-  border-radius: 999px;
+  border-radius: var(--erp-radius-pill);
   background: var(--erp-danger);
   color: var(--erp-on-primary);
   font-size: var(--erp-font-xs);
@@ -6542,7 +6592,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   font-size: var(--erp-font-xs);
   font-weight: 600;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--erp-radius-pill);
 }
 
 /* 말풍선 — 채널행/날짜구분선/검색창은 전부 .erp-messenger-* 클래스를
@@ -10852,7 +10902,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   height: 18px;
   padding: 0 5px;
   margin-left: 6px;
-  border-radius: 9px;
+  border-radius: var(--erp-radius-lg);
   background: var(--erp-primary);
   color: var(--erp-on-primary, #fff);
   font-size: var(--erp-font-xs);
@@ -11114,7 +11164,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
     min-width: 0;
     padding: 0 22px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--erp-radius-pill);
     font-weight: 700;
     box-shadow: 0 8px 20px rgba(47, 98, 214, 0.35);
   }
@@ -11248,7 +11298,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 }
 .erp-qty-chip {
   padding: 0 var(--erp-space-3);
-  border-radius: var(--erp-radius-pill, 999px);
+  border-radius: var(--erp-radius-pill);
   background: var(--erp-selected);
   color: var(--erp-text);
   font-variant-numeric: tabular-nums;
@@ -11514,6 +11564,9 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-price-edit-grid tr.is-changed > td {
   background: var(--erp-warning-bg);
 }
+.erp-price-edit-ways .erp-confirm-choice b {
+  font-weight: 600;
+}
 /* 단가 관리 창 — 위에서 아래로 "무엇을 → 얼마나 → 확인·저장". 선택 카드는 공용 .erp-confirm-choice 를 쓴다 */
 .erp-price-edit-ways {
   display: grid;
@@ -11556,6 +11609,21 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
     display: flex;
     margin-top: var(--erp-space-1);
   }
+}
+/* 단가 관리 창 머리 — 등록 모달처럼 본문 맨 위 제목. 떠 있는 ✕ 자리(--erp-modal-close-band)를 비우고 시작한다 */
+.erp-price-edit-head {
+  flex: 0 0 auto;
+  padding: max(16px, var(--erp-modal-close-band)) var(--erp-space-4) var(--erp-space-2);
+}
+.erp-price-edit-head .erp-page-head {
+  margin-bottom: 0;
+}
+.erp-price-edit-head .erp-page-desc {
+  margin: 0;
+}
+/* 머리가 ✕ 자리를 이미 비웠으므로 본문 위 띠(--erp-modal-close-band)를 또 두지 않는다 */
+.erp-modal > .erp-modal-body.erp-price-edit-body {
+  padding-top: var(--erp-space-3);
 }
 /* 단가 관리 창의 탭 줄 — 창 틀(.erp-modal) 바로 아래에 있어 본문과 같은 좌우 여백을 준다 */
 .erp-modal > .erp-subtabs {

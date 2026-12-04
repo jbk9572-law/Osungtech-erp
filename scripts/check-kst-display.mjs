@@ -9,6 +9,10 @@ const SKIP = new Set(["src/lib/kst-date.ts"]);
 // 날짜가 아니라 숫자에 쓰는 경우를 피하려고 'new Date(' 로 시작하거나 변수가 Date 인 흔한 형태만 잡는다.
 const PATTERN = /(?:new Date\([^)]*\)|\b(?:d|date|dt|now)\b)\.toLocale(?:Date|Time)?String\(\s*["']ko-KR["']/;
 
+// timestamptz 값을 .slice(0, 10) 으로 자르면 UTC 날짜가 된다 — KST 00~09시에 하루 전 날짜로 보인다(외주비 정산·결제요청·포털 주문·할일에서 발견).
+// 시각 칸(created_at·completed_at·updated_at·…_at)은 toKstDateStr(new Date(값)) 을 쓴다.
+const UTC_SLICE = /\b(?:created_at|createdAt|completed_at|completedAt|updated_at|updatedAt|sent_at|sentAt|paid_at|issued_at)\.slice\(\s*0\s*,\s*10\s*\)/;
+
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
@@ -23,6 +27,7 @@ for (const f of walk(ROOT)) {
   if (SKIP.has(f)) continue;
   readFileSync(f, "utf8").split("\n").forEach((line, i) => {
     if (line.trimStart().startsWith("//")) return;
+    if (UTC_SLICE.test(line)) bad.push(`${f}:${i + 1}  (UTC 날짜 자르기) ${line.trim().slice(0, 100)}`);
     if (PATTERN.test(line)) bad.push(`${f}:${i + 1}  ${line.trim().slice(0, 110)}`);
   });
 }

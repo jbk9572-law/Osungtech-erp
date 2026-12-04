@@ -172,6 +172,17 @@ for (const { selector, body, file } of rules) {
   violations.push(`${path.basename(file)}: ${selector.replace(/\s+/g, " ")}`);
 }
 
+// 반경 숫자(px)를 직접 박거나 var(--erp-radius-*, Npx) 폴백에 0 아닌 값을 두면 토큰을 거치지 않는 모양이 생긴다(감사에서 9곳 발견) — 토큰만 쓴다.
+{
+  const cssFile = new URL("../src/app/erp-theme.css", import.meta.url);
+  const text = readFileSync(cssFile, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of text.matchAll(/border-radius:\s*([^;{}]*);/g)) {
+    const v = m[1];
+    if (/(^|[\s(,])[1-9]\d*px/.test(v) && !/--erp-/.test(v)) violations.push(`erp-theme.css: border-radius 에 px 값을 직접 썼습니다 — "${v.trim()}" → var(--erp-radius-*)`);
+    if (/var\(--erp-radius-[a-z0-9-]+,\s*[1-9]\d*px\)/.test(v)) violations.push(`erp-theme.css: border-radius 토큰 폴백에 px 값이 있습니다 — "${v.trim()}"`);
+  }
+}
+
 if (violations.length > 0) {
   console.error(
     "모서리 반경(r값) 토큰 검사 위반 — 테두리+배경이 있는 박스형 규칙인데 border-radius류 선언이 없습니다:\n",

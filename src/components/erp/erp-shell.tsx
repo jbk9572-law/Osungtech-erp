@@ -11,6 +11,7 @@ import { normalizeTheme } from "@/lib/erp-theme-config";
 import { StatusBar } from "@/components/erp/status-bar";
 import { RouteProgressBar } from "@/components/erp/route-progress-bar";
 import { ModifierSubmitGuard } from "@/components/erp/modifier-submit-guard";
+import { NumberWheelGuard } from "@/components/erp/number-wheel-guard";
 import { NavTimingReporter } from "@/components/erp/nav-timing-reporter";
 import { MidnightRefresh } from "@/components/erp/midnight-refresh";
 import { GridCellRangeStats } from "@/components/erp/grid-cell-range";
@@ -199,6 +200,7 @@ export function ErpShell({
         <div className="erp-workspace">
           <RouteProgressBar />
           <ModifierSubmitGuard />
+          <NumberWheelGuard />
           <NavTimingReporter />
           {/* 회사 전환·대신 보기가 바뀌면 열려 있던 탭(이전 회사 화면 주소)을 버리고 메인만 남긴다 — 안 그러면 탭을 눌러 이전 회사의 상세 주소로 가서 오류가 난다 */}
           <TabBar key={`${companyName ?? ""}|${impersonatingTenantName ?? ""}`} />
