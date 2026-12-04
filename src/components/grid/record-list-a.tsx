@@ -1,7 +1,7 @@
 "use client";
 
 import { GridFootBar } from "@/components/grid/grid-foot-bar";
-import { cloneElement, useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ClickableRow } from "@/components/clickable-row";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
@@ -68,8 +68,10 @@ export function RecordListA({
   /** "더보기"로 일부만 불러온 목록인지 — 마감 줄이 "불러온 N건"으로 적는다 */
   partial?: boolean;
   bulkDelete?: { action: (state: FormState, formData: FormData) => Promise<FormState>; warningText: string };
-  /** 체크한 행에 대해 하는 화면 고유 작업(도구 줄 [삭제] 뒤) — 요소를 넘기면 체크한 행 id 목록(selectedIds)을 넣어 그린다. 체크박스는 bulkDelete 가 있는 목록에 생긴다. */
-  selectionAction?: ReactElement<{ selectedIds: string[] }>;
+  /** 체크한 행에 대해 하는 화면 고유 작업(도구 줄 [삭제] 뒤). 서버 화면은 "요소"가 아니라 클라이언트 컴포넌트 자체(Component)와 속성(props)을 따로 넘기고, 목록이 체크한 행 id 목록(selectedIds)을 더해 그린다.
+   *  요소(<X/>)를 넘겨 목록이 복제(cloneElement)하는 방식은 서버→클라이언트 경계에서 "Element type is invalid"로 깨진다(품목관리 장애 — check:rsc-element-clone 이 막는다). 체크박스는 bulkDelete 가 있는 목록에 생긴다. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 화면마다 속성이 다른 클라이언트 컴포넌트를 받는다
+  selectionAction?: { Component: ComponentType<any>; props?: Record<string, unknown> };
 }) {
   const sideSplit = useSideSplit();
   const router = useRouter();
@@ -117,7 +119,7 @@ export function RecordListA({
         dataKey={rows}
         search={search}
         filters={filters}
-        extraActions={selectionAction ? cloneElement(selectionAction, { selectedIds: [...selected] }) : undefined}
+        extraActions={selectionAction ? <selectionAction.Component {...selectionAction.props} selectedIds={[...selected]} /> : undefined}
       />
       {bulkDelete && bar && <div id={BULK_DELETE_ANCHOR_ID}>{bar}</div>}
       <div className={sideSplit ? "erp-master-detail" : undefined}>

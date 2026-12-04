@@ -100,7 +100,7 @@ async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: stri
       search={<ListSearchForm formId="products-search-form" q={q} placeholder="상품명, SKU, 규격 검색" ariaLabel="품목 검색" resetHref="/products" hideSubmit />}
       columns={[{ label: "SKU" }, { label: "품목명" }, { label: "규격" }, { label: "단위" }, { label: "판매가", num: true }, { label: "구분" }]}
       rows={rows}
-      selectionAction={<PriceBulkEntry canEdit={isManagerOrAdmin} />}
+      selectionAction={{ Component: PriceBulkEntry, props: { canEdit: isManagerOrAdmin } }}
       panelAriaLabel="선택한 품목 상세"
       hasMore={!keyword && hasMore}
       moreHref={`/products?${moreParams.toString()}`}

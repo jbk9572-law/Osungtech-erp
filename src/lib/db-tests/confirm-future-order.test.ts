@@ -8,7 +8,16 @@ let h: Harness;
 let product: string;
 let today: string;
 
-const day = async (offset: number) => (await h.db.query<{ d: string }>(`select to_char((now() at time zone 'Asia/Seoul')::date + ($1::int), 'YYYY-MM-DD') as d`, [offset])).rows[0].d;
+const rawDay = async (offset: number) => (await h.db.query<{ d: string }>(`select to_char((now() at time zone 'Asia/Seoul')::date + ($1::int), 'YYYY-MM-DD') as d`, [offset])).rows[0].d;
+// "며칠 전" 날짜 — 월초(1~10일)에 오늘 기준으로 5일 전·3일 전을 잡으면 서로 다른 달이 되어 "다른 달로 넘어가는 날짜" 규칙에 걸려 시험이 매달 초에 깨졌다(12/4 에 4건 실패).
+// 가까운 과거(-1~-10)는 모두 같은 달 안에 머물도록 기준일을 월초에는 지난달 말일로 옮긴다. 더 먼 과거(-20 이상)·미래는 일부러 오늘 기준 그대로(다른 달 시험 포함).
+const day = async (offset: number) => {
+  if (offset < 0 && offset >= -10) {
+    const dom = Number((await rawDay(0)).slice(8, 10));
+    return rawDay((dom >= 11 ? 0 : -dom) + offset);
+  }
+  return rawDay(offset);
+};
 
 beforeEach(async () => {
   h = await createHarness();
