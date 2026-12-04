@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, type FormState } from "@/components/form-message";
+import { useFormRedirect } from "@/lib/use-form-redirect";
 
 export function GeneratePayrollForm({
   action,
@@ -11,6 +12,7 @@ export function GeneratePayrollForm({
   currentMonth: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  useFormRedirect(state);
 
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-2 erp-u-mb-16">

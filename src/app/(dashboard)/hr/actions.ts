@@ -656,7 +656,7 @@ export async function generatePayroll(_prevState: FormState, formData: FormData)
   if (error) return { error: `생성에 실패했습니다: ${error.message}` };
 
   revalidatePath("/hr/payroll");
-  return { success: `${rows.length}건의 급여명세(초안)를 생성했습니다.` };
+  return { success: `${rows.length}건의 급여명세(초안)를 생성했습니다.`, redirectTo: `/hr/payroll?pay_month=${payMonth}` };
 }
 
 // 성과금/특별상여금은 기본급처럼 매월 고정값이 아니라 급여명세를 생성한

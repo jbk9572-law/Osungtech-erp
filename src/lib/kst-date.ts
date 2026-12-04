@@ -77,3 +77,10 @@ export function formatKstTime(value: KstInput = new Date(), options?: Intl.DateT
 export function isoDaysAgo(days: number, now: Date = new Date()): string {
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
 }
+
+/** YYYY-MM-DD 이면서 실제로 있는 날짜인가 — Date.parse 는 2025-02-31 같은 날짜를 3월 3일로 받아들여 통과시킨다(감사에서 발견). */
+export function isValidYmd(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}

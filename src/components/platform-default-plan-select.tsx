@@ -4,12 +4,8 @@ import { useActionState, useRef, useState } from "react";
 import { updatePlatformDefaultPlan } from "@/app/platform-admin/settings/actions";
 import { FormMessage } from "@/components/form-message";
 import { ErpSelect } from "@/components/erp/erp-select";
+import { PLAN_LABELS } from "@/lib/plan-labels";
 
-const PLAN_LABELS: Record<string, string> = {
-  trial: "체험",
-  active: "정상 이용",
-  suspended: "이용 중지",
-};
 
 export function PlatformDefaultPlanSelect({ plan }: { plan: string }) {
   const [state, action, pending] = useActionState(updatePlatformDefaultPlan, undefined);

@@ -14,8 +14,8 @@ import { DeleteTenantForm } from "@/components/delete-tenant-form";
 import { EnterTenantButton } from "@/components/enter-tenant-button";
 import { DetailPageHeader, FormSection } from "@/components/erp/page-header";
 import { currentKstYearMonth, formatKstDate, isoDaysAgo } from "@/lib/kst-date";
+import { ROLE_LABELS } from "@/lib/user-roles";
 
-const ROLE_LABELS: Record<string, string> = { admin: "관리자", manager: "매니저", staff: "직원" };
 
 // 고객사 목록(platform-admin/page.tsx)의 분할뷰 오른쪽 칸과, 직접 링크로
 // 들어오는 /platform-admin/[tenantId] 둘 다 같은 상세 내용을 보여준다 —

@@ -11,7 +11,7 @@ function formatNumber(value: number): string {
   // 값을 입력할 수 있었다. 0은 빈 칸으로 보여줘서 바로 원하는 숫자부터
   // 입력할 수 있게 한다.
   if (!Number.isFinite(value) || value === 0) return "";
-  return value.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+  return value.toLocaleString("ko-KR", { maximumFractionDigits: 4 }) // 소수 수량·단가(0.125kg 등)가 0.13 으로 반올림돼 보이지 않게(감사에서 발견);
 }
 
 function parseNumber(raw: string): number {

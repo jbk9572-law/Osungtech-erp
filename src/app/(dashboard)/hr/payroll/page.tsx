@@ -6,6 +6,7 @@ import { FormSection, ListPageHeader } from "@/components/erp/page-header";
 import { AccessWall } from "@/components/erp/access-wall";
 import { PageGuide } from "@/components/erp/page-guide";
 import { GridBadge } from "@/components/grid/badge";
+import { isMonthStr, MonthNav } from "@/components/erp/month-nav";
 import { GeneratePayrollForm } from "@/components/generate-payroll-form";
 import { ConfirmPayslipButton } from "@/components/confirm-payslip-button";
 import { PayrollRateSettingsForm } from "@/components/payroll-rate-settings-form";
@@ -64,7 +65,7 @@ export default async function PayrollPage({
   const { pay_month: payMonthParam, wb_salary: wbSalaryParam } = await searchParams;
   const today = todayKstStr();
   const currentMonth = today.slice(0, 7);
-  const payMonth = payMonthParam || currentMonth;
+  const payMonth = isMonthStr(payMonthParam) ? payMonthParam : currentMonth; // 주소의 잘못된 값은 이번 달로
   const rateYear = Number(today.slice(0, 4));
   const wbSalary = wbSalaryParam ? Number(wbSalaryParam) : null;
 
@@ -256,6 +257,7 @@ export default async function PayrollPage({
 
       <div className="erp-u-mt-14">
         <FormSection tabLabel="급여명세">
+            <MonthNav basePath="/hr/payroll" month={payMonth} currentMonth={currentMonth} param="pay_month" />
             <PageGuide>
               4대보험과 소득세/지방소득세(간이세액표 기준)가 반영된 급여명세입니다.
               확정 전까지는 다시 생성하면 값이 갱신되고, 확정 후에는 유지됩니다.

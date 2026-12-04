@@ -1,3 +1,4 @@
+import { todayKstStr } from "@/lib/kst-date";
 import { NewButton } from "@/components/erp/list-toolbar";
 import { headers } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
@@ -37,9 +38,11 @@ export default async function CalendarPage({
   searchParams: Promise<{ y?: string; m?: string }>;
 }) {
   const { y, m } = await searchParams;
-  const now = new Date();
-  const year = y ? Number(y) : now.getFullYear();
-  const month = m && Number(m) >= 1 && Number(m) <= 12 ? Number(m) : now.getMonth() + 1;
+  // 서버는 UTC — new Date().getFullYear()/getMonth()/toLocaleDateString 으로 "오늘"을 구하면 KST 00~09시에 하루(월말·연말엔 한 달·한 해) 어긋난다. KST 기준 오늘을 쓴다.
+  const todayStr = todayKstStr();
+  const [todayY, todayM] = todayStr.split("-").map(Number);
+  const year = y && Number.isFinite(Number(y)) ? Number(y) : todayY;
+  const month = m && Number(m) >= 1 && Number(m) <= 12 ? Number(m) : todayM;
 
   const supabase = await createClient();
   const user = await getUser();
@@ -79,7 +82,6 @@ export default async function CalendarPage({
     }
   }
 
-  const todayStr = now.toLocaleDateString("sv-SE");
   const prevMonth = month === 1 ? 12 : month - 1;
   const prevYear = month === 1 ? year - 1 : year;
   const nextMonth = month === 12 ? 1 : month + 1;

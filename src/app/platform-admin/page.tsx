@@ -8,12 +8,8 @@ import { isPlanExpired } from "@/lib/tenant-plan";
 import { isUuid } from "@/lib/is-uuid";
 import { formatNumber } from "@/lib/format-number";
 import type { BadgeTone } from "@/components/grid/badge";
+import { PLAN_LABELS } from "@/lib/plan-labels";
 
-const PLAN_LABELS: Record<string, string> = {
-  trial: "체험",
-  active: "정상 이용",
-  suspended: "이용 중지",
-};
 
 type PlatformStats = {
   totalTenants: number;
