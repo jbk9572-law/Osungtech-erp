@@ -451,16 +451,7 @@ export function MessengerPage({
 
   return (
     <div className="erp-comm-shell">
-      <ListPageHeader
-        title={headerTitle}
-        actions={
-          isDrilledIn ? (
-            <button type="button" className="erp-btn" onClick={() => setView("rooms")}>
-              ‹ 목록으로
-            </button>
-          ) : undefined
-        }
-      />
+      <ListPageHeader title={headerTitle} />
 
       {/* 메일함/게시판과 같은 .erp-split3-shell 3분할 — 왼쪽부터 사원목록
           (카테고리 사이드바 역할) → 채팅방목록 → 대화창. 넓은 화면에서는
@@ -564,6 +555,9 @@ export function MessengerPage({
 
               {view === "newGroup" && (
                 <div className="erp-messenger-body erp-u-flex erp-u-gap-8 erp-u-col">
+                  <button type="button" className="erp-btn erp-btn-sm erp-messenger-back" onClick={() => setView("rooms")}>
+                    ‹ 목록
+                  </button>
                   <input
                     type="text"
                     autoComplete="off"
@@ -602,6 +596,9 @@ export function MessengerPage({
               {view === "chat" && activeChannel && (
                 <>
                   <div className="erp-messenger-chat-header">
+                    <button type="button" className="erp-btn erp-btn-sm erp-messenger-back" onClick={() => setView("rooms")}>
+                      ‹ 목록
+                    </button>
                     <ChannelAvatar channel={activeChannel} profileNames={profileNames} currentUserId={currentUserId} size={36} />
                     <span className="erp-messenger-chat-header-text">
                       <span className="erp-messenger-chat-header-name">{roomLabel(activeChannel)}</span>

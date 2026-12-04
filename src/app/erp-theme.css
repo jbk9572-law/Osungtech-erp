@@ -6520,6 +6520,17 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 /* 대화창 상단에 지금 누구와 대화 중인지 아바타+이름으로 보여준다 —
    예전엔 타이틀바 글자("그룹웨어 > 메신저 > 박현우")만 있어서 실제
    대화 상대가 누군지 시각적으로 와닿지 않았다. */
+/* [‹ 목록] — 좁은 화면(패널이 하나씩만 보일 때)에서만 보인다. 예전엔 제목줄 도구 줄에 두어 대화를 열고 닫을 때마다 줄이 생겼다 사라져 화면이 흔들렸다 */
+.erp-messenger-back {
+  display: none;
+  flex: 0 0 auto;
+}
+@media (max-width: 768px) {
+  .erp-messenger-back {
+    display: inline-flex;
+  }
+}
+
 .erp-messenger-chat-header {
   display: flex;
   align-items: center;
