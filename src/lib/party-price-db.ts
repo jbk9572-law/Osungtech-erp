@@ -1,6 +1,6 @@
 // 단가 표 읽기 — 한 품목(편집 창)·여러 품목(일괄 변경 창)·한 거래처(거래처 기준 일괄 변경)가 같은 조회 하나를 쓴다. 저장은 party-price-batch.ts(DB 함수 한 개).
 import { dynamicTable } from "@/lib/party-crud";
-import { PRICE_KIND, type PartyPriceRow, type PriceKind, type PriceMatrix } from "@/lib/party-price-kind";
+import { MATRIX_MAX_PRODUCTS, PRICE_KIND, type PartyPriceRow, type PriceKind, type PriceMatrix } from "@/lib/party-price-kind";
 import { applyDuePriceSchedules, applyDuePurchasePriceSchedules } from "@/lib/price-schedule";
 import { chunkIds } from "@/lib/fetch-all-rows";
 import type { createClient } from "@/lib/supabase/server";
@@ -9,7 +9,6 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 type Rec = Record<string, unknown>;
 
 export const MATRIX_MAX_ROWS = 2000;
-export const MATRIX_MAX_PRODUCTS = 200;
 
 /** 이미 날짜가 된 예약을 먼저 반영해 둔다 — 화면에 "지금 단가"가 실제와 같게 보이도록. */
 export async function applyDueSchedules(supabase: Supabase, kind: PriceKind) {

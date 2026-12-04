@@ -9,6 +9,7 @@ import { DetailSideShell, type SideContent } from "@/components/grid/detail-side
 import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sheet";
 import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
 import { useBulkDelete } from "@/components/erp/use-bulk-delete";
+import { SelectAllCheckbox } from "@/components/erp/select-all-checkbox";
 import { BULK_DELETE_ANCHOR_ID, ListActionToolbar } from "@/components/erp/list-action-toolbar";
 import type { FormState } from "@/components/form-message";
 import { useSideSplit } from "@/lib/erp-theme-features";
@@ -82,7 +83,7 @@ export function RecordListA({
   const active = ordered.find((r) => r.id === activeId) ?? null;
   const sheetRow = ordered.find((r) => r.id === sheetId) ?? null;
   const noopAction = async () => undefined;
-  const { selected, toggle, bar } = useBulkDelete(
+  const { selected, toggle, setMany, bar } = useBulkDelete(
     bulkDelete?.action ?? noopAction,
     rows.map((r) => ({ id: r.id, label: r.panel.title })),
     bulkDelete?.warningText ?? "",
@@ -128,7 +129,7 @@ export function RecordListA({
             <table className="erp-grid">
               <thead>
                 <tr>
-                  <RowNoHead checkbox={bulkDelete ? <span aria-hidden /> : undefined} />
+                  <RowNoHead checkbox={bulkDelete ? <SelectAllCheckbox ids={ordered.map((r) => r.id)} selected={selected} onChange={setMany} /> : undefined} />
                   {columns.map((c, i) =>
                     !isVisible(i) ? null : sortable ? (
                       <SortableTh key={c.label} label={c.label} col={i} sort={sort} ariaSort={ariaSort(i)} onSort={toggleSort} num={c.num} width={widths[i]} onResize={(px) => setWidth(i, px)} />

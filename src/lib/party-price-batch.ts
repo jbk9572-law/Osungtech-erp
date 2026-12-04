@@ -1,7 +1,9 @@
 // 단가 저장의 서버 쪽 공용 입구 — 화면(편집 창·일괄 변경 창)·거래처/공급처 상세의 단건 폼이 모두 DB 함수 apply_price_batch(마이그레이션 307) 하나로 저장한다.
 // 한 번에 저장(전부 성공 또는 전부 취소)·관리자/매니저 권한·동시 수정 감지·묶음 되돌리기는 DB 함수가 맡고, 여기서는 호출과 결과 변환만 한다.
-import { PRICE_KIND, type BatchRecord, type BatchResult, type BatchSkip, type PriceChange, type PriceKind, type UndoResult } from "@/lib/party-price-kind";
+import { PRICE_KIND, type BatchItem, type BatchRecord, type BatchResult, type BatchSkip, type PriceChange, type PriceKind, type UndoResult } from "@/lib/party-price-kind";
 import type { createClient } from "@/lib/supabase/server";
+import { dynamicTable } from "@/lib/party-crud";
+import { chunkIds } from "@/lib/fetch-all-rows";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type RpcCall = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
@@ -88,6 +90,51 @@ export async function listPriceBatches(supabase: Supabase, kind: PriceKind, limi
     undoRestored: r.undo_restored_count == null ? null : Number(r.undo_restored_count),
     undoSkipped: r.undo_skipped_count == null ? null : Number(r.undo_skipped_count),
   }));
+}
+
+export const BATCH_ITEMS_SHOWN = 500;
+
+/** 한 묶음의 줄 목록(품목 이름·코드·규격, 거래처, 이전 → 새 단가) — 변경 이력에서 [내용 보기]를 눌렀을 때만 불러온다. 이 묶음이 요청한 종류(판매/매입)의 것이 아니면 빈 목록. */
+export async function listPriceBatchItems(supabase: Supabase, kind: PriceKind, batchId: string): Promise<{ items: BatchItem[]; total: number }> {
+  const k = PRICE_KIND[kind];
+  const { data: batch } = await dynamicTable(supabase, "price_change_batches").select("id").eq("id", batchId).eq("kind", kind).maybeSingle();
+  if (!batch) return { items: [], total: 0 };
+  const { data, count } = await dynamicTable(supabase, "price_change_batch_items")
+    .select("item_type, product_id, party_id, old_price, new_price, effective_date, undo_status", { count: "exact" })
+    .eq("batch_id", batchId)
+    .order("item_type", { ascending: true })
+    .limit(BATCH_ITEMS_SHOWN);
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const productIds = [...new Set(rows.map((r) => String(r.product_id)))];
+  const partyIds = [...new Set(rows.map((r) => (r.party_id ? String(r.party_id) : "")).filter(Boolean))];
+  const products = new Map<string, { name: string; sku: string; spec: string | null }>();
+  for (const chunk of chunkIds(productIds)) {
+    const { data: ps } = await supabase.from("products").select("id, name, sku, spec").in("id", chunk);
+    for (const p of ps ?? []) products.set(p.id, { name: p.name, sku: p.sku, spec: p.spec ?? null });
+  }
+  const parties = new Map<string, string>();
+  for (const chunk of chunkIds(partyIds)) {
+    const { data: ps } = await dynamicTable(supabase, k.partyTable).select("id, name").in("id", chunk);
+    for (const p of (ps ?? []) as { id: string; name: string }[]) parties.set(p.id, p.name);
+  }
+  const items = rows.map((r) => {
+    const p = products.get(String(r.product_id));
+    return {
+      itemType: r.item_type as BatchItem["itemType"],
+      productId: String(r.product_id),
+      productName: p?.name ?? "(삭제된 품목)",
+      sku: p?.sku ?? "",
+      spec: p?.spec ?? null,
+      partyName: r.party_id ? (parties.get(String(r.party_id)) ?? "(삭제된 거래처)") : null,
+      oldPrice: r.old_price == null ? null : Number(r.old_price),
+      newPrice: Number(r.new_price),
+      effectiveDate: (r.effective_date as string | null) ?? null,
+      undoStatus: (r.undo_status as string | null) ?? null,
+    };
+  });
+  // 품목 → 거래처 순서로 보여 준다(기본가 줄이 그 품목의 맨 위)
+  items.sort((a, b) => a.productName.localeCompare(b.productName, "ko") || (a.partyName === null ? -1 : b.partyName === null ? 1 : (a.partyName ?? "").localeCompare(b.partyName ?? "", "ko")));
+  return { items, total: count ?? items.length };
 }
 
 export const priceKindLabel = (kind: PriceKind) => PRICE_KIND[kind].priceLabel;

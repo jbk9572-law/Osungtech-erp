@@ -60,5 +60,10 @@ export type PriceChange = { productId: string; partyId: string | null; price: nu
 
 export type BatchSkip = { productId: string; partyId: string | null; reason: string; expected: number | null; current: number | null; updatedAt: string | null; actor: string | null };
 export type BatchResult = { batchId: string | null; batchNo: number | null; applied: number; scheduled: number; base: number; unchanged: number; skipped: BatchSkip[] };
+/** 변경 이력 한 묶음 안의 줄 — 어떤 품목(이름·코드·규격)의 어느 거래처(또는 기본가) 단가가 얼마에서 얼마로 바뀌었는가 */
+export type BatchItem = { itemType: "price" | "schedule" | "base"; productId: string; productName: string; sku: string; spec: string | null; partyName: string | null; oldPrice: number | null; newPrice: number; effectiveDate: string | null; undoStatus: string | null };
 export type BatchRecord = { id: string; batchNo: number; kind: PriceKind; memo: string | null; createdAt: string; createdByName: string | null; appliedCount: number; scheduledCount: number; baseCount: number; undoneAt: string | null; undoRestored: number | null; undoSkipped: number | null };
 export type UndoResult = { restored: number; skipped: number };
+
+/** 단가 관리 창이 한 번에 다루는 품목 수 한도 — 화면(전체 선택·안내)과 서버(불러오기)가 같은 값을 쓴다. */
+export const MATRIX_MAX_PRODUCTS = 200;

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/erp/confirm-dialog";
 import { FormMessage, type FormState } from "@/components/form-message";
 import { GridBadge } from "@/components/grid/badge";
 import { PageGuide } from "@/components/erp/page-guide";
@@ -12,8 +13,11 @@ import {
 import { formatNumber } from "@/lib/format-number";
 import { formatKstDateTime } from "@/lib/kst-date";
 import {
+  ackDataCheckRows,
   fixOrderDateMismatches,
+  fixOrphanOrderTransactions,
   recalculateAndRecheck,
+  setDataCheckItemOff,
   runDataChecks,
 } from "@/app/(dashboard)/inventory/data-check/actions";
 
@@ -23,6 +27,10 @@ export type CheckSummary = {
   severity: "error" | "info";
   target: number;
   count: number;
+  /** 사람이 [확인함]으로 건수에서 뺀 줄 수(옛 이력에는 없다) */
+  acked?: number;
+  /** [이 항목 끄기]로 점검에서 뺀 항목 */
+  off?: boolean;
 };
 export type CheckDetail = {
   key: string;
@@ -60,7 +68,7 @@ export type CheckHistoryRow = {
 // 항목마다 "무슨 뜻인지"와 눌러서 할 수 있는 조치. 날짜·재고 합계 두 가지만 버튼으로 고치고 나머지는 사람이 판단한다(자동으로 고치면 더 큰 문제가 될 수 있어서).
 const HELP: Record<
   string,
-  { meaning: string; fix?: "dates" | "cache"; hint?: string }
+  { meaning: string; fix?: "dates" | "cache" | "orphan"; hint?: string }
 > = {
   cache_vs_ledger: {
     meaning: "화면에 보이는 저장 재고가 입출고 기록을 전부 더한 값과 다릅니다.",
@@ -72,8 +80,9 @@ const HELP: Record<
     fix: "dates",
   },
   order_net: {
-    meaning: "전표 수량과 그 전표에 딸린 입출고 기록의 합이 맞지 않습니다.",
-    hint: "전표를 열어 수량을 확인하고, 필요하면 전표를 한 번 수정해 저장하면 기록이 다시 만들어집니다.",
+    meaning: "전표 수량과 그 전표에 딸린 입출고 기록의 합이 맞지 않습니다. '삭제된 전표'는 전표를 지웠는데 입출고 기록이 남은 옛 데이터라 전표를 열 수 없습니다.",
+    hint: "살아 있는 전표는 전표를 열어 수량을 확인하고, 필요하면 한 번 수정해 저장하면 기록이 다시 만들어집니다.",
+    fix: "orphan",
   },
   fifo_layer: {
     meaning:
@@ -153,6 +162,13 @@ const HELP: Record<
   },
 };
 
+// 오류가 아닌 "참고" 항목만 [확인함]·[끄기]가 된다(DB 함수 data_check_ackable_keys 와 같은 목록 — 서버가 다시 막는다).
+const ACKABLE_KEYS = new Set([
+  "negative_stock", "pending_future", "invoice_vs_order", "payment_sign", "item_quantity",
+  "order_no_tx", "fifo_layer_empty", "direct_group_orphan", "stock_timeline_negative", "cost_zero",
+]);
+const rowKeyOf = (d: CheckDetail) => `${d.product_id ?? ""}|${d.warehouse_id ?? ""}|${d.ref_id ?? ""}`;
+
 const SHORT_TIME = {
   month: "numeric",
   day: "numeric",
@@ -228,6 +244,31 @@ export function ActionButton({
   );
 }
 
+// 삭제된 전표에 남은 입출고 기록 정리 — 재고(저장 재고)가 바뀌므로 확인 창을 한 번 거친다.
+function OrphanFixButton({ onDone }: { onDone: (msg: { error?: string; success?: string }) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="erp-btn erp-btn-primary" onClick={() => setOpen(true)}>
+        삭제된 전표 잔여 기록 정리
+      </button>
+      {open && (
+        <ConfirmDialog
+          title="삭제된 전표에 남은 기록을 정리할까요?"
+          body="삭제된 전표에 남아 있는 입출고 기록마다 되돌림 기록을 더해 합을 0으로 맞춥니다. 기록은 지우지 않고, 해당 품목의 현재 재고가 그만큼 바뀝니다(전표를 지울 때 못 돌려놓은 수량이 돌아옵니다). 그 재고가 이미 쓰여 되돌리면 모자라는 건은 건너뜁니다. 이미 재고실사로 수량을 맞춰 둔 품목이라면 실제 재고와 어긋날 수 있으니 먼저 해당 입출고내역을 확인해 주세요."
+          confirmLabel="정리하기"
+          onConfirm={async () => {
+            const r = await fixOrphanOrderTransactions(undefined, new FormData());
+            if (r?.error) throw new Error(r.error);
+            onDone({ success: r?.success });
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
 export function InventoryDataCheckView({
   run,
   history,
@@ -238,11 +279,27 @@ export function InventoryDataCheckView({
   isAdmin: boolean;
 }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [note, setNote] = useState<{ error?: string; success?: string } | null>(null);
+  const [acking, startAck] = useTransition();
+  const pick = (key: string) => {
+    setActiveKey(key);
+    setSelected(new Set());
+    setNote(null);
+  };
   const summary = run?.summary ?? [];
   const active = summary.find((s) => s.key === activeKey) ?? null;
   const rows =
     run && active ? run.details.filter((d) => d.key === active.key) : [];
   const help = active ? HELP[active.key] : null;
+  const canAck = !!active && isAdmin && ACKABLE_KEYS.has(active.key);
+  const allRowKeys = rows.map(rowKeyOf);
+  const runAck = (fn: () => Promise<{ error?: string; success?: string }>) =>
+    startAck(async () => {
+      const r = await fn();
+      setNote(r);
+      if (!r.error) setSelected(new Set());
+    });
   const itemsChecked = summary.length;
   const sorted = [...summary].sort(
     (x, y) =>
@@ -295,7 +352,25 @@ export function InventoryDataCheckView({
                     key={`${d.ref_id ?? d.product_id}-${i}`}
                     className="erp-detail-side-sec"
                   >
-                    <b>{d.label}</b>
+                    {canAck ? (
+                      <label className="erp-u-flex erp-u-items-center erp-u-gap-6">
+                        <input
+                          type="checkbox"
+                          checked={selected.has(rowKeyOf(d))}
+                          onChange={(e) =>
+                            setSelected((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(rowKeyOf(d));
+                              else next.delete(rowKeyOf(d));
+                              return next;
+                            })
+                          }
+                        />
+                        <b>{d.label}</b>
+                      </label>
+                    ) : (
+                      <b>{d.label}</b>
+                    )}
                     <p className="erp-detail-side-note">
                       {d.detail}
                       {d.expected !== null &&
@@ -314,6 +389,67 @@ export function InventoryDataCheckView({
                   </div>
                 );
               })}
+            </div>
+          )}
+          {canAck && active.count > 0 && (
+            <div className="erp-detail-side-sec">
+              <p className="erp-detail-side-note">
+                확인한 줄은 숫자에서 빠지고, 나중에 새로 생긴 건만 다시 알려 드립니다. 이 항목이 우리 회사에 해당 없으면 [이 항목 끄기]를 누르세요.
+              </p>
+              <label className="erp-u-flex erp-u-items-center erp-u-gap-6">
+                <input
+                  type="checkbox"
+                  checked={rows.length > 0 && selected.size === allRowKeys.length}
+                  onChange={(e) => setSelected(e.target.checked ? new Set(allRowKeys) : new Set())}
+                />
+                <span>화면에 보이는 {rows.length}건 모두 선택</span>
+              </label>
+              <div className="erp-price-edit-foot-actions">
+                <button
+                  type="button"
+                  className="erp-btn"
+                  disabled={acking}
+                  onClick={() => runAck(() => setDataCheckItemOff(active.key, true))}
+                >
+                  이 항목 끄기
+                </button>
+                <button
+                  type="button"
+                  className="erp-btn erp-btn-primary"
+                  disabled={acking || selected.size === 0}
+                  onClick={() =>
+                    runAck(() =>
+                      ackDataCheckRows(
+                        active.key,
+                        rows.filter((d) => selected.has(rowKeyOf(d))).map((d) => ({ product_id: d.product_id, warehouse_id: d.warehouse_id, ref_id: d.ref_id })),
+                        null,
+                      ),
+                    )
+                  }
+                >
+                  {acking ? "처리 중…" : `${selected.size}건 확인함`}
+                </button>
+              </div>
+            </div>
+          )}
+          {isAdmin && ACKABLE_KEYS.has(active.key) && ((active.acked ?? 0) > 0 || active.off) && (
+            <div className="erp-detail-side-sec">
+              <p className="erp-detail-side-note">
+                {active.off ? "이 항목은 꺼져 있어 점검하지 않습니다." : `확인함으로 뺀 ${active.acked}건이 있습니다.`}
+              </p>
+              <button
+                type="button"
+                className="erp-btn"
+                disabled={acking}
+                onClick={() => runAck(() => setDataCheckItemOff(active.key, false))}
+              >
+                {active.off ? "다시 켜기" : "확인함 모두 취소"}
+              </button>
+            </div>
+          )}
+          {note && (
+            <div className="erp-detail-side-sec">
+              <FormMessage state={note} />
             </div>
           )}
           {active.count > 0 && (
@@ -343,6 +479,9 @@ export function InventoryDataCheckView({
                       pendingLabel="바로잡는 중…"
                       primary
                     />
+                  )}
+                  {help.fix === "orphan" && rows.some((d) => d.detail?.includes("삭제된 전표")) && (
+                    <OrphanFixButton onDone={setNote} />
                   )}
                   {help.fix === "cache" && (
                     <ActionButton
@@ -444,6 +583,7 @@ export function InventoryDataCheckView({
                     <th>검사 항목</th>
                     <th className="num">검사 대상</th>
                     <th className="num">건수</th>
+                    <th className="num">확인함</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -455,7 +595,7 @@ export function InventoryDataCheckView({
                         className={
                           activeKey === s.key ? "master-active" : undefined
                         }
-                        onClick={() => setActiveKey(s.key)}
+                        onClick={() => pick(s.key)}
                       >
                         <td>
                           <GridBadge tone={tone}>{STATE_LABEL[tone]}</GridBadge>
@@ -465,6 +605,7 @@ export function InventoryDataCheckView({
                         <td className="num">
                           {s.count > 0 ? <b>{formatNumber(s.count)}</b> : "0"}
                         </td>
+                        <td className="num erp-u-muted">{s.off ? "끔" : (s.acked ?? 0) > 0 ? formatNumber(s.acked ?? 0) : "-"}</td>
                       </tr>
                     );
                   })}
@@ -479,7 +620,7 @@ export function InventoryDataCheckView({
                     key={s.key}
                     href="/inventory/data-check"
                     onOpen={() => {
-                      setActiveKey(s.key);
+                      pick(s.key);
                       setSheetOpen(true);
                     }}
                   >

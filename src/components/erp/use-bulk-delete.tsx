@@ -10,7 +10,7 @@ export function useBulkDelete(
   action: (state: FormState, formData: FormData) => Promise<FormState>,
   rows: { id: string; label: string }[],
   warningText: string,
-): { selected: Set<string>; toggle: (id: string) => void; bar: ReactNode } {
+): { selected: Set<string>; toggle: (id: string) => void; setMany: (ids: string[], on: boolean) => void; bar: ReactNode } {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmText, setConfirmText] = useState("");
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, undefined);
@@ -29,6 +29,19 @@ export function useBulkDelete(
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      return next;
+    });
+    setConfirmText("");
+  }
+
+  // 머리글 "전체 선택" — 보이는 줄들을 한꺼번에 켜거나 끈다(그 밖의 선택은 그대로).
+  function setMany(ids: string[], on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
       return next;
     });
     setConfirmText("");
@@ -53,5 +66,5 @@ export function useBulkDelete(
       </div>
     ) : null;
 
-  return { selected, toggle, bar };
+  return { selected, toggle, setMany, bar };
 }
