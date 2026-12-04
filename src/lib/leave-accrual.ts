@@ -26,9 +26,11 @@ function addYearsYmd(ymd: YMD, years: number): YMD {
   return { y: utc.getUTCFullYear(), m: utc.getUTCMonth() + 1, d: utc.getUTCDate() };
 }
 
+// 말일은 넘기지 않는다 — 1/31 + 1개월 = 2/28(예전엔 3/3 으로 넘어가 사용촉진 통지일이 틀렸다).
 function addMonthsYmd(ymd: YMD, months: number): YMD {
-  const utc = new Date(Date.UTC(ymd.y, ymd.m - 1 + months, ymd.d));
-  return { y: utc.getUTCFullYear(), m: utc.getUTCMonth() + 1, d: utc.getUTCDate() };
+  const first = new Date(Date.UTC(ymd.y, ymd.m - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return { y: first.getUTCFullYear(), m: first.getUTCMonth() + 1, d: Math.min(ymd.d, lastDay) };
 }
 
 function compareYmd(a: YMD, b: YMD): number {

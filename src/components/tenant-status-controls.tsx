@@ -14,12 +14,8 @@ import { FormMessage } from "@/components/form-message";
 import { isPlanExpired } from "@/lib/tenant-plan";
 import { PageGuide } from "@/components/erp/page-guide";
 import { ErpSelect } from "@/components/erp/erp-select";
+import { PLAN_LABELS } from "@/lib/plan-labels";
 
-const PLAN_LABELS: Record<string, string> = {
-  trial: "체험",
-  active: "정상 이용",
-  suspended: "이용 중지",
-};
 
 // date input(YYYY-MM-DD)에 넣을 값으로 자른다 — DB에는 타임존이 붙은
 // timestamptz로 저장돼 있다.

@@ -20,6 +20,7 @@ import { getWeekRange, sumWorkedHours, weeklyHoursTone, WEEKLY_HOURS_WARNING } f
 import { requireFeatureEnabled } from "@/lib/require-feature-enabled";
 import { formatNumber } from "@/lib/format-number";
 import { resolveStatusLabel } from "@/lib/status-label";
+import { isMonthStr, MonthNav, shiftMonthStr } from "@/components/erp/month-nav";
 
 const STATUS_LABEL: Record<string, { label: string; tone: "ok" | "warn" | "danger" }> = {
   pending: { label: "대기", tone: "warn" },
@@ -27,12 +28,15 @@ const STATUS_LABEL: Record<string, { label: string; tone: "ok" | "warn" | "dange
   rejected: { label: "반려", tone: "danger" },
 };
 
-export default async function AttendancePage() {
+export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const supabase = await createClient();
   await requireFeatureEnabled(supabase, "hr");
   const user = await getUser();
   const { isAdmin } = await getCurrentActor(supabase);
+  const { month: monthParam } = await searchParams;
   const today = todayKstStr();
+  const currentMonth = today.slice(0, 7);
+  const month = isMonthStr(monthParam) ? monthParam : currentMonth;
   const year = Number(today.slice(0, 4));
   const week = getWeekRange(today);
 
@@ -80,6 +84,21 @@ export default async function AttendancePage() {
           .range(from, to).order("id", { ascending: true }),
       ),
     ]);
+
+  // 지난 달 출퇴근 기록 — 오늘·이번 주만 보이면 본인 기록을 보지 못한 채 정정 신청을 해야 한다(감사에서 발견). 달 단위로 넘겨 본다.
+  const monthRecords = await fetchAllRows<{ id: string; work_date: string; clock_in_at: string | null; clock_out_at: string | null }>((from, to) =>
+    supabase
+      .from("attendance_records")
+      .select("id, work_date, clock_in_at, clock_out_at")
+      .eq("user_id", user!.id)
+      .gte("work_date", `${month}-01`)
+      .lt("work_date", `${shiftMonthStr(month, 1)}-01`)
+      .order("work_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  const monthHours = sumWorkedHours(monthRecords);
+  const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
   // 관리자는 본인 주간 근무시간뿐 아니라, 지금 경고 임계값(48시간) 이상
   // 일한 구성원이 있는지도 한눈에 봐야 즉시 조치할 수 있다(근로기준법 주
@@ -362,6 +381,45 @@ export default async function AttendancePage() {
       )}
 
       <div className="erp-two-col">
+      <FormSection tabLabel="내 출퇴근 기록">
+        <MonthNav basePath="/hr/attendance" month={month} currentMonth={currentMonth} />
+        <div className="erp-grid-wrap erp-sheet">
+          <table className="erp-grid">
+            <thead>
+              <tr>
+                <RowNoHead />
+                <th>날짜</th>
+                <th>출근</th>
+                <th>퇴근</th>
+                <th className="num">근무시간</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthRecords.map((r, i) => (
+                <tr key={r.id}>
+                  <RowNoCell n={i + 1} />
+                  <td>
+                    {r.work_date.slice(5).replace("-", "/")} ({WEEKDAY[new Date(`${r.work_date}T00:00:00Z`).getUTCDay()]})
+                  </td>
+                  <td>{fmtTime(r.clock_in_at) ?? "-"}</td>
+                  <td>{fmtTime(r.clock_out_at) ?? (r.clock_in_at ? <GridBadge tone="warn">퇴근 기록 없음</GridBadge> : "-")}</td>
+                  <td className="num">{r.clock_in_at && r.clock_out_at ? `${formatNumber(sumWorkedHours([r]))}시간` : "-"}</td>
+                </tr>
+              ))}
+              {monthRecords.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="erp-grid-empty">
+                    {month} 출퇴근 기록이 없습니다.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="erp-u-muted erp-u-mt-8">
+          {month} 합계 {formatNumber(monthHours)}시간 · {formatNumber(monthRecords.length)}일. 기록이 틀렸다면 위의 [근태 정정 신청]을 쓰세요.
+        </p>
+      </FormSection>
       <FormSection tabLabel="내 휴가 신청 이력">
           {(myLeaves ?? []).length === 0 ? (
             <p className="text-sm erp-u-muted">

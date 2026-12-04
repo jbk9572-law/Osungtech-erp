@@ -454,6 +454,7 @@ export async function bulkDeleteSales(_prevState: FormState, formData: FormData)
   if (!Array.isArray(ids) || ids.length === 0) {
     return { error: "삭제할 항목을 선택해주세요." };
   }
+  ids = [...new Set(ids)]; // 같은 id 가 두 번 들어오면 같은 전표를 동시에 두 번 지우려다 실패 건수가 부풀려진다
 
   const supabase = await createClient();
   const user = await getUser();

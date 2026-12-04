@@ -68,3 +68,16 @@ describe("leavePromotionWindow", () => {
     expect(window.secondNoticeDate).toBe("2026-11-10");
   });
 });
+
+describe("사용촉진 통지일 — 말일을 넘기지 않는다", () => {
+  it("만료일이 8/31 이면 6개월 전은 2/28, 2개월 전은 6/30 (예전엔 3/3·7/1 로 넘어갔다)", () => {
+    const w = leavePromotionWindow("2020-08-31", "2026-01-15");
+    expect(w.expiryDate).toBe("2026-08-31");
+    expect(w.firstNoticeDate).toBe("2026-02-28");
+    expect(w.secondNoticeDate).toBe("2026-06-30");
+  });
+  it("말일이 아닌 날짜는 그대로", () => {
+    const w = leavePromotionWindow("2020-09-02", "2026-01-15");
+    expect([w.firstNoticeDate, w.secondNoticeDate]).toEqual(["2026-03-02", "2026-07-02"]);
+  });
+});
