@@ -528,9 +528,10 @@ export function MessengerPage({
                 type="button"
                 onClick={() => openChannel(c.id)}
                 className={`erp-messenger-channel-row erp-u-relative${view === "chat" && c.id === activeChannelId ? " active" : ""}`}
+                data-unread={unseenChannelIds.has(c.id) && !mutedIds.has(c.id) ? "1" : undefined}
               >
                 <span className="erp-u-mr-8 erp-u-inline-flex">
-                  <ChannelAvatar channel={c} profileNames={profileNames} currentUserId={currentUserId} />
+                  <ChannelAvatar channel={c} profileNames={profileNames} currentUserId={currentUserId} size={32} />
                 </span>
                 <span className="erp-messenger-row-text">
                   <span className="erp-messenger-row-top">

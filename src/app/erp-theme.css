@@ -6541,7 +6541,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 }
 
 .erp-messenger-chat-header-name {
-  font-size: 14.5px;
+  font-size: var(--erp-font-md);
   font-weight: 700;
   letter-spacing: -0.005em;
   color: var(--erp-text);
@@ -10599,9 +10599,15 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   white-space: nowrap;
 }
 .erp-messenger-split3 .erp-messenger-sidebar .erp-messenger-channel-row {
-  min-height: 44px;
+  min-height: 56px;
 }
-
+/* 안 읽은 방 — 이름은 굵게, 미리보기는 본문색으로 진하게(점만으로는 눈에 덜 띄었다). 읽으면 원래대로 */
+.erp-messenger-channel-row[data-unread="1"] .erp-messenger-row-name {
+  font-weight: 800;
+}
+.erp-messenger-channel-row[data-unread="1"] .erp-messenger-row-preview {
+  color: var(--erp-text);
+}
 /* 메신저(모던) 균형: 넓은 화면에서 말풍선이 양쪽 끝으로 멀리 벌어져 휑해 보이던 것을, 대화 영역 전체(제목·검색·말풍선·작성칸)를
    가운데 680px 폭 안에 모아 정리한다. 말풍선 아래 삭제 줄이 안 보여도 자리를 차지해 간격이 벌어지던 것도 — 삭제는 말풍선 옆에 겹쳐 띄운다. */
 .erp-chrome-modern .erp-messenger-chat-header,
