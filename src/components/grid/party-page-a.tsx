@@ -1,4 +1,5 @@
 import { ListTitleBar } from "@/components/erp/page-header";
+import { PartyViewTabs } from "@/components/erp/party-view-tabs";
 import { ListSearchForm } from "@/components/erp/list-search-form";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { PartyListA, type PartyListRow } from "@/components/grid/party-list-a";
@@ -64,6 +65,7 @@ export function PartyPageA({
         }}
       />
       <ListTitleBar title={<>{title}</>} />
+      <PartyViewTabs kind={kind} active={summarySlot ? "balance" : "list"} />
       {summarySlot}
       <PartyListA
         kind={kind}

@@ -80,6 +80,7 @@ export function MessengerPage({
   const [deleteError, setDeleteError] = useState<string | undefined>();
   const [channelError, setChannelError] = useState<string | undefined>();
   const confirmDelete = useConfirmTwice<string>();
+  const confirmLeave = useConfirmTwice<string>();
   const [hasAttachment, setHasAttachment] = useState(false);
   const [composerKey, setComposerKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -451,16 +452,7 @@ export function MessengerPage({
 
   return (
     <div className="erp-comm-shell">
-      <ListPageHeader
-        title={headerTitle}
-        actions={
-          isDrilledIn ? (
-            <button type="button" className="erp-btn" onClick={() => setView("rooms")}>
-              ‹ 목록으로
-            </button>
-          ) : undefined
-        }
-      />
+      <ListPageHeader title={headerTitle} />
 
       {/* 메일함/게시판과 같은 .erp-split3-shell 3분할 — 왼쪽부터 사원목록
           (카테고리 사이드바 역할) → 채팅방목록 → 대화창. 넓은 화면에서는
@@ -536,9 +528,10 @@ export function MessengerPage({
                 type="button"
                 onClick={() => openChannel(c.id)}
                 className={`erp-messenger-channel-row erp-u-relative${view === "chat" && c.id === activeChannelId ? " active" : ""}`}
+                data-unread={unseenChannelIds.has(c.id) && !mutedIds.has(c.id) ? "1" : undefined}
               >
                 <span className="erp-u-mr-8 erp-u-inline-flex">
-                  <ChannelAvatar channel={c} profileNames={profileNames} currentUserId={currentUserId} />
+                  <ChannelAvatar channel={c} profileNames={profileNames} currentUserId={currentUserId} size={32} />
                 </span>
                 <span className="erp-messenger-row-text">
                   <span className="erp-messenger-row-top">
@@ -564,6 +557,9 @@ export function MessengerPage({
 
               {view === "newGroup" && (
                 <div className="erp-messenger-body erp-u-flex erp-u-gap-8 erp-u-col">
+                  <button type="button" className="erp-btn erp-btn-sm erp-messenger-back" onClick={() => setView("rooms")}>
+                    ‹ 목록
+                  </button>
                   <input
                     type="text"
                     autoComplete="off"
@@ -602,6 +598,9 @@ export function MessengerPage({
               {view === "chat" && activeChannel && (
                 <>
                   <div className="erp-messenger-chat-header">
+                    <button type="button" className="erp-btn erp-btn-sm erp-messenger-back" onClick={() => setView("rooms")}>
+                      ‹ 목록
+                    </button>
                     <ChannelAvatar channel={activeChannel} profileNames={profileNames} currentUserId={currentUserId} size={36} />
                     <span className="erp-messenger-chat-header-text">
                       <span className="erp-messenger-chat-header-name">{roomLabel(activeChannel)}</span>
@@ -613,6 +612,11 @@ export function MessengerPage({
                     <button type="button" className="erp-btn erp-btn-sm" onClick={() => toggleMute(activeChannel.id)}>
                       {mutedIds.has(activeChannel.id) ? "알림 켜기" : "알림 끄기"}
                     </button>
+                    {activeChannel.type === "group" && (
+                      <button type="button" className="erp-btn erp-btn-sm" onClick={() => confirmLeave.press(activeChannel.id, () => handleLeaveGroup(activeChannel.id))}>
+                        {confirmLeave.isArmed(activeChannel.id) ? "한 번 더 누르면 나가기" : "나가기"}
+                      </button>
+                    )}
                   </div>
 
                   {(showSearch || searchQuery) && (
@@ -749,15 +753,6 @@ export function MessengerPage({
                         label="파일 첨부"
                         onFileChange={(f) => setHasAttachment(!!f)}
                       />
-                      {activeChannel?.type === "group" && (
-                        <button
-                          type="button"
-                          onClick={() => handleLeaveGroup(activeChannel.id)}
-                          className="erp-btn erp-u-minw-0 erp-u-text-xs"
-                        >
-                          그룹 나가기
-                        </button>
-                      )}
                       <button
                         type="submit"
                         disabled={sending}

@@ -114,7 +114,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     items: [
       { label: "출고관리", href: "/sales" },
       { label: "출고처관리", href: "/customers" },
-      { label: "미수금현황", href: "/receivables" },
+      { label: "미수금현황", href: "/receivables", hidden: true, showAs: "/customers" },
       { label: "영업활동관리", href: "/sales-activities", featureKey: "crm" },
       { label: "견적서관리", href: "/quotes", featureKey: "crm" },
     ],
@@ -126,7 +126,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       { label: "구매요청", href: "/purchase-requests" },
       { label: "구매 견적요청", href: "/purchase-quote-requests" },
       { label: "공급처관리", href: "/suppliers" },
-      { label: "미지급금현황", href: "/payables" },
+      { label: "미지급금현황", href: "/payables", hidden: true, showAs: "/suppliers" },
     ],
   },
   {
@@ -164,7 +164,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       { label: "거래처 발주 승인", href: "/customer-orders" },
       { label: "생산지시 내역", href: "/production" },
       { label: "하청업체관리", href: "/subcontractors" },
-      { label: "외주비정산", href: "/subcontractor-payables" },
+      { label: "외주비정산", href: "/subcontractor-payables", hidden: true, showAs: "/subcontractors" },
     ],
     featureKey: "production",
   },
