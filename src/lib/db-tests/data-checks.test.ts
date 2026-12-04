@@ -67,7 +67,22 @@ beforeEach(async () => {
       summary jsonb not null default '[]'::jsonb, details jsonb not null default '[]'::jsonb, note text
     );
   `);
+  await h.db.exec(`
+    create table public.data_check_acks (
+      id uuid primary key default gen_random_uuid(),
+      tenant_id uuid not null default public.current_tenant_id(),
+      is_demo boolean not null default false,
+      check_key text not null, row_key text, reason text,
+      created_at timestamptz not null default now(), created_by uuid default auth.uid()
+    );
+    create unique index data_check_acks_unique_idx on public.data_check_acks (tenant_id, is_demo, check_key, coalesce(row_key, ''));
+  `);
   for (const fn of [
+    "data_check_row_key",
+    "data_check_ackable_keys",
+    "ack_data_check_rows",
+    "set_data_check_item_off",
+    "fix_orphan_order_transactions",
     "kst_today",
     "stock_timeline_min",
     "data_check_order_date_groups",
@@ -499,3 +514,197 @@ describe("20) 팔린 적이 있는데 원가가 0원인 품목(참고)", () => {
     expect((await collect()).filter((f) => f.c_key === "cost_zero")).toEqual([]);
   });
 });
+
+// ───────── 마이그레이션 308: 삭제된 전표 잔여 기록 정리 + 참고 항목 확인함 ─────────
+const stockOf = async (): Promise<number> => Number((await h.db.query<{ q: string | null }>(`select coalesce(sum(quantity), 0)::text as q from public.inventory`)).rows[0].q);
+const ledgerOf = async (): Promise<number> =>
+  Number((await h.db.query<{ q: string | null }>(`select coalesce(sum(case when type = 'out' then -abs(quantity) else quantity end), 0)::text as q from public.inventory_transactions`)).rows[0].q);
+/** 입출고 기록 줄을 지우고, 저장 재고(캐시)도 그만큼 되돌려 "그때는 저장 재고가 기록과 맞았던" 옛 상태를 만든다. */
+async function dropTxRows(reference: string): Promise<void> {
+  await h.db.exec(`
+    update public.inventory i set quantity = i.quantity - d.delta
+    from (select product_id, warehouse_id, sum(case when type = 'out' then -abs(quantity) else quantity end) as delta
+          from public.inventory_transactions where reference = '${reference}' group by 1, 2) d
+    where i.product_id = d.product_id and i.warehouse_id is not distinct from d.warehouse_id;
+    delete from public.inventory_transactions where reference = '${reference}';
+  `);
+}
+/** 삭제된 전표의 되돌림 기록만 지워 "전표는 없는데 기록이 남은" 옛 상태를 만든다. */
+async function makeOrphanPurchase(date: string, qty: number): Promise<string> {
+  const id = await createPurchase(date, qty);
+  await deletePurchase(id);
+  await dropTxRows(`purchase_order_reversal:${id}`);
+  return id;
+}
+const fixOrphans = async () => (await h.db.query<{ r: { fixed: number; skipped: number } }>(`select public.fix_orphan_order_transactions() as r`)).rows[0].r;
+
+describe("삭제된 전표에 남은 입출고 기록 정리", () => {
+  it("관리자가 정리하면 합이 0이 되고, 저장 재고 = 기록 합계가 유지된다(되돌림 기록만 추가)", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    expect((await collect()).filter((f) => f.c_key === "order_net")).toHaveLength(1);
+    expect(await stockOf()).toBe(100);
+    await h.as(h.ids.admin);
+    expect(await fixOrphans()).toEqual({ fixed: 1, skipped: 0 });
+    expect((await collect()).filter((f) => f.c_key === "order_net")).toEqual([]);
+    expect(await errorKeys()).toEqual([]);
+    expect(await stockOf()).toBe(0);
+    expect(await ledgerOf()).toBe(0);
+    const hist = await h.db.query<{ note: string }>(`select note from public.data_check_runs where trigger_kind = 'fix'`);
+    expect(hist.rows[0].note).toBe("삭제된 전표 잔여 기록 1건 정리");
+  });
+  it("두 번 눌러도 한 번만 반영된다(멱등)", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    await fixOrphans();
+    expect(await fixOrphans()).toEqual({ fixed: 0, skipped: 0 });
+    expect(await stockOf()).toBe(0);
+  });
+  it("살아 있는 전표나 이미 정상 삭제된 전표는 건드리지 않는다", async () => {
+    await createPurchase("2026-12-01", 100);
+    const gone = await createPurchase("2026-12-02", 50);
+    await deletePurchase(gone); // 정상 삭제: 되돌림 기록이 있어 합 0
+    const before = await stockOf();
+    await h.as(h.ids.admin);
+    expect(await fixOrphans()).toEqual({ fixed: 0, skipped: 0 });
+    expect(await stockOf()).toBe(before);
+  });
+  it("관리자만 실행할 수 있다", async () => {
+    await makeOrphanPurchase("2026-12-01", 100);
+    await expect(fixOrphans()).rejects.toThrow(/관리자만/);
+  });
+  it("매출 쪽 잔여 기록(출고 합이 남음)도 정리된다", async () => {
+    await createPurchase("2026-12-01", 100);
+    const sale = await createSale("2026-12-02", 30);
+    await deleteSale(sale);
+    await dropTxRows(`sales_order_reversal:${sale}`);
+    expect(await stockOf()).toBe(70);
+    await h.as(h.ids.admin);
+    expect(await fixOrphans()).toEqual({ fixed: 1, skipped: 0 });
+    expect(await stockOf()).toBe(100);
+    expect(await errorKeys()).toEqual([]);
+  });
+  it("그 뒤 재고가 이미 쓰여 되돌리면 모자라는 건은 건너뛰고 알린다(재고 그대로)", async () => {
+    await h.enableStockTimeline("block");
+    await makeOrphanPurchase("2026-12-01", 100);
+    await createPurchase("2026-12-02", 20);
+    await createSale("2026-12-03", 110); // 고아 재고 100 + 20 중 110 을 판매
+    const before = await stockOf();
+    await h.as(h.ids.admin);
+    expect(await fixOrphans()).toEqual({ fixed: 0, skipped: 1 });
+    expect(await stockOf()).toBe(before);
+  });
+  it("무작위 60번(생성·수정·삭제·고아 만들기·정리) 뒤에도 항상 저장 재고 = 기록 합계, 전표 짝 오류 0건", async () => {
+    let seed = 308308;
+    const rnd = (n: number) => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return Math.floor((seed / 4294967296) * n);
+    };
+    const purchases: string[] = [];
+    const sales: string[] = [];
+    const day = () => `2026-12-${String(1 + rnd(28)).padStart(2, "0")}`;
+    for (let i = 0; i < 60; i++) {
+      const op = rnd(8);
+      try {
+        if (op === 0) purchases.push(await createPurchase(day(), 10 + rnd(90)));
+        else if (op === 1) sales.push(await createSale(day(), 1 + rnd(30)));
+        else if (op === 2 && purchases.length) {
+          const k = rnd(purchases.length);
+          await deletePurchase(purchases[k]);
+          if (rnd(2) === 0) await dropTxRows(`purchase_order_reversal:${purchases[k]}`);
+          purchases.splice(k, 1);
+        } else if (op === 3 && sales.length) {
+          const k = rnd(sales.length);
+          await deleteSale(sales[k]);
+          if (rnd(2) === 0) await dropTxRows(`sales_order_reversal:${sales[k]}`);
+          sales.splice(k, 1);
+        } else if (op === 4 && purchases.length) await updatePurchase(purchases[rnd(purchases.length)], day(), 10 + rnd(90));
+        else if (op === 5) {
+          await h.as(h.ids.admin);
+          await fixOrphans();
+          await h.as(h.ids.staff);
+          expect((await collect()).filter((f) => f.c_key === "order_net" && f.c_detail.includes("삭제된 전표"))).toEqual([]);
+        }
+      } catch {
+        await h.as(h.ids.staff);
+      }
+      expect(await stockOf()).toBe(await ledgerOf());
+    }
+  }, 120000);
+});
+
+describe("참고 항목 확인함·끄기", () => {
+  async function costZeroSetup() {
+    const zero1 = await h.makeProduct({ name: "운송료", cost: 0 });
+    const zero2 = await h.makeProduct({ name: "설치", cost: 0 });
+    for (const p of [zero1, zero2]) {
+      await createPurchase("2026-11-01", 100, p);
+      await createSale("2026-11-02", 5, p);
+    }
+    return { zero1, zero2 };
+  }
+  const costZeroCount = async () => {
+    const id = (await h.db.query<{ id: string }>(`select public.run_data_checks() as id`)).rows[0].id;
+    const run = (await h.db.query<{ summary: Array<{ key: string; count: number; acked: number; off: boolean }> }>(`select summary from public.data_check_runs where id = $1`, [id])).rows[0];
+    return run.summary.find((x) => x.key === "cost_zero")!;
+  };
+  const rowsOf = async (): Promise<Array<{ product_id: string; warehouse_id: string | null; ref_id: string | null }>> =>
+    (await h.db.query<{ c_product_id: string; c_warehouse_id: string | null; c_ref_id: string | null }>(`select c_product_id, c_warehouse_id, c_ref_id from public.data_check_collect() where c_key = 'cost_zero'`)).rows.map((r) => ({
+      product_id: r.c_product_id, warehouse_id: r.c_warehouse_id, ref_id: r.c_ref_id,
+    }));
+  const ack = (rows: unknown, reason: string | null = null) => h.db.query<{ n: number }>(`select public.ack_data_check_rows('cost_zero', $1::jsonb, $2) as n`, [JSON.stringify(rows), reason]);
+
+  it("확인함으로 표시한 줄만 건수에서 빠지고(숨긴 개수는 acked 로 보임), 새로 생긴 줄은 다시 나온다", async () => {
+    const { zero1 } = await costZeroSetup();
+    expect((await costZeroCount()).count).toBe(2);
+    await h.as(h.ids.admin);
+    const first = (await rowsOf()).filter((r) => r.product_id === zero1);
+    expect((await ack(first, "용역")).rows[0].n).toBe(1);
+    const after = await costZeroCount();
+    expect(after).toMatchObject({ count: 1, acked: 1, off: false });
+    // 새 품목이 같은 상태가 되면 숫자에 다시 잡힌다
+    const zero3 = await h.makeProduct({ name: "샘플", cost: 0 });
+    await createPurchase("2026-11-03", 10, zero3);
+    await createSale("2026-11-04", 1, zero3);
+    expect((await costZeroCount()).count).toBe(2);
+  });
+  it("같은 줄을 두 번 확인해도 한 번만 기록되고, 지금 점검에 없는 줄은 무시한다", async () => {
+    const { zero1 } = await costZeroSetup();
+    await h.as(h.ids.admin);
+    const row = (await rowsOf()).filter((r) => r.product_id === zero1);
+    await ack(row);
+    expect((await ack(row)).rows[0].n).toBe(0);
+    expect((await ack([{ product_id: crypto.randomUUID(), warehouse_id: null, ref_id: null }])).rows[0].n).toBe(0);
+    expect((await h.db.query<{ n: string }>(`select count(*)::text as n from public.data_check_acks`)).rows[0].n).toBe("1");
+  });
+  it("오류 항목은 확인함·끄기가 거절된다", async () => {
+    await h.as(h.ids.admin);
+    await expect(h.db.query(`select public.ack_data_check_rows('order_net', '[{"ref_id":null}]'::jsonb)`)).rejects.toThrow(/오류 항목/);
+    await expect(h.db.query(`select public.set_data_check_item_off('cache_vs_ledger', true)`)).rejects.toThrow(/오류 항목/);
+  });
+  it("관리자가 아니면 거절되고, 빈 선택·500줄 초과도 거절된다", async () => {
+    await costZeroSetup();
+    await expect(ack(await rowsOf())).rejects.toThrow(/관리자만/);
+    await h.as(h.ids.admin);
+    await expect(ack([])).rejects.toThrow(/선택/);
+    await expect(ack(Array.from({ length: 501 }, () => ({ product_id: crypto.randomUUID() })))).rejects.toThrow(/500줄/);
+  });
+  it("[이 항목 끄기]는 항목 전체를 0건으로 하고, 다시 켜면 확인함까지 모두 풀린다", async () => {
+    await costZeroSetup();
+    await h.as(h.ids.admin);
+    await h.db.query(`select public.set_data_check_item_off('cost_zero', true, '원가 안 씀')`);
+    expect(await costZeroCount()).toMatchObject({ count: 0, acked: 2, off: true });
+    await h.db.query(`select public.set_data_check_item_off('cost_zero', false)`);
+    expect(await costZeroCount()).toMatchObject({ count: 2, acked: 0, off: false });
+  });
+  it("확인함은 오류 건수·합계(problem/info)에 영향 없이 참고만 줄인다", async () => {
+    await costZeroSetup();
+    await h.db.exec(`update public.inventory set quantity = quantity + 1`); // 오류 1건 이상
+    await h.as(h.ids.admin);
+    await h.db.query(`select public.set_data_check_item_off('cost_zero', true)`);
+    const id = (await h.db.query<{ id: string }>(`select public.run_data_checks() as id`)).rows[0].id;
+    const run = (await h.db.query<{ problem_count: number; info_count: number }>(`select problem_count, info_count from public.data_check_runs where id = $1`, [id])).rows[0];
+    expect(run.problem_count).toBeGreaterThan(0);
+    expect(run.info_count).toBe(0);
+  });
+});
+

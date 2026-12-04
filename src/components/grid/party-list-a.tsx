@@ -12,6 +12,7 @@ import { MobileDetailSheet, SheetCard } from "@/components/grid/mobile-detail-sh
 import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { SheetColumnMenu, SortableTh } from "@/components/grid/sheet-parts";
 import { useBulkDelete } from "@/components/erp/use-bulk-delete";
+import { SelectAllCheckbox } from "@/components/erp/select-all-checkbox";
 import { BULK_DELETE_ANCHOR_ID, ListActionToolbar } from "@/components/erp/list-action-toolbar";
 import type { FormState } from "@/components/form-message";
 import { useSideSplit } from "@/lib/erp-theme-features";
@@ -121,7 +122,7 @@ export function PartyListA({
   const router = useRouter();
   const balanceSum = rows.reduce((n, r) => n + (r.balance > 0 ? r.balance : 0), 0);
 
-  const { selected, toggle, bar } = useBulkDelete(bulkDeleteAction, visible.map((r) => ({ id: r.id, label: r.name })), warningText);
+  const { selected, toggle, setMany, bar } = useBulkDelete(bulkDeleteAction, visible.map((r) => ({ id: r.id, label: r.name })), warningText);
   const active = ordered.find((r) => r.id === activeId) ?? null;
   const editHref = active ? `${hrefBase}/${active.id}` : null;
   const onKeyDown = useRowKeyboard(
@@ -230,7 +231,7 @@ export function PartyListA({
                   ].filter((g) => g.span > 0)}
                 />
                 <tr>
-                  <RowNoHead checkbox={<span aria-hidden />} />
+                  <RowNoHead checkbox={<SelectAllCheckbox ids={visible.map((r) => r.id)} selected={selected} onChange={setMany} />} />
                   {PARTY_COLS.map((_, i) =>
                     isVisible(i) ? <SortableTh key={i} label={labelOf(i)} col={i} sort={sort} ariaSort={ariaSort(i)} onSort={toggleSort} num={i === 5} width={widths[i]} onResize={(px) => setWidth(i, px)} /> : null,
                   )}

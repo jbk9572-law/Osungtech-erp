@@ -5,9 +5,9 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { canViewPage } from "@/lib/department-page-access";
 import { getCurrentActor } from "@/lib/current-actor";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { PRICE_KIND, isPriceKind, type BatchRecord, type BatchResult, type PriceChange, type PriceKind, type PriceMatrix, type ProductPartyPrices, type UndoResult } from "@/lib/party-price-kind";
-import { MATRIX_MAX_PRODUCTS, fetchPriceMatrix } from "@/lib/party-price-db";
-import { applyPriceBatch, listPriceBatches, undoPriceBatch } from "@/lib/party-price-batch";
+import { MATRIX_MAX_PRODUCTS, PRICE_KIND, isPriceKind, type BatchItem, type BatchRecord, type BatchResult, type PriceChange, type PriceKind, type PriceMatrix, type ProductPartyPrices, type UndoResult } from "@/lib/party-price-kind";
+import { fetchPriceMatrix } from "@/lib/party-price-db";
+import { applyPriceBatch, listPriceBatchItems, listPriceBatches, undoPriceBatch } from "@/lib/party-price-batch";
 
 // 단가 화면(품목 패널·편집/일괄 변경 창·이력)의 서버 쪽. 읽기는 품목관리를 볼 수 있는 사람, 저장·되돌리기는 관리자·매니저만(DB 함수도 같은 규칙으로 한 번 더 막는다).
 // 테넌트 격리는 DB(RLS·함수 안의 회사 확인)가 맡는다.
@@ -82,6 +82,17 @@ export async function loadPriceBatches(kind: string): Promise<BatchRecord[] | nu
   if (!g) return null;
   try {
     return await listPriceBatches(g.supabase, g.kind);
+  } catch {
+    return null;
+  }
+}
+
+export async function loadPriceBatchItems(kind: string, batchId: string): Promise<{ items: BatchItem[]; total: number } | null> {
+  if (!(await getUser())) return null;
+  const g = await guard(kind);
+  if (!g || typeof batchId !== "string" || !batchId) return null;
+  try {
+    return await listPriceBatchItems(g.supabase, g.kind, batchId);
   } catch {
     return null;
   }

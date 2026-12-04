@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { confirmFutureOrder } from "@/app/(dashboard)/inventory/future-order-actions";
+import { ChoiceCard } from "@/components/erp/choice-card";
 import { ModalOverlay } from "@/components/erp/modal-overlay";
 import { todayKstStr } from "@/lib/kst-date";
 
@@ -77,27 +78,23 @@ export function ConfirmOrderDateDialog({
         ) : (
           <>
             <p className="erp-confirm-body">입력해 둔 날짜 {orderDate.slice(5).replace("-", ".")}에 실제로 물건이 {moved}?</p>
-            <label className={`erp-confirm-choice${change ? "" : " on"}`}>
-              <input type="radio" name="confirm-kind" checked={!change} onChange={() => setChange(false)} />
-              <span>
-                <b>네, 그 날짜가 맞습니다</b>
-                <span className="erp-confirm-choice-sub">기록만 남기고 아무것도 바뀌지 않습니다.</span>
-              </span>
-            </label>
-            <label className={`erp-confirm-choice${change ? " on" : ""}`}>
-              <input type="radio" name="confirm-kind" checked={change} onChange={() => setChange(true)} />
-              <span>
-                <b>아니요, 실제 날짜가 다릅니다</b>
-                {change && (
-                  <span className="erp-confirm-choice-sub">
+            <ChoiceCard name="confirm-kind" checked={!change} onChange={() => setChange(false)} title="네, 그 날짜가 맞습니다" sub="기록만 남기고 아무것도 바뀌지 않습니다." />
+            <ChoiceCard
+              name="confirm-kind"
+              checked={change}
+              onChange={() => setChange(true)}
+              title="아니요, 실제 날짜가 다릅니다"
+              sub={
+                change ? (
+                  <>
                     실제 날짜{" "}
                     <input type="date" className="erp-confirm-date" value={date} max={todayKstStr()} onChange={(e) => setDate(e.target.value)} aria-label="실제 날짜" />
                     <br />
                     전표 날짜와 수불부 날짜가 바뀝니다. 수량·금액은 그대로입니다.
-                  </span>
-                )}
-              </span>
-            </label>
+                  </>
+                ) : undefined
+              }
+            />
             {error && (
               <p className="erp-confirm-error" role="alert">
                 {error}

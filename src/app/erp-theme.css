@@ -11482,13 +11482,28 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   white-space: nowrap;
 }
 .erp-price-edit-grid {
-  min-width: 760px; /* 좁은 화면에서는 표 상자(.erp-grid-wrap) 안에서만 가로로 밀리고, 입력칸이 찌그러지지 않게 */
+  min-width: 380px; /* 좁은 화면에서는 표 상자(.erp-grid-wrap) 안에서만 가로로 밀리고, 입력칸이 찌그러지지 않게 */
 }
 .erp-price-edit-grid th.erp-price-edit-col-price {
   width: 130px;
 }
-.erp-price-edit-grid th.erp-price-edit-col-date {
-  width: 150px;
+.erp-price-edit-actions-cell {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .erp-price-edit-grid {
+    min-width: 0; /* 좁은 화면: 열을 줄여 새 단가 칸이 첫 화면에 보이게 */
+  }
+  .erp-price-edit-grid th.erp-price-edit-col-price {
+    width: 104px;
+  }
+  .erp-chrome-modern .erp-price-edit-grid td,
+  .erp-chrome-modern .erp-price-edit-grid th {
+    padding-inline: var(--erp-space-2);
+  }
+  .erp-price-edit-grid td.num {
+    white-space: normal; /* 예약 안내 "(12/15 → 50,000)"가 열을 넓히지 않게 줄바꿈 */
+  }
 }
 .erp-price-edit-grid td.num .erp-input {
   text-align: right;
@@ -11498,6 +11513,53 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 }
 .erp-price-edit-grid tr.is-changed > td {
   background: var(--erp-warning-bg);
+}
+/* 단가 관리 창 — 위에서 아래로 "무엇을 → 얼마나 → 확인·저장". 선택 카드는 공용 .erp-confirm-choice 를 쓴다 */
+.erp-price-edit-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--erp-space-2);
+  padding-bottom: var(--erp-space-2);
+}
+.erp-price-edit-ways .erp-confirm-choice {
+  margin: 0;
+}
+.erp-price-edit-step-title {
+  margin: var(--erp-space-3) 0 var(--erp-space-2);
+  color: var(--erp-text-muted);
+  font-size: var(--erp-font-sm);
+  font-weight: 700;
+}
+/* 품목 제목 줄 — 이름·SKU·규격 + 기본가 입력칸 한 개(품목당 한 줄, 여러 줄로 끼어들지 않는다) */
+.erp-price-edit-grid tr.erp-price-edit-grp > td {
+  background: var(--erp-bg-subtle);
+  font-weight: 700;
+}
+.erp-price-edit-grp-meta {
+  margin-left: var(--erp-space-2);
+  color: var(--erp-text-muted);
+  font-weight: 400;
+}
+.erp-price-edit-grp-base {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  float: right;
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .erp-price-edit-ways {
+    grid-template-columns: 1fr;
+  }
+  .erp-price-edit-grp-base {
+    float: none;
+    display: flex;
+    margin-top: var(--erp-space-1);
+  }
+}
+/* 단가 관리 창의 탭 줄 — 창 틀(.erp-modal) 바로 아래에 있어 본문과 같은 좌우 여백을 준다 */
+.erp-modal > .erp-subtabs {
+  margin: 0 var(--erp-space-4);
 }
 .erp-price-edit-foot {
   display: flex;
@@ -11540,6 +11602,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   background: var(--erp-bg-subtle);
 }
 .erp-price-edit-paste textarea {
+  min-height: 120px;
   font-family: inherit;
   resize: vertical;
 }
@@ -11554,22 +11617,14 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   gap: var(--erp-space-2);
 }
 
-/* 단가 편집·일괄 변경 창 보충 (price-edit-modal) */
+/* 단가 편집·일괄 변경 창 보충 (price-edit-pane) */
 .erp-price-edit-memo {
   width: min(360px, 100%);
 }
-.erp-price-edit-base,
-.erp-price-edit-confirm {
+.erp-price-edit-base {
   display: inline-flex;
   align-items: center;
   gap: var(--erp-space-2);
-}
-.erp-price-edit-confirm {
-  margin-top: var(--erp-space-2);
-  padding: var(--erp-space-2) var(--erp-space-3);
-  border: 1px solid var(--erp-warning-border);
-  border-radius: var(--erp-radius-xl, 0);
-  background: var(--erp-warning-bg);
 }
 .erp-price-edit-conflict {
   margin: var(--erp-space-3) 0;
