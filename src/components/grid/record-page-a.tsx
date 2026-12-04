@@ -15,6 +15,7 @@ export function RecordPageA({
   newLabel,
   searchFormId,
   filters,
+  viewTabs,
   filterBar,
   search,
   columns,
@@ -36,6 +37,8 @@ export function RecordPageA({
   searchFormId?: string;
   /** 검색 줄 위에 놓는 안내·기간 조건 등. 한 칸짜리 검색은 search로 — 도구 줄 오른쪽 끝에 놓인다. */
   filters?: ReactNode;
+  /** 제목줄 바로 아래 보기 전환 탭(PartyViewTabs 등). */
+  viewTabs?: ReactNode;
   /** 조회 조건을 도구줄 한 줄(조회·기간·검색)에 모아 그린다 — searchFormId를 폼 id로 쓴다. filters(예전 조건 카드)와 같이 쓰지 않는다. */
   filterBar?: { from?: string; to?: string; q?: string; searchPlaceholder: string; presets: DatePreset[]; monthButtons: DatePreset[]; showReset: boolean };
   /** 한 칸짜리 검색 폼(ListSearchForm) — 도구 줄 오른쪽 끝. */
@@ -65,6 +68,7 @@ export function RecordPageA({
         }}
       />
       <ListTitleBar title={<>{title}</>} />
+      {viewTabs}
       {filters}
       {filterBar && searchFormId && <FilterBarForm formId={searchFormId} basePath={basePath} />}
       <RecordListA

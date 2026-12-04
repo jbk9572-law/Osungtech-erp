@@ -8,6 +8,7 @@ import { fetchAllRows, fetchLimitedRows } from "@/lib/fetch-all-rows";
 import { matchesSearch } from "@/lib/search-match";
 import { canViewPage } from "@/lib/department-page-access";
 import { AccessWall } from "@/components/erp/access-wall";
+import { PartyViewTabs } from "@/components/erp/party-view-tabs";
 
 type SubcontractorRow = { id: string; name: string; contact_name: string | null; phone: string | null };
 
@@ -70,6 +71,7 @@ export default async function SubcontractorsPage({ searchParams }: { searchParam
         title="생산관리 &gt; 하청업체관리"
         basePath="/subcontractors"
         newLabel="신규"
+        viewTabs={<PartyViewTabs kind="subcontractor" active="list" />}
         searchFormId="subcontractors-search-form"
         filters={
           <PageGuide>

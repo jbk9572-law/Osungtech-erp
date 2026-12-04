@@ -80,6 +80,7 @@ export function MessengerPage({
   const [deleteError, setDeleteError] = useState<string | undefined>();
   const [channelError, setChannelError] = useState<string | undefined>();
   const confirmDelete = useConfirmTwice<string>();
+  const confirmLeave = useConfirmTwice<string>();
   const [hasAttachment, setHasAttachment] = useState(false);
   const [composerKey, setComposerKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -610,6 +611,11 @@ export function MessengerPage({
                     <button type="button" className="erp-btn erp-btn-sm" onClick={() => toggleMute(activeChannel.id)}>
                       {mutedIds.has(activeChannel.id) ? "알림 켜기" : "알림 끄기"}
                     </button>
+                    {activeChannel.type === "group" && (
+                      <button type="button" className="erp-btn erp-btn-sm" onClick={() => confirmLeave.press(activeChannel.id, () => handleLeaveGroup(activeChannel.id))}>
+                        {confirmLeave.isArmed(activeChannel.id) ? "한 번 더 누르면 나가기" : "나가기"}
+                      </button>
+                    )}
                   </div>
 
                   {(showSearch || searchQuery) && (
@@ -746,15 +752,6 @@ export function MessengerPage({
                         label="파일 첨부"
                         onFileChange={(f) => setHasAttachment(!!f)}
                       />
-                      {activeChannel?.type === "group" && (
-                        <button
-                          type="button"
-                          onClick={() => handleLeaveGroup(activeChannel.id)}
-                          className="erp-btn erp-u-minw-0 erp-u-text-xs"
-                        >
-                          그룹 나가기
-                        </button>
-                      )}
                       <button
                         type="submit"
                         disabled={sending}
