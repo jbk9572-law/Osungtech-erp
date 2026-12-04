@@ -1,4 +1,5 @@
 import { RECEIVABLE_OVERDUE_DAYS, type PartyBalance } from "@/lib/ar-ap";
+import { toKstDateStr } from "@/lib/kst-date";
 import type { SourceId } from "@/lib/dashboard-sources";
 
 // 메인 화면 "오늘 할 일" — 결재 대기·연체 미수금·내 할 일·이월 건을 한 목록으로 묶는 순수 로직.
@@ -194,7 +195,7 @@ export function buildSourceItems(input: {
       kind: "board",
       title: `${b.pinned ? "📌 " : ""}${b.title}`,
       sub: "공지·게시글",
-      due: formatMonthDay(b.createdAt.slice(0, 10)),
+      due: formatMonthDay(toKstDateStr(new Date(b.createdAt))),
       href: `/announcements/${b.id}?back=${input.backHref}`,
       action: "읽기 →",
     });

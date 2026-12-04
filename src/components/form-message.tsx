@@ -15,7 +15,9 @@ export function FormMessage({ state }: { state: FormState }) {
   if (!state?.error && !state?.success) return null;
 
   return (
+    // 오류는 role="alert"(바로 읽힘), 성공은 role="status" — 121개 화면이 이 한 부품을 쓴다
     <p
+      role={state.error ? "alert" : "status"}
       className={`rounded-sm px-3 py-2 text-xs font-medium ${
         state.error
           ? "bg-[var(--erp-danger-bg)] text-[var(--erp-danger)]"

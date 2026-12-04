@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { todayKstStr } from "@/lib/kst-date";
+import { todayKstStr, toKstDateStr } from "@/lib/kst-date";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { calcVatForTaxType } from "@/lib/tax";
 
@@ -302,7 +302,7 @@ export async function getSubcontractorBalance(supabase: SupabaseServerClient, su
       workOrderId: s.work_orders!.id,
       docNo: s.work_orders!.doc_no,
       processName: s.process_name,
-      date: (s.completed_at ?? s.work_orders!.order_date).slice(0, 10),
+      date: s.completed_at ? toKstDateStr(new Date(s.completed_at)) : s.work_orders!.order_date.slice(0, 10), // timestamptz 는 KST 날짜로(UTC 로 자르면 새벽 완료가 전날로 보인다)
       total: Number(s.unit_cost) * (Number(s.work_orders!.quantity) - Number(s.returned_quantity)),
     }));
 

@@ -4,7 +4,7 @@ import { QuickPaymentRequestForm } from "@/components/quick-payment-request-form
 import { GridBadge } from "@/components/grid/badge";
 import { bulkDeletePaymentRequests } from "@/app/(dashboard)/reports/payment-requests/actions";
 import { paymentRequestDocTitle } from "@/lib/payment-request-title";
-import { todayKstStr } from "@/lib/kst-date";
+import { todayKstStr, toKstDateStr } from "@/lib/kst-date";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { formatNumber } from "@/lib/format-number";
 import { resolveStatusLabel } from "@/lib/status-label";
@@ -88,7 +88,7 @@ export default async function PaymentRequestsPage() {
         kv: [
           { label: "기간", value: period },
           { label: "작성자", value: row.profiles?.full_name ?? "-" },
-          { label: "등록일", value: row.created_at.slice(0, 10).replaceAll("-", ".") },
+          { label: "등록일", value: toKstDateStr(new Date(row.created_at)).replaceAll("-", ".") },
         ],
         totals: [
           { label: "항목", value: `${formatNumber((row.payment_request_line_items ?? []).length)}건` },

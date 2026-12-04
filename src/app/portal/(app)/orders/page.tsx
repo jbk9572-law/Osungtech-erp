@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toKstDateStr } from "@/lib/kst-date";
 import { createClient } from "@/lib/supabase/server";
 import { portalHref } from "@/lib/portal-path";
 import {
@@ -73,7 +74,7 @@ export default async function PortalOrdersPage({
 
   const rows: PortalOrderRow[] = (orders ?? [])
     .filter((o) => {
-      const dateKey = o.created_at.slice(0, 10);
+      const dateKey = toKstDateStr(new Date(o.created_at));
       return dateKey >= effectiveFrom && dateKey <= effectiveTo;
     })
     .map((o) => ({

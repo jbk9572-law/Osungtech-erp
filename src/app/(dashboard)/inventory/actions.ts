@@ -162,6 +162,7 @@ export async function submitStockCount(
   // 시점(내일)으로 둔다 — 오늘 날짜로 등록된 거래까지 전부 포함시키기 위함.
   const tomorrowIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   const trueBalanceByProduct = new Map<string, number>();
+  const balanceFailed: string[] = [];
   await Promise.all(
     plainCandidates.map(async (r) => {
       const { data, error: balanceError } = await supabase.rpc("get_ledger_opening_balance", {
@@ -171,11 +172,17 @@ export async function submitStockCount(
       });
       if (balanceError) {
         console.error("원장 잔량 조회 실패:", balanceError.message);
+        balanceFailed.push(r.productId);
         return;
       }
       trueBalanceByProduct.set(r.productId, Number(data ?? 0));
     }),
   );
+
+  // 잔량을 못 읽은 품목을 0으로 보고 저장하면 실사 수량이 그대로 입고로 기록된다(감사에서 발견) — 하나라도 실패하면 저장하지 않는다.
+  if (balanceFailed.length > 0) {
+    return { error: `재고 잔량을 확인하지 못한 품목이 ${balanceFailed.length}개 있어 저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.` };
+  }
 
   const locationIds = [...new Set(locationCandidates.map((r) => locationIdByCode.get(r.locationCode!)!))];
   const { data: liveLocationStock } =

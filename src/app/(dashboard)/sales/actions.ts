@@ -205,17 +205,20 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
 
 // 발행된 세금계산서가 있는 매출을 지우면 계산서 기록(홈택스에 보낸 것 포함)이 cascade로 같이 사라지고,
 // 금액을 고치면 계산서는 옛 금액 그대로 남아 어긋난다 — 삭제는 막고 수정은 경고를 띄운다.
-async function countIssuedTaxInvoices(supabase: Awaited<ReturnType<typeof createClient>>, salesOrderIds: string[]): Promise<number> {
+// 조회가 실패하면 null — "0건"으로 착각해 삭제가 통과하면 홈택스에 보낸 계산서 기록까지 cascade 로 사라진다(감사에서 발견). 호출부는 null 이면 삭제를 막는다.
+async function countIssuedTaxInvoices(supabase: Awaited<ReturnType<typeof createClient>>, salesOrderIds: string[]): Promise<number | null> {
   let total = 0;
   for (const idChunk of chunkIds(salesOrderIds)) {
-    const { count } = await supabase
+    const { count, error } = await supabase
       .from("tax_invoices")
       .select("id", { count: "exact", head: true })
       .in("sales_order_id", idChunk);
+    if (error) return null;
     total += count ?? 0;
   }
   return total;
 }
+const ISSUED_INVOICE_UNKNOWN_MESSAGE = "세금계산서 발행 여부를 확인하지 못해 삭제를 중단했습니다. 잠시 뒤 다시 시도해 주세요.";
 
 const ISSUED_INVOICE_DELETE_MESSAGE =
   "세금계산서가 발행된 매출은 삭제할 수 없습니다 — 계산서 기록이 함께 사라지기 때문입니다. 먼저 수정세금계산서(취소)를 발행해주세요.";
@@ -339,7 +342,7 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   }
   const updateWarning =
     locationStockWarning ??
-    ((await countIssuedTaxInvoices(supabase, [id])) > 0 ? ISSUED_INVOICE_UPDATE_WARNING : null) ??
+    ((await countIssuedTaxInvoices(supabase, [id])) !== 0 ? ISSUED_INVOICE_UPDATE_WARNING : null) ??
     (await stockTimelineWarning(supabase, `sales_order:${id}`));
   return {
     redirectTo: updateWarning ? `/sales/${id}?warning=${encodeURIComponent(updateWarning)}` : `/sales/${id}`,
@@ -355,7 +358,9 @@ export async function deleteSale(_prevState: FormState, formData: FormData): Pro
   const supabase = await createClient();
   const user = await getUser();
 
-  if ((await countIssuedTaxInvoices(supabase, [id])) > 0) {
+  const issuedCount = await countIssuedTaxInvoices(supabase, [id]);
+  if (issuedCount === null) return { error: ISSUED_INVOICE_UNKNOWN_MESSAGE };
+  if (issuedCount > 0) {
     return { error: ISSUED_INVOICE_DELETE_MESSAGE };
   }
 
@@ -407,7 +412,9 @@ export async function deleteDirectGroup(_prevState: FormState, formData: FormDat
   ]);
   if (!sale && !purchase) return { error: "직납 묶음을 찾을 수 없습니다. 이미 삭제됐을 수 있습니다." };
 
-  if (sale && (await countIssuedTaxInvoices(supabase, [sale.id])) > 0) {
+  const groupIssued = sale ? await countIssuedTaxInvoices(supabase, [sale.id]) : 0;
+  if (groupIssued === null) return { error: ISSUED_INVOICE_UNKNOWN_MESSAGE };
+  if (groupIssued > 0) {
     return { error: ISSUED_INVOICE_DELETE_MESSAGE };
   }
 
@@ -451,7 +458,9 @@ export async function bulkDeleteSales(_prevState: FormState, formData: FormData)
   const supabase = await createClient();
   const user = await getUser();
 
-  if ((await countIssuedTaxInvoices(supabase, ids)) > 0) {
+  const bulkIssued = await countIssuedTaxInvoices(supabase, ids);
+  if (bulkIssued === null) return { error: ISSUED_INVOICE_UNKNOWN_MESSAGE };
+  if (bulkIssued > 0) {
     return { error: `선택한 매출 중 세금계산서가 발행된 건이 있어 삭제할 수 없습니다. 해당 건을 제외하거나 먼저 수정세금계산서(취소)를 발행해주세요.` };
   }
 
