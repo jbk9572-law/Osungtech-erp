@@ -125,6 +125,13 @@ export function RegistrationModalShell({
       leave(origin);
       return;
     }
+    // 같은 목록에서 열었는데 등록된 목적지가 조회조건 없는 기본 주소("/products")이고, 열었던 화면에는 조회조건(검색어·기간·정렬·더보기 범위)이 있었다면
+    // 그 화면 그대로 돌아간다 — 안 그러면 "아트지"를 검색해 두고 상세를 열었다 닫을 때마다 검색 전 목록으로 돌아갔다(품목관리 등 back 값을 안 싣는 목록 전부).
+    // 등록된 목적지가 스스로 조회조건을 갖고 있으면(back 파라미터를 싣는 매출·매입 등) 그 값을 그대로 쓴다.
+    if (origin && pathOf(origin) === pathOf(target) && !target.includes("?") && origin.includes("?")) {
+      leave(origin);
+      return;
+    }
     // 이 페이지가 등록해준 정확한 목적지(또는 마운트 직후 아직 등록 전이면 상위 경로)로 명시 이동한다 — 브라우저
     // 히스토리(router.back())에 기대지 않으므로 이 모달을 어떤 경로로 거쳐 들어왔든 항상 같은 곳으로 닫힌다.
     leave(target);

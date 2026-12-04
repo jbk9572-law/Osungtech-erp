@@ -1,6 +1,6 @@
 "use client";
 
-import { recordPageUrl } from "@/lib/modal-origin";
+import { useRecordPageUrl } from "@/lib/use-record-page-url";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { findByLongestPrefix } from "@/lib/route-match";
@@ -43,12 +43,12 @@ type Tab = { label: string; href: string };
 export function TabBar() {
   const pathname = usePathname();
   const router = useRouter();
+  useRecordPageUrl();
   const [tabs, setTabs] = useState<Tab[]>([
     { label: "메인 대시보드", href: "/dashboard" },
   ]);
 
   useEffect(() => {
-    recordPageUrl(pathname + window.location.search);
     const section = sectionFor(pathname);
     if (!section) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs open-tab list to the current route

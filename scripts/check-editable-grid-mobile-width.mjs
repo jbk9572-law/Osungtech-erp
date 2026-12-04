@@ -36,10 +36,16 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.join(__dirname, "..", "src");
 
-const ALLOWLIST = new Set([
-  // 단가 편집 창: 칸 폭·표 최소 폭(760px)을 CSS(.erp-price-edit-grid)로 정해 두었고, 좁은 화면에서는 .erp-grid-wrap 안에서만 가로 스크롤된다(시험 앱 390px에서 입력칸 찌그러짐 없음). 인라인 스타일 예산을 늘리지 않으려고 CSS 클래스로 처리.
-  "src/components/price-edit-modal.tsx:325",
-]);
+const ALLOWLIST = new Set([]);
+
+// 칸 폭·표 최소 폭을 CSS 클래스로 정해 둔 표(인라인 스타일 예산을 늘리지 않으려고) — 줄 번호가 아니라 클래스로 허용한다(파일을 고칠 때마다 줄 번호가 밀려 검사가 깨지던 문제).
+// 새 클래스를 여기에 넣을 때는 그 클래스가 표 최소 폭(min-width)과 칸 폭을 CSS 로 정하고 좁은 화면에서 .erp-grid-wrap 안에서만 가로 스크롤되는지 직접 확인한다.
+const CSS_SIZED_GRID_CLASSES = new Set(["erp-price-edit-grid"]);
+const hasCssSizedClass = (attributes) => {
+  const classAttr = attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name && p.name.text === "className");
+  const text = classAttr?.initializer ? (ts.isStringLiteral(classAttr.initializer) ? classAttr.initializer.text : classAttr.initializer.getText()) : "";
+  return text.split(/[\s"'`{}$]+/).some((c) => CSS_SIZED_GRID_CLASSES.has(c));
+};
 
 // 표 안에서 "사용자가 입력하는 요소"로 칠 컴포넌트 이름(소문자 HTML
 // 태그는 아래 로직에서 따로 본다). employee-pay-form.tsx처럼 실제
@@ -202,7 +208,7 @@ function checkFile(filePath) {
       const openingElement = node.openingElement;
       if (classNameIncludesErpGrid(openingElement.attributes)) {
         const style = readStyleObject(openingElement.attributes);
-        if (!hasFixedTableLayout(style)) {
+        if (!hasFixedTableLayout(style) && !hasCssSizedClass(openingElement.attributes)) {
           const ths = findFirstHeaderRowThs(node);
           if (ths.length > 1) {
             const widthCount = ths.filter((th) => readStyleObject(th.attributes)?.has("width") || /\berp-col-/.test(th.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.text === "className")?.initializer?.text ?? "")).length;
