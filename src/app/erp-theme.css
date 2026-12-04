@@ -11514,6 +11514,14 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-price-edit-grid tr.is-changed > td {
   background: var(--erp-warning-bg);
 }
+/* 단가 관리 창 본문·하단 바 — 창 틀에는 기본 글자 크기가 없어 브라우저 기본(16px)이 돼 표(13px)와 어긋났다. 앱 본문 크기 토큰으로 맞춘다. */
+.erp-price-edit-body,
+.erp-price-edit-foot {
+  font-size: var(--erp-font-md);
+}
+.erp-price-edit-ways .erp-confirm-choice b {
+  font-weight: 600;
+}
 /* 단가 관리 창 — 위에서 아래로 "무엇을 → 얼마나 → 확인·저장". 선택 카드는 공용 .erp-confirm-choice 를 쓴다 */
 .erp-price-edit-ways {
   display: grid;
@@ -11556,6 +11564,21 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
     display: flex;
     margin-top: var(--erp-space-1);
   }
+}
+/* 단가 관리 창 머리 — 등록 모달처럼 본문 맨 위 제목. 떠 있는 ✕ 자리(--erp-modal-close-band)를 비우고 시작한다 */
+.erp-price-edit-head {
+  flex: 0 0 auto;
+  padding: max(16px, var(--erp-modal-close-band)) var(--erp-space-4) var(--erp-space-2);
+}
+.erp-price-edit-head .erp-page-head {
+  margin-bottom: 0;
+}
+.erp-price-edit-head .erp-page-desc {
+  margin: 0;
+}
+/* 머리가 ✕ 자리를 이미 비웠으므로 본문 위 띠(--erp-modal-close-band)를 또 두지 않는다 */
+.erp-modal > .erp-modal-body.erp-price-edit-body {
+  padding-top: var(--erp-space-3);
 }
 /* 단가 관리 창의 탭 줄 — 창 틀(.erp-modal) 바로 아래에 있어 본문과 같은 좌우 여백을 준다 */
 .erp-modal > .erp-subtabs {

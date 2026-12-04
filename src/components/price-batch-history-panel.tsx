@@ -12,7 +12,7 @@ import { formatNumber } from "@/lib/format-number";
 // kinds: 보여 줄 종류(품목 기준 창은 판매·매입 둘 다, 거래처 상세는 그 한 가지). onChanged: 되돌리기가 있었음을 창에 알린다(다른 탭의 단가를 다시 불러오게).
 export function PriceBatchHistoryPanel({ kinds, canEdit, onChanged }: { kinds: PriceKind[]; canEdit: boolean; onChanged: () => void }) {
   return (
-    <div className="erp-modal-body">
+    <div className="erp-modal-body erp-price-edit-body">
       {kinds.map((kind) => (
         <HistorySection key={kind} kind={kind} title={kinds.length > 1} canEdit={canEdit} onChanged={onChanged} />
       ))}

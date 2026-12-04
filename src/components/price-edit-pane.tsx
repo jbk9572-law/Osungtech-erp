@@ -327,7 +327,7 @@ export function PriceEditPane({ kind, target, onDone, onHeading, onDirty }: { ki
           ) : n != null ? (
             <b>{formatNumber(n)}</b>
           ) : (
-            <span className="erp-u-muted">{e.checked ? "계산 불가" : "-"}</span>
+            <span className="erp-u-muted">{e.checked && ruleOk ? "계산 불가" : "-"}</span>
           )}
         </td>
         <td className="num">{pct != null && n != null ? <span className={pct > 0 ? "erp-price-up" : pct < 0 ? "erp-price-down" : undefined}>{formatPercent(pct)}</span> : null}</td>
@@ -339,7 +339,7 @@ export function PriceEditPane({ kind, target, onDone, onHeading, onDirty }: { ki
 
   return (
     <>
-      <div className="erp-modal-body">
+      <div className="erp-modal-body erp-price-edit-body">
         {loadError ? (
           <p className="erp-u-danger">{target.type === "products" && target.productIds.length > MATRIX_MAX_PRODUCTS ? `한 번에 ${MATRIX_MAX_PRODUCTS}품목까지 바꿀 수 있습니다(지금 ${formatNumber(target.productIds.length)}개). 검색 조건을 좁혀 나눠서 선택해 주세요.` : "단가를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."}</p>
         ) : !matrix ? (

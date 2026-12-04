@@ -11,6 +11,7 @@ import {
   SheetCard,
 } from "@/components/grid/mobile-detail-sheet";
 import { formatNumber } from "@/lib/format-number";
+import { isDeletedOrderRemnant, rowLinks, rowText } from "@/lib/data-check-row-text";
 import { formatKstDateTime } from "@/lib/kst-date";
 import {
   ackDataCheckRows,
@@ -132,8 +133,8 @@ const HELP: Record<
   },
   fifo_layer_empty: {
     meaning:
-      "입고분의 남은 수량이 0이고 출고에 쓴 기록도 없습니다. 직납(입고 즉시 출고)이나 이관분이면 정상입니다(오류가 아닌 '참고'). 다만 나중에 단가를 넣으려고 이 전표를 수정하면 '이미 소진됨'으로 막힐 수 있습니다.",
-    hint: "원가(입고단가)를 쓰지 않는 회사라면 무시해도 됩니다. 단가를 쓸 계획이면 알려 주세요.",
+      "입고는 했는데 원가 계산용 기록(남은 수량)이 비어 있는 건입니다. 직납·이관분이면 정상이라 오류가 아니라 '참고'로만 알려 드립니다.",
+    hint: "원가(입고단가)를 쓰지 않는 회사면 무시해도 됩니다. 나중에 이 전표에 단가를 넣어 수정하려면 '이미 소진됨'으로 막힐 수 있다는 점만 알아 두세요.",
   },
   stock_timeline_negative: {
     meaning:
@@ -188,30 +189,6 @@ function toneOf(s: CheckSummary): "ok" | "danger" | "warn" {
 }
 const STATE_LABEL = { ok: "정상", danger: "문제", warn: "참고" } as const;
 
-function detailHref(d: CheckDetail): string | null {
-  if (
-    d.key === "order_date" ||
-    d.key === "order_net" ||
-    d.key === "fifo_overuse" ||
-    d.key === "fifo_layer"
-  ) {
-    if (d.ref_id && d.key !== "fifo_layer" && d.key !== "fifo_overuse")
-      return d.label.startsWith("매출")
-        ? `/sales/${d.ref_id}`
-        : `/purchases/${d.ref_id}`;
-  }
-  if (
-    d.key === "tenant_mix" ||
-    d.key === "invoice_total" ||
-    d.key === "invoice_items" ||
-    d.key === "invoice_vs_order" ||
-    d.key === "payment_sign"
-  )
-    return null;
-  if (d.product_id) return `/inventory/item/${d.product_id}`;
-  return null;
-}
-
 export function ActionButton({
   action,
   label,
@@ -249,8 +226,8 @@ function OrphanFixButton({ onDone }: { onDone: (msg: { error?: string; success?:
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="erp-btn erp-btn-primary" onClick={() => setOpen(true)}>
-        삭제된 전표 잔여 기록 정리
+      <button type="button" className="erp-btn" onClick={() => setOpen(true)}>
+        재고도 되돌리기 (고급)
       </button>
       {open && (
         <ConfirmDialog
@@ -292,8 +269,13 @@ export function InventoryDataCheckView({
   const rows =
     run && active ? run.details.filter((d) => d.key === active.key) : [];
   const help = active ? HELP[active.key] : null;
-  const canAck = !!active && isAdmin && ACKABLE_KEYS.has(active.key);
-  const allRowKeys = rows.map(rowKeyOf);
+  // 확인함이 되는 줄 — 참고 항목의 모든 줄, 그리고 오류 항목 중 "삭제된 전표에 남은 기록"(재고가 이미 그 기록을 반영해 맞게 쓰이고 있을 수 있어서).
+  // 살아 있는 전표의 수량 불일치 같은 나머지 오류는 숨길 수 없다(DB 함수도 같은 규칙으로 막는다).
+  const canAckRow = (d: CheckDetail) => isAdmin && (ACKABLE_KEYS.has(d.key) || isDeletedOrderRemnant(d));
+  const canAck = !!active && rows.some(canAckRow);
+  const needsReason = active?.key === "order_net";
+  const [reason, setReason] = useState("");
+  const allRowKeys = rows.filter(canAckRow).map(rowKeyOf);
   const runAck = (fn: () => Promise<{ error?: string; success?: string }>) =>
     startAck(async () => {
       const r = await fn();
@@ -346,13 +328,13 @@ export function InventoryDataCheckView({
                   : ""}
               </h4>
               {rows.map((d, i) => {
-                const href = detailHref(d);
+                const ackable = canAckRow(d);
                 return (
                   <div
                     key={`${d.ref_id ?? d.product_id}-${i}`}
                     className="erp-detail-side-sec"
                   >
-                    {canAck ? (
+                    {ackable ? (
                       <label className="erp-u-flex erp-u-items-center erp-u-gap-6">
                         <input
                           type="checkbox"
@@ -371,21 +353,14 @@ export function InventoryDataCheckView({
                     ) : (
                       <b>{d.label}</b>
                     )}
-                    <p className="erp-detail-side-note">
-                      {d.detail}
-                      {d.expected !== null &&
-                      d.actual !== null &&
-                      d.expected !== d.actual
-                        ? ` · 기대 ${formatNumber(d.expected)} / 실제 ${formatNumber(d.actual)}`
-                        : ""}
-                    </p>
-                    {href && (
-                      <Link href={href} className="erp-btn erp-btn-sm">
-                        {d.key === "order_date" || d.key === "order_net"
-                          ? "전표 보기"
-                          : "입출고내역"}
-                      </Link>
-                    )}
+                    <p className="erp-detail-side-note">{rowText(d)}</p>
+                    <div className="erp-price-edit-foot-actions">
+                      {rowLinks(d).map((l) => (
+                        <Link key={l.href} href={l.href} className="erp-btn erp-btn-sm">
+                          {l.label}
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
@@ -394,45 +369,47 @@ export function InventoryDataCheckView({
           {canAck && active.count > 0 && (
             <div className="erp-detail-side-sec">
               <p className="erp-detail-side-note">
-                확인한 줄은 숫자에서 빠지고, 나중에 새로 생긴 건만 다시 알려 드립니다. 이 항목이 우리 회사에 해당 없으면 [이 항목 끄기]를 누르세요.
+                {needsReason
+                  ? "전표를 지울 때 입출고 기록이 남은 옛 건입니다. 지금 재고가 이미 맞게 쓰이고 있다면 [확인함]을 누르세요 — 재고 수량은 바뀌지 않고 이 목록에서만 빠집니다. 나중에 이 전표의 남은 수량이 달라지거나 새로 생긴 건은 다시 문제로 알려 드립니다. 사유를 꼭 적어 주세요."
+                  : "확인한 줄은 숫자에서 빠지고, 나중에 새로 생긴 건만 다시 알려 드립니다. 이 항목이 우리 회사에 해당 없으면 [이 항목 끄기]를 누르세요."}
               </p>
               <label className="erp-u-flex erp-u-items-center erp-u-gap-6">
                 <input
                   type="checkbox"
-                  checked={rows.length > 0 && selected.size === allRowKeys.length}
+                  checked={allRowKeys.length > 0 && selected.size === allRowKeys.length}
                   onChange={(e) => setSelected(e.target.checked ? new Set(allRowKeys) : new Set())}
                 />
-                <span>화면에 보이는 {rows.length}건 모두 선택</span>
+                <span>확인할 수 있는 {allRowKeys.length}건 모두 선택</span>
               </label>
+              {needsReason && (
+                <input className="erp-input erp-u-w-full" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="확인한 사유 (예: 재고실사로 현재 재고가 맞음)" aria-label="확인한 사유" />
+              )}
               <div className="erp-price-edit-foot-actions">
-                <button
-                  type="button"
-                  className="erp-btn"
-                  disabled={acking}
-                  onClick={() => runAck(() => setDataCheckItemOff(active.key, true))}
-                >
-                  이 항목 끄기
-                </button>
+                {ACKABLE_KEYS.has(active.key) && (
+                  <button type="button" className="erp-btn" disabled={acking} onClick={() => runAck(() => setDataCheckItemOff(active.key, true))}>
+                    이 항목 끄기
+                  </button>
+                )}
                 <button
                   type="button"
                   className="erp-btn erp-btn-primary"
-                  disabled={acking || selected.size === 0}
+                  disabled={acking || selected.size === 0 || (needsReason && reason.trim().length < 2)}
                   onClick={() =>
                     runAck(() =>
                       ackDataCheckRows(
                         active.key,
                         rows.filter((d) => selected.has(rowKeyOf(d))).map((d) => ({ product_id: d.product_id, warehouse_id: d.warehouse_id, ref_id: d.ref_id })),
-                        null,
+                        needsReason ? reason : null,
                       ),
                     )
                   }
                 >
-                  {acking ? "처리 중…" : `${selected.size}건 확인함`}
+                  {acking ? "처리 중…" : needsReason ? `${selected.size}건 확인함 (재고 그대로)` : `${selected.size}건 확인함`}
                 </button>
               </div>
             </div>
           )}
-          {isAdmin && ACKABLE_KEYS.has(active.key) && ((active.acked ?? 0) > 0 || active.off) && (
+          {isAdmin && (ACKABLE_KEYS.has(active.key) || active.key === "order_net") && ((active.acked ?? 0) > 0 || active.off) && (
             <div className="erp-detail-side-sec">
               <p className="erp-detail-side-note">
                 {active.off ? "이 항목은 꺼져 있어 점검하지 않습니다." : `확인함으로 뺀 ${active.acked}건이 있습니다.`}
