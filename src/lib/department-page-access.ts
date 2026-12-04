@@ -9,8 +9,8 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 // 문자열은 각 page.tsx에 그대로 둔다 — erp-menu.ts의 href들도 각 화면에
 // 흩어져 있는 것과 같은 결).
 export const RESTRICTABLE_PAGES: { pageKey: string; label: string }[] = [
-  { pageKey: "/receivables", label: "미수금현황" },
-  { pageKey: "/payables", label: "미지급금현황" },
+  { pageKey: "/receivables", label: "출고처 잔액·연체 정보 보기(미수금)" },
+  { pageKey: "/payables", label: "공급처 잔액·연체 정보 보기(미지급금)" },
   { pageKey: "/subcontractors", label: "하청업체관리" },
   { pageKey: "/subcontractor-payables", label: "외주비정산" },
 ];

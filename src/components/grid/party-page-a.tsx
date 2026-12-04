@@ -1,10 +1,8 @@
 import { ListTitleBar } from "@/components/erp/page-header";
-import { PartyViewTabs } from "@/components/erp/party-view-tabs";
 import { ListSearchForm } from "@/components/erp/list-search-form";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { PartyListA, type PartyListRow } from "@/components/grid/party-list-a";
 import type { FormState } from "@/components/form-message";
-import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format-number";
 import { LoadMoreButton } from "@/components/erp/load-more-button";
 
@@ -29,7 +27,8 @@ export function PartyPageA({
   emptyMessage,
   excelHref,
   listPath,
-  summarySlot,
+  showBalance,
+  initialFilter,
 }: {
   kind: "customer" | "supplier";
   title: string;
@@ -51,8 +50,10 @@ export function PartyPageA({
   excelHref?: string;
   /** 이 화면의 실제 주소(검색 초기화 링크용) — 기본은 basePath. 미수금현황처럼 같은 목록을 다른 주소로 보여 줄 때만 다르다. */
   listPath?: string;
-  /** 제목 아래에 얹는 요약(예: 연체 분포) */
-  summarySlot?: ReactNode;
+  /** 잔액 보기 권한이 있는가 — 없으면 잔액·연체 열·요약·필터를 그리지 않는다(서버도 금액을 보내지 않는다). */
+  showBalance: boolean;
+  /** 처음 켜 둘 필터 — 옛 미수금현황 주소가 [미수 있음]으로 이동할 때. */
+  initialFilter: "all" | "balance" | "overdue";
 }) {
   const formId = `${kind}s-search-form`;
   return (
@@ -65,8 +66,6 @@ export function PartyPageA({
         }}
       />
       <ListTitleBar title={<>{title}</>} />
-      <PartyViewTabs kind={kind} active={summarySlot ? "balance" : "list"} />
-      {summarySlot}
       <PartyListA
         kind={kind}
         rows={rows}
@@ -81,7 +80,8 @@ export function PartyPageA({
         searchFormId={formId}
         newHref={`${basePath}/new`}
         excelHref={excelHref}
-        hideSummary={!!summarySlot}
+        showBalance={showBalance}
+        initialFilter={initialFilter}
         partial={!q && hasMore}
         bulkDeleteAction={bulkDeleteAction}
         warningText={warningText}
