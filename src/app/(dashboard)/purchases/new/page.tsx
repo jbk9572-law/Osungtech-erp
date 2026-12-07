@@ -16,6 +16,7 @@ import { deriveDualSplitWidths } from "@/lib/item-grid-columns";
 import type { LocationOption } from "@/lib/location-stock-sync";
 import { isPaperCalcEnabled } from "@/modules/paper-calc/public";
 import { PageGuide } from "@/components/erp/page-guide";
+import { loadItemKinds } from "@/lib/item-kinds";
 
 async function NewPurchasePage({
   searchParams,
@@ -137,6 +138,8 @@ async function NewPurchasePage({
       lotNumber: row.lot_number,
     }));
 
+  const itemKinds = await loadItemKinds(supabase);
+
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/purchases" } }} />
@@ -171,6 +174,7 @@ async function NewPurchasePage({
         initialBaseColWidths={baseColWidths}
         initialDualSplitColWidths={dualSplitColWidths ?? deriveDualSplitWidths(baseColWidths)}
         paperCalcEnabled={paperCalcEnabled}
+        itemKinds={itemKinds}
       />
     </div>
   );

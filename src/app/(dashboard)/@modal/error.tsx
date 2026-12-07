@@ -1,5 +1,6 @@
 "use client";
 
+import { reloadOnceForStaleDeploy } from "@/lib/stale-deploy";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { reportClientError } from "@/lib/report-client-error";
@@ -30,6 +31,7 @@ export default function ModalError({
 
   useEffect(() => {
     console.error(error);
+    if (reloadOnceForStaleDeploy(error)) return; // 새 버전 배포 뒤의 옛 화면이면 한 번 새로고침
     reportClientError(error);
   }, [error]);
 

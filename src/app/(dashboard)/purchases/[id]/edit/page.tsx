@@ -12,6 +12,7 @@ import { canManage } from "@/lib/can-manage";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { getGridColumnWidths } from "@/lib/grid-column-widths-actions";
 import type { LocationOption } from "@/lib/location-stock-sync";
+import { loadItemKinds } from "@/lib/item-kinds";
 
 export default async function EditPurchasePage({
   params,
@@ -41,7 +42,8 @@ export default async function EditPurchasePage({
     supabase.from("purchase_orders").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("purchase_order_items")
-      .select("product_id, custom_name, spec, quantity, unit_cost, remark, lot_number")
+      // "*"로 읽는다 — 새 열(item_kind_id)이 있는 DB와 없는 DB(코드가 DB 변경보다 먼저 반영되는 짧은 사이) 둘 다에서 조회가 실패하지 않게.
+      .select("*")
       .eq("purchase_order_id", id)
       .order("line_no", { ascending: true })
       .order("created_at"),
@@ -142,6 +144,8 @@ export default async function EditPurchasePage({
     lotNumber: row.lot_number,
   }));
 
+  const itemKinds = await loadItemKinds(supabase);
+
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: `/purchases/${id}` } }} />
@@ -159,6 +163,7 @@ export default async function EditPurchasePage({
         warehouseId={warehouses[0]?.id ?? order.warehouse_id}
         warehouses={warehouses}
         productLocations={productLocations}
+        itemKinds={itemKinds}
         action={updatePurchase}
         submitLabel="매입 수정"
         backParam={back}
@@ -185,6 +190,7 @@ export default async function EditPurchasePage({
             unitPriceFormula: formulas[i].unitPriceFormula,
             remark: item.remark,
             lotNumber: item.lot_number,
+            kindId: (item as { item_kind_id?: string | null }).item_kind_id ?? null,
           })),
         }}
         initialBaseColWidths={baseColWidths}

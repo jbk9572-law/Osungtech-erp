@@ -52,26 +52,50 @@ export async function saveSaleWithExtras(
   items: ExtraItem[],
   plainSave: () => PromiseLike<SaveResult>,
 ): Promise<{ data: string | null; error: SaveResult["error"]; extrasWarning: string | null }> {
+  return saveWithExtras(supabase, "sale", mode, args, items, plainSave);
+}
+
+/** 매입 전표용 — 같은 규칙(저장 + 구분을 한 트랜잭션, 붙일 것이 없으면 기존 함수 그대로). 매입은 원가 열이 없어 구분만 붙는다. */
+export async function savePurchaseWithExtras(
+  supabase: Supabase,
+  mode: "create" | "update",
+  args: Record<string, unknown>,
+  items: ExtraItem[],
+  plainSave: () => PromiseLike<SaveResult>,
+): Promise<{ data: string | null; error: SaveResult["error"]; extrasWarning: string | null }> {
+  return saveWithExtras(supabase, "purchase", mode, args, items, plainSave);
+}
+
+async function saveWithExtras(
+  supabase: Supabase,
+  doc: "sale" | "purchase",
+  mode: "create" | "update",
+  args: Record<string, unknown>,
+  items: ExtraItem[],
+  plainSave: () => PromiseLike<SaveResult>,
+): Promise<{ data: string | null; error: SaveResult["error"]; extrasWarning: string | null }> {
   const extras = buildCustomLineExtras(items);
   if (extras.length === 0) return { ...(await plainSave()), extrasWarning: null };
-  const res = (await (supabase as unknown as Loose).rpc("sale_with_extras", { p_mode: mode, p_args: args, p_extras: extras })) as SaveResult;
-  const missing = res.error && (res.error.code === "42883" || res.error.code === "PGRST202" || /sale_with_extras/.test(res.error.message) && /does not exist|find the function/i.test(res.error.message));
+  const fn = doc === "sale" ? "sale_with_extras" : "purchase_with_extras";
+  const res = (await (supabase as unknown as Loose).rpc(fn, { p_mode: mode, p_args: args, p_extras: extras })) as SaveResult;
+  const missing = res.error && (res.error.code === "42883" || res.error.code === "PGRST202" || (res.error.message.includes(fn) && /does not exist|find the function/i.test(res.error.message)));
   if (!missing) return { ...res, extrasWarning: null };
   const plain = await plainSave();
   if (plain.error || !plain.data) return { ...plain, extrasWarning: null };
-  return { ...plain, extrasWarning: await applyCustomLineExtras(supabase, plain.data, items) };
+  return { ...plain, extrasWarning: await applyCustomLineExtras(supabase, plain.data, items, doc) };
 }
 
 export async function applyCustomLineExtras(
   supabase: Supabase,
   orderId: string,
   items: ExtraItem[],
+  doc: "sale" | "purchase" = "sale",
 ): Promise<string | null> {
   const extras = buildCustomLineExtras(items);
   if (extras.length === 0) return null;
   // 한 번 실패하면 한 번 더 시도한다(순간적인 연결 문제를 넘긴다). 그래도 실패하면 조용히 두지 않고 화면에 알린다.
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const { error } = await (supabase as unknown as Loose).rpc("apply_sale_item_extras", { p_order_id: orderId, p_extras: extras });
+    const { error } = await (supabase as unknown as Loose).rpc(doc === "sale" ? "apply_sale_item_extras" : "apply_purchase_item_extras", { p_order_id: orderId, p_extras: extras });
     if (!error) return null;
     console.error(`직접입력 줄 구분·원가 저장 실패(${orderId}, ${attempt}번째):`, error.message);
   }
