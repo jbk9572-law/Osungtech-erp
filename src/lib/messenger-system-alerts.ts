@@ -219,7 +219,7 @@ export async function findOverdueCustomers(admin: ReturnType<typeof createAdminC
   const ordersByCustomer = new Map<string, { total: number; date: string }[]>();
   for (const o of orders) {
     const total =
-      orderTotalWithVat((o.sales_order_items ?? []).reduce((sum, i) => sum + i.quantity * Number(i.unit_price), 0), o.tax_type) *
+      orderTotalWithVat((o.sales_order_items ?? []).map((i) => i.quantity * Number(i.unit_price)), o.tax_type) *
       (o.is_return ? -1 : 1);
     const list = ordersByCustomer.get(o.customer_id) ?? [];
     list.push({ total, date: o.order_date });

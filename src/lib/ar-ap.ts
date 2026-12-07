@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { todayKstStr, toKstDateStr } from "@/lib/kst-date";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { calcVatForTaxType } from "@/lib/tax";
+import { calcOrderVat } from "@/lib/tax";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -39,8 +39,10 @@ type PartyPaymentRow = { id: string; paid_at: string; amount: string | number; m
 // 금액 합계의 부동소수 잡음(1.1 × 3000 = 3300.0000000000005 등)을 소수 둘째 자리에서 정리한다. DB(numeric)는 정확한 값이라
 // 잡음을 그대로 두면 "정확히 수금했는데 5e-13원 미수"로 남아 DB 집계(get_customer_balances)와 화면이 어긋난다.
 // 미수금·미지급금에 잡히는 전표 한 장의 금액 = 공급가액 + 부가세(과세만). DB 함수(마이그레이션 285)와 같은 규칙이다 — 화면마다 숫자가 다르면 안 된다.
-export function orderTotalWithVat(supplyAmount: number, taxType: string | null | undefined): number {
-  return roundMoney(supplyAmount + calcVatForTaxType(supplyAmount, taxType));
+// 부가세는 줄별 계산이다(calcOrderVat) — 줄 금액 목록을 받는다.
+export function orderTotalWithVat(lineAmounts: number[], taxType: string | null | undefined): number {
+  const supply = lineAmounts.reduce((sum, a) => sum + a, 0);
+  return roundMoney(supply + calcOrderVat(lineAmounts, taxType));
 }
 
 export function roundMoney(value: number): number {
@@ -101,7 +103,7 @@ export async function getCustomerBalance(supabase: SupabaseServerClient, custome
       docNo: o.doc_no,
       date: o.order_date,
       total:
-        orderTotalWithVat((o.sales_order_items ?? []).reduce((sum, i) => sum + i.quantity * Number(i.unit_price), 0), o.tax_type) *
+        orderTotalWithVat((o.sales_order_items ?? []).map((i) => i.quantity * Number(i.unit_price)), o.tax_type) *
         (o.is_return ? -1 : 1),
     }));
 
@@ -153,7 +155,7 @@ export async function getSupplierBalance(supabase: SupabaseServerClient, supplie
       id: o.id,
       docNo: o.doc_no,
       date: o.purchase_date,
-      total: orderTotalWithVat((o.purchase_order_items ?? []).reduce((sum, i) => sum + i.quantity * Number(i.unit_cost), 0), o.tax_type),
+      total: orderTotalWithVat((o.purchase_order_items ?? []).map((i) => i.quantity * Number(i.unit_cost)), o.tax_type),
     }));
 
   const { totalAmount: totalPurchases, totalPaid, balance, unpaidOrders } = computePartyBalance(
