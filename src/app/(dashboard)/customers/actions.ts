@@ -497,7 +497,7 @@ export async function getCustomerTransactionHistory(
     if (o.payment_method) continue;
     const items = o.sales_order_items ?? [];
     const sign = o.is_return ? -1 : 1;
-    const total = orderTotalWithVat(items.reduce((sum, i) => sum + i.quantity * Number(i.unit_price), 0), o.tax_type) * sign;
+    const total = orderTotalWithVat(items.map((i) => i.quantity * Number(i.unit_price)), o.tax_type) * sign;
     const namePart = items.length
       ? `${items[0].products?.name ?? "-"}${items.length > 1 ? ` 외 ${items.length - 1}건` : ""}`
       : "매출";

@@ -32,7 +32,7 @@ import { DELIVERY_METHODS } from "@/lib/delivery-method";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { nextMonthLabel } from "@/lib/carryover";
-import { calcVat } from "@/lib/tax";
+import { calcOrderVat, calcVat } from "@/lib/tax";
 import { findMultiLocationItems, type LocationOption } from "@/lib/location-stock-sync";
 import { LocationAllocationModal, type MultiLocationItem } from "@/components/location-allocation-modal";
 import { buildPartyProductMap,
@@ -884,7 +884,11 @@ export function NewPurchaseForm({
   const supplyAmount =
     submittedRows.reduce((sum, row) => sum + row.quantity * row.unitCost, 0) +
     pc.amount;
-  const taxAmount = calcVat(supplyAmount);
+  // 부가세는 줄별 계산 — 아래 줄마다 보이는 세액의 합과 항상 같다(합계에 한 번 곱하지 않는다).
+  const taxAmount = calcOrderVat(
+    [...submittedRows.map((row) => row.quantity * row.unitCost), pc.amount],
+    "과세",
+  );
   const total = supplyAmount + taxAmount;
 
   const itemsJson = JSON.stringify(buildPurchaseItemsPayload(submittedRows));

@@ -10,6 +10,14 @@ export function calcVat(supplyAmount: number): number {
   return supplyAmount < 0 ? -vat : vat;
 }
 
+// 전표 하나의 세액 = 줄(품목)마다 calcVat을 구해 더한 값(줄별 계산, 세금계산서와 같은 방식).
+// 합계에 한 번만 곱하면 인쇄된 줄을 더한 값과 1원씩 어긋난다 — 전표·잔액·신고서의 세액은 전부 이 함수만 쓴다.
+// DB 함수(마이그레이션 316)도 같은 규칙(sum(round(수량×단가×0.1)))이다.
+export function calcOrderVat(lineSupplyAmounts: number[], taxType: string | null | undefined): number {
+  if (taxType !== "과세") return 0;
+  return lineSupplyAmounts.reduce((sum, amount) => sum + calcVat(amount), 0);
+}
+
 // 과세구분별 세액 — 면세/영세는 세액 0이다. 목록·상세·인쇄·엑셀·세금계산서가 같은 규칙을
 // 쓰도록 이 함수만 쓴다(예전에는 목록은 과세만 계산하고 상세/인쇄/엑셀은 전부 10%를 붙였다).
 export function calcVatForTaxType(supplyAmount: number, taxType: string | null | undefined): number {

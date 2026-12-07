@@ -170,6 +170,24 @@ describe("부가세 포함 금액(마이그레이션 285)", () => {
     expect((await status([id]))[id]).toEqual({ s: "paid", o: 0 });
   });
 
+  it("부가세는 줄별 계산(마이그레이션 316): 105원 줄 3개 → 세액 33원, 합계 348원", async () => {
+    const id = await addSale("2026-11-01", 105);
+    await h.db.query(`update public.sales_orders set tax_type = '과세' where id = $1`, [id]);
+    for (let n = 0; n < 2; n++) {
+      await h.db
+        .query(`insert into public.sales_order_items (sales_order_id, quantity, unit_price) values ($1, 1, 105)`, [id])
+        .catch(async () => {
+          const pid = await h.makeProduct({ name: `P${n}`, cost: 1 });
+          await h.db.query(
+            `insert into public.sales_order_items (sales_order_id, product_id, quantity, unit_price) values ($1, $2, 1, 105)`,
+            [id, pid],
+          );
+        });
+    }
+    // 합계(315)에 한 번 곱하면 세액 32원(합계 347)이지만, 줄마다 11원씩이면 33원 → 348.
+    expect((await status([id]))[id]).toEqual({ s: "unpaid", o: 348 });
+  });
+
   it("면세·영세 전표는 부가세를 더하지 않는다", async () => {
     const id = await addSale("2026-11-01", 1000);
     await h.db.query(`update public.sales_orders set tax_type = '면세' where id = $1`, [id]);

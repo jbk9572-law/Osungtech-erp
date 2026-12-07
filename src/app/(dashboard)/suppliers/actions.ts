@@ -466,7 +466,7 @@ export async function getSupplierTransactionHistory(
   for (const o of orders ?? []) {
     if (o.payment_method) continue;
     const items = o.purchase_order_items ?? [];
-    const total = orderTotalWithVat(items.reduce((sum, i) => sum + i.quantity * Number(i.unit_cost), 0), o.tax_type);
+    const total = orderTotalWithVat(items.map((i) => i.quantity * Number(i.unit_cost)), o.tax_type);
     const label = items.length
       ? `${items[0].products?.name ?? "-"}${items.length > 1 ? ` 외 ${items.length - 1}건` : ""}`
       : "매입";

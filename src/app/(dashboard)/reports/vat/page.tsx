@@ -3,7 +3,7 @@ import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { calcVat } from "@/lib/tax";
+import { calcOrderVat } from "@/lib/tax";
 import { nowInKst } from "@/lib/kst-date";
 import { shiftMonth } from "@/lib/date-presets";
 import { effectiveMonth } from "@/lib/carryover";
@@ -102,21 +102,23 @@ export default async function VatReportPage({
   const salesRows = salesRowsRaw.filter((r) => months.includes(effectiveMonth(r.order_date, r.is_carryover)));
   const purchaseRows = purchaseRowsRaw.filter((r) => months.includes(effectiveMonth(r.purchase_date, r.is_carryover)));
 
+  // 세액은 전표 줄마다 계산해서 더한다(줄별 계산 — calcOrderVat). 합계에 한 번 곱하지 않는다.
   const salesSupply = emptyTotals();
+  let salesTax = 0;
   for (const order of salesRows) {
     const sign = order.is_return ? -1 : 1;
-    const amount = order.sales_order_items.reduce((sum, i) => sum + i.quantity * Number(i.unit_price), 0) * sign;
-    salesSupply[order.tax_type] += amount;
+    const lines = order.sales_order_items.map((i) => i.quantity * Number(i.unit_price) * sign);
+    salesSupply[order.tax_type] += lines.reduce((sum, a) => sum + a, 0);
+    salesTax += calcOrderVat(lines, order.tax_type);
   }
 
   const purchaseSupply = emptyTotals();
+  let purchaseTax = 0;
   for (const order of purchaseRows) {
-    const amount = order.purchase_order_items.reduce((sum, i) => sum + i.quantity * Number(i.unit_cost), 0);
-    purchaseSupply[order.tax_type] += amount;
+    const lines = order.purchase_order_items.map((i) => i.quantity * Number(i.unit_cost));
+    purchaseSupply[order.tax_type] += lines.reduce((sum, a) => sum + a, 0);
+    purchaseTax += calcOrderVat(lines, order.tax_type);
   }
-
-  const salesTax = calcVat(salesSupply.과세);
-  const purchaseTax = calcVat(purchaseSupply.과세);
   const payable = salesTax - purchaseTax;
 
   const quarterLinks = ([1, 2, 3, 4] as const).map((q) => ({

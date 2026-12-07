@@ -37,7 +37,7 @@ import { DELIVERY_METHODS } from "@/lib/delivery-method";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { RETURN_REASONS } from "@/lib/return-reason";
 import { nextMonthLabel } from "@/lib/carryover";
-import { calcVat } from "@/lib/tax";
+import { calcOrderVat, calcVat } from "@/lib/tax";
 import { buildPartyProductMap,
   buildPartyProductNoteMap,
   lookupPartyProductValue,
@@ -888,7 +888,7 @@ export function NewSaleForm({
   const supplyAmount =
     submittedRows.reduce((sum, row) => sum + row.quantity * row.unitPrice, 0) +
     pc.amount;
-  const taxAmount = calcVat(supplyAmount);
+  const taxAmount = calcOrderVat([...submittedRows.map((row) => row.quantity * row.unitPrice), pc.amount], "과세"); // 줄별 계산
   const total = supplyAmount + taxAmount;
 
   const itemsJson = JSON.stringify(buildSaleItemsPayload(submittedRows));

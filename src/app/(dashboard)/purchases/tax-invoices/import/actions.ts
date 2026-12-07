@@ -134,7 +134,7 @@ export async function importHometaxReceivedInvoices(_prevState: ImportResult, fo
     const orderTotal = (candidate: MatchCandidate) =>
       candidate.purchase_order_items.reduce((sum, item) => {
         const supply = item.quantity * item.unit_cost;
-        return sum + supply + calcVat(supply);
+        return sum + supply + calcVat(supply); // 줄별 계산(calcOrderVat과 같은 값)
       }, 0);
 
     const poCandidates = (candidates ?? []).filter(
