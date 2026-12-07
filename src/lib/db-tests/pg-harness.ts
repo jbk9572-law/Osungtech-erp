@@ -41,6 +41,11 @@ export const FUNCTIONS_UNDER_TEST = [
   "recompute_sale_item_cost",
   "link_sale_shortfall",
   "unlink_sale_shortfall",
+  "fifo_reconcile_excess",
+  "list_fifo_reconcile_products",
+  "fifo_reconcile_plan",
+  "apply_fifo_reconcile",
+  "undo_fifo_reconcile",
   "ensure_item_kinds",
   "add_item_kind",
   "apply_sale_item_extras",
@@ -294,6 +299,12 @@ export async function createHarness(): Promise<Harness> {
   const linkTable = linkSql.match(/create table public\.fifo_link_history \([\s\S]*?\n\);/);
   if (!linkTable) throw new Error("마이그레이션 311에서 fifo_link_history 정의를 찾지 못했습니다.");
   await db.exec(linkTable[0]);
+  // 옛 입고분 정합(317) — 묶음 표와 소진 기록의 새 종류('reconcile')를 마이그레이션 파일에서 그대로 읽어 만든다.
+  const reconcileSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000317_fifo_reconcile.sql"), "utf8");
+  const reconcileTable = reconcileSql.match(/create table public\.fifo_reconcile_batches \([\s\S]*?\n\);/);
+  if (!reconcileTable) throw new Error("마이그레이션 317에서 fifo_reconcile_batches 정의를 찾지 못했습니다.");
+  await db.exec(reconcileTable[0]);
+  for (const stmt of reconcileSql.match(/alter table public\.fifo_consumptions[\s\S]*?;/g) ?? []) await db.exec(stmt);
   // 품목 없는 줄의 구분·원가(313) — 구분 표와 줄 열을 마이그레이션 파일에서 그대로 읽어 만든다.
   const kindSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000313_item_kinds_custom_lines.sql"), "utf8");
   const kindTable = kindSql.match(/create table public\.item_kinds \([\s\S]*?\n\);/);

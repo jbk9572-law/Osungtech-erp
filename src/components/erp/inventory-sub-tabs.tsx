@@ -12,6 +12,7 @@ const TABS = [
   { label: "일시반출", href: "/inventory/loans" },
   { label: "재고 실사", href: "/inventory/count" },
   { label: "입고 전 출고", href: "/inventory/shortfalls" },
+  { label: "입고분 정합", href: "/inventory/reconcile" },
   { label: "데이터 점검", href: "/inventory/data-check" },
   { label: "창고", href: "/inventory/warehouses" },
 ] as const;
