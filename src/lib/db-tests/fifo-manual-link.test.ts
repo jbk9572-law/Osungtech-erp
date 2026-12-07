@@ -36,7 +36,7 @@ const cost = (soi: string) => num(`select unit_cost::text as v from public.sales
 const txNet = () => num(`select coalesce(sum(case when type = 'out' then -abs(quantity) else quantity end),0)::text as v from public.inventory_transactions`);
 const link = (soi: string, poi: string, q: number | null = null) => h.db.query<{ id: string }>(`select public.link_sale_shortfall($1, $2, $3) as id`, [soi, poi, q]);
 const unlink = (hist: string) => h.db.query(`select public.unlink_sale_shortfall($1)`, [hist]);
-const list = async () => (await h.db.query<{ sales_order_item_id: string; shortfall: string; candidate_count: number }>(`select * from public.list_unlinked_sale_shortfalls()`)).rows;
+const list = async () => (await h.db.query<{ sales_order_item_id: string; shortfall: string; candidate_count: number }>(`select * from public.list_unlinked_sale_shortfalls(300, 3650)`)).rows;
 
 describe("연결 안 된 출고 목록·후보", () => {
   it("14일 밖 출고는 자동 연결되지 않고 목록에 부족분·후보 개수와 함께 나온다", async () => {
@@ -66,6 +66,39 @@ describe("연결 안 된 출고 목록·후보", () => {
     await purchase("2026-11-01", 100);
     await sale("2026-11-02", 30); // 재고가 있어 바로 연결됨
     expect(await list()).toHaveLength(0);
+  });
+});
+
+describe("진짜 입고 전 출고만 보인다(312)", () => {
+  it("기초재고·조정으로 채워진 재고에서 나간 출고는 연결 기록이 없어도 목록에 없다", async () => {
+    await h.db.exec(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, transaction_date) values ('${product}', '${h.ids.warehouse}', 'in', 100, '2026-09-01')`);
+    await sale("2026-10-01", 30); // 재고 70 남음 — 입고분(로트)과 무관한 옛 출고
+    expect(await list()).toHaveLength(0);
+  });
+
+  it("재고가 부족했던 만큼만 부족 수량으로 보인다(재고 20 + 출고 50 → 부족 30)", async () => {
+    await h.db.exec(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, transaction_date) values ('${product}', '${h.ids.warehouse}', 'in', 20, '2026-09-01')`);
+    await sale("2026-10-01", 50);
+    const rows = await list();
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].shortfall)).toBe(30);
+  });
+
+  it("후보는 출고일 7일 전보다 앞선 옛 입고분은 빼고, 최대 30개만 나온다", async () => {
+    const soi = await saleItem(await sale("2026-10-01", 10));
+    await purchase("2026-08-01", 500); // 출고보다 두 달 전 입고 — 후보가 아니다
+    await purchase("2026-10-03", 500);
+    const cands = await h.db.query<{ date_gap: number }>(`select * from public.list_link_candidates($1)`, [soi]);
+    expect(cands.rows.map((c) => c.date_gap)).toEqual([2]);
+    for (let i = 0; i < 35; i++) await purchase(`2026-10-${String(5 + (i % 20)).padStart(2, "0")}`, 5);
+    const many = await h.db.query(`select * from public.list_link_candidates($1)`, [soi]);
+    expect(many.rows.length).toBe(30);
+  });
+
+  it("기간(p_days) 밖의 옛 출고는 목록에 없다", async () => {
+    await sale("2020-01-01", 10);
+    const old = await h.db.query(`select * from public.list_unlinked_sale_shortfalls(300, 180)`);
+    expect(old.rows).toHaveLength(0);
   });
 });
 

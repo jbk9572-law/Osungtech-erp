@@ -241,10 +241,10 @@ function ShortfallPanel({ row, canManage }: { row: ShortfallRow | null; canManag
       { label: "지금 원가", value: `${formatNumber(row.unitCost)} (임시)` },
     ],
     extra: (
-      <div>
-        <div className="erp-detail-side-sec"><h4>연결할 입고분</h4></div>
-        {loading && <p className="erp-u-muted">불러오는 중…</p>}
-        {!loading && !list.length && <p className="erp-u-muted">연결할 입고분이 없습니다. 매입이 등록되면 여기에 나옵니다.</p>}
+      <div className="erp-detail-side-sec">
+        <h4>연결할 입고분</h4>
+        {loading && <p className="erp-detail-side-note">불러오는 중…</p>}
+        {!loading && !list.length && <p className="erp-detail-side-note">연결할 입고분이 없습니다. 출고일 앞뒤로 등록된 매입이 생기면 여기에 나옵니다.</p>}
         {list.map((c, i) => (
           <ChoiceCard
             key={c.purchaseItemId}
@@ -278,13 +278,13 @@ function ShortfallPanel({ row, canManage }: { row: ShortfallRow | null; canManag
                 </span>
               </p>
             )}
-            <p className="erp-u-muted erp-u-text-compact">판매 금액·세금계산서는 바뀌지 않고 원가만 갱신됩니다.</p>
+            <p className="erp-detail-side-note">판매 금액·세금계산서는 바뀌지 않고 원가만 갱신됩니다.</p>
             <button type="button" className="erp-btn erp-btn-primary erp-u-w-full erp-u-mt-8" disabled={!valid} onClick={() => setConfirm(true)}>
               연결 미리보기
             </button>
           </div>
         )}
-        {!canManage && <p className="erp-u-muted erp-u-mt-8">연결은 관리자·매니저만 할 수 있습니다.</p>}
+        {!canManage && <p className="erp-detail-side-note">연결은 관리자·매니저만 할 수 있습니다.</p>}
         <FormMessage state={message} />
         {confirm && selected && (
           <ConfirmDialog
@@ -320,14 +320,15 @@ function LinkedPanel({ row, canManage }: { row: LinkedRow | null; canManage: boo
       { label: "연결일", value: formatKstDateTime(row.linkedAt, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) },
     ],
     extra: (
-      <div>
-        <p className="erp-u-muted">잘못 연결했다면 해제하세요. 원가가 임시 원가(품목 원가)로 돌아가고 입고분 남은 수량이 복구됩니다.</p>
+      <div className="erp-detail-side-sec">
+        <h4>연결 해제</h4>
+        <p className="erp-detail-side-note">잘못 연결했다면 해제하세요. 원가가 임시 원가(품목 원가)로 돌아가고 입고분 남은 수량이 복구됩니다.</p>
         {canManage ? (
           <button type="button" className="erp-btn erp-u-w-full erp-u-mt-8" onClick={() => setConfirm(true)}>
             연결 해제
           </button>
         ) : (
-          <p className="erp-u-muted">해제는 관리자·매니저만 할 수 있습니다.</p>
+          <p className="erp-detail-side-note">해제는 관리자·매니저만 할 수 있습니다.</p>
         )}
         <FormMessage state={message} />
         {confirm && (

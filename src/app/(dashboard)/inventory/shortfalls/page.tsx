@@ -48,7 +48,7 @@ export default async function ShortfallsPage() {
   const { isManagerOrAdmin } = await getCurrentActor(supabase);
 
   const [shortRes, linkedRes] = await Promise.all([
-    loose.rpc("list_unlinked_sale_shortfalls", { p_limit: 300 }),
+    loose.rpc("list_unlinked_sale_shortfalls", { p_limit: 300, p_days: 180 }),
     loose
       .from("fifo_link_history")
       .select("id, quantity, old_unit_cost, new_unit_cost, created_at, sales_order_items(products(name), sales_orders(order_date, doc_no)), purchase_order_items(unit_cost, purchase_orders(purchase_date))")
@@ -92,7 +92,7 @@ export default async function ShortfallsPage() {
       <InventorySubTabs />
       <PageGuide>
         매입보다 먼저 나간 출고를 찾아 입고분과 연결합니다. <b>연결해도 판매 금액·세금계산서·재고 수량은 바뀌지 않고</b> 그 출고의 원가(이익 계산)만 갱신됩니다. 잘못 연결했으면 [연결 해제]로 되돌릴 수 있습니다.
-        매입일 앞뒤 14일 안의 출고는 매입을 등록할 때 자동으로 연결되므로, 여기에는 그 밖의 출고가 나옵니다.
+        그 출고일에 재고가 실제로 모자랐던 최근 6개월 출고만 보입니다. 매입일 앞뒤 14일 안의 출고는 매입을 등록할 때 자동으로 연결되므로, 여기에는 그 밖의 출고가 나옵니다.
       </PageGuide>
       {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
       <ShortfallListA shortfalls={shortfalls} linked={linked} canManage={isManagerOrAdmin} />
