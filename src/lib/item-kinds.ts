@@ -24,18 +24,23 @@ export async function loadItemKinds(supabase: Supabase): Promise<ItemKind[]> {
   }
 }
 
-/** 저장 직후: 입력 순서(line_no = 배열 위치 + 1)에 맞춰 품목 없는 줄에 구분·원가를 붙인다. 보조 정보라 실패해도 전표 저장은 성공으로 두고, 그 줄은 "미분류·원가 미입력"으로 남는다. */
+/** 저장 직후: 입력 순서(line_no = 배열 위치 + 1)에 맞춰 품목 없는 줄에 구분·원가를 붙인다. 두 번 시도하고, 그래도 실패하면 전표는 저장된 채 경고 문구를 돌려준다(그 줄은 "미분류·원가 미입력"). */
 export async function applyCustomLineExtras(
   supabase: Supabase,
   orderId: string,
   items: { productId?: string | null; kindId?: string | null; customCost?: number | null }[],
-): Promise<void> {
+): Promise<string | null> {
   const extras: CustomLineExtra[] = [];
   items.forEach((item, i) => {
     if (item.productId) return; // 품목이 있는 줄은 구분·원가를 붙이지 않는다
     extras.push({ lineNo: i + 1, kindId: item.kindId || null, customCost: typeof item.customCost === "number" && item.customCost >= 0 ? item.customCost : null });
   });
-  if (extras.length === 0) return;
-  const { error } = await (supabase as unknown as Loose).rpc("apply_sale_item_extras", { p_order_id: orderId, p_extras: extras });
-  if (error) console.error(`직접입력 줄 구분·원가 저장 실패(${orderId}):`, error.message);
+  if (extras.length === 0) return null;
+  // 한 번 실패하면 한 번 더 시도한다(순간적인 연결 문제를 넘긴다). 그래도 실패하면 조용히 두지 않고 화면에 알린다.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const { error } = await (supabase as unknown as Loose).rpc("apply_sale_item_extras", { p_order_id: orderId, p_extras: extras });
+    if (!error) return null;
+    console.error(`직접입력 줄 구분·원가 저장 실패(${orderId}, ${attempt}번째):`, error.message);
+  }
+  return "직접입력 줄의 구분·원가를 저장하지 못했습니다. 전표는 저장됐으니 수정 화면에서 다시 지정해 주세요.";
 }

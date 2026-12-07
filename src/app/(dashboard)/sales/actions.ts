@@ -129,7 +129,7 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   }
 
   await saveInputFormulas(supabase, "sales_order", salesOrderId, items);
-  await applyCustomLineExtras(supabase, salesOrderId, items);
+  const extrasWarning = await applyCustomLineExtras(supabase, salesOrderId, items);
 
   // 샘플(무상)은 단가가 0으로 강제돼 있어서, 거래처별 단가 기억에 0원을 저장하면 다음 정상 매출 단가가 0으로 채워진다 → 건너뛴다.
   const itemsWithProduct = isSample ? [] : items.filter((item) => item.productId);
@@ -197,7 +197,7 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   revalidatePath(`/customers/${customerId}`);
   // 재고 시간축 검사가 '경고' 모드면 저장은 됐지만 예상 재고가 모자라는 날짜가 생겼을 수 있다 — 안내를 띄운다(다른 경고가 있으면 그쪽이 우선).
   // "저장 후 계속 등록"으로 새 입력 화면으로 넘어가는 경로에서도 같은 안내를 잃지 않도록 같은 경고를 같이 넘긴다.
-  const createWarning = paperCalcWarning ?? (await stockTimelineWarning(supabase, `sales_order:${salesOrderId}`));
+  const createWarning = extrasWarning ?? paperCalcWarning ?? (await stockTimelineWarning(supabase, `sales_order:${salesOrderId}`));
   if (continueNew) {
     return { redirectTo: `/sales/new?saved=${salesOrderId}${createWarning ? `&warning=${encodeURIComponent(createWarning)}` : ""}` };
   }
@@ -304,7 +304,7 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   }
 
   await saveInputFormulas(supabase, "sales_order", id, items);
-  await applyCustomLineExtras(supabase, id, items);
+  const updateExtrasWarning = await applyCustomLineExtras(supabase, id, items);
 
   // 이 건 때문에 위치별 재고에 반영했던 이전 내용을 정확히 되돌린 뒤,
   // 방금 수정한 새 품목/수량 기준으로 다시 반영한다.
@@ -343,10 +343,11 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   revalidatePath("/dashboard");
   revalidatePath("/receivables");
   revalidatePath(`/customers/${customerId}`);
-  if (back) {
+  if (back && !updateExtrasWarning) {
     return { redirectTo: resolveListHref("/sales", back) };
   }
   const updateWarning =
+    updateExtrasWarning ??
     locationStockWarning ??
     ((await countIssuedTaxInvoices(supabase, [id])) !== 0 ? ISSUED_INVOICE_UPDATE_WARNING : null) ??
     (await stockTimelineWarning(supabase, `sales_order:${id}`));
