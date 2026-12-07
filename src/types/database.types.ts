@@ -6974,6 +6974,10 @@ export type Database = {
         Args: { p_tenant_id: string; p_policy: string };
         Returns: void;
       };
+      set_tenant_allow_negative_stock: {
+        Args: { p_tenant_id: string; p_allow: boolean };
+        Returns: void;
+      };
       set_tenant_theme: {
         Args: { p_tenant_id: string; p_theme: string };
         Returns: void;
