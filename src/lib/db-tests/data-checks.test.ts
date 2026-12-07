@@ -15,7 +15,7 @@ beforeEach(async () => {
     alter table public.products add column is_demo boolean not null default false;
     alter table public.sales_order_items add column is_demo boolean not null default false;
     alter table public.purchase_order_items add column is_demo boolean not null default false;
-    alter table public.inventory_transactions add column is_demo boolean not null default false;
+    alter table public.inventory_transactions add column if not exists is_demo boolean not null default false;
     alter table public.inventory_transactions add column counted_absolute_quantity numeric;
     create table public.inventory (
       id uuid primary key default gen_random_uuid(),

@@ -35,6 +35,7 @@ export const FUNCTIONS_UNDER_TEST = [
   "delete_direct_group",
   "direct_group_legacy_candidates",
   "apply_direct_group_legacy",
+  "stock_projected_on",
   "list_unlinked_sale_shortfalls",
   "list_link_candidates",
   "recompute_sale_item_cost",
@@ -222,6 +223,7 @@ create table public.inventory_transactions (
   sales_order_id uuid, purchase_order_id uuid, created_by uuid, note text,
   transaction_date date not null,
   created_at timestamptz not null default now(),
+  is_demo boolean not null default public.is_demo_actor(),
   tenant_id uuid default public.current_tenant_id()
 );
 `;
