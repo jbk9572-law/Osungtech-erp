@@ -141,6 +141,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       { label: "데이터 점검", href: "/inventory/data-check" },
       // 매입보다 먼저 나간 출고를 입고분과 연결(원가 정리) — 재고 상단 탭에서 들어간다.
       { label: "입고 전 출고", href: "/inventory/shortfalls", hidden: true, showAs: "/inventory" },
+      { label: "입고분 정합", href: "/inventory/reconcile", hidden: true, showAs: "/inventory" },
       { label: "QR 자동실사", href: "/inventory/count/scan" },
       { label: "QR 라벨 인쇄", href: "/inventory/qr-labels" },
       { label: "재고 부족 자동 발주 제안", href: "/inventory/reorder-suggestions" },

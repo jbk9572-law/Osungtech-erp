@@ -4628,6 +4628,45 @@ export type Database = {
           },
         ];
       };
+      fifo_reconcile_batches: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          is_demo: boolean;
+          product_id: string;
+          reduced_quantity: number;
+          lot_count: number;
+          created_at: string;
+          created_by: string | null;
+          undone_at: string | null;
+          undone_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          product_id: string;
+          reduced_quantity: number;
+          lot_count: number;
+          created_at?: string;
+          created_by?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          product_id?: string;
+          reduced_quantity?: number;
+          lot_count?: number;
+          created_at?: string;
+          created_by?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Relationships: [];
+      };
       fifo_consumptions: {
         Row: {
           id: string;
@@ -4638,6 +4677,7 @@ export type Database = {
           sales_order_item_id: string | null;
           loss_product_id: string | null;
           loss_warehouse_id: string | null;
+          reconcile_batch_id: string | null;
           note: string | null;
           created_by: string | null;
           created_at: string;
@@ -4653,6 +4693,7 @@ export type Database = {
           sales_order_item_id?: string | null;
           loss_product_id?: string | null;
           loss_warehouse_id?: string | null;
+          reconcile_batch_id?: string | null;
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
@@ -4668,6 +4709,7 @@ export type Database = {
           sales_order_item_id?: string | null;
           loss_product_id?: string | null;
           loss_warehouse_id?: string | null;
+          reconcile_batch_id?: string | null;
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
