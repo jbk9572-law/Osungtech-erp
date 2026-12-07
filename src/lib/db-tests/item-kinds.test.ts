@@ -127,3 +127,58 @@ describe("저장 + 구분·원가를 한 번에(sale_with_extras)", () => {
     expect((await h.db.query<{ memo: string }>(`select memo from public.sales_orders where id = $1`, [id])).rows[0].memo).toBe(memo);
   });
 });
+
+describe("옛 직접입력 줄 정리(list_custom_line_cleanup / bulk_set_custom_lines)", () => {
+  const cleanupIds = async () => (await h.db.query<{ item_id: string }>(`select item_id from public.list_custom_line_cleanup()`)).rows.map((r) => r.item_id);
+  const bulk = (ids: string[], kind: string | null, setCost: boolean, cost: number | null) => h.db.query<{ n: number }>(`select public.bulk_set_custom_lines($1::uuid[], $2, $3, $4) as n`, [ids, kind, setCost, cost]);
+  const itemId = async (order: string, line: number) => (await h.db.query<{ id: string }>(`select id from public.sales_order_items where sales_order_id = $1 and line_no = $2`, [order, line])).rows[0].id;
+
+  it("구분이 없거나 원가가 비어 있는 직접입력 줄만 나오고, 품목 있는 줄·정리 끝난 줄은 나오지 않는다", async () => {
+    await h.db.query(`select public.ensure_item_kinds()`);
+    const [svc] = await kinds();
+    const order = await saleWithLines([{ productId: product, quantity: 1, unitPrice: 300 }, { customName: "배송비", quantity: 1, unitPrice: 100 }, { customName: "작업", quantity: 1, unitPrice: 100 }]);
+    await apply(order, [{ lineNo: 3, kindId: svc.id, customCost: 50 }]);
+    expect(await cleanupIds()).toEqual([await itemId(order, 2)]);
+  });
+  it("일괄로 구분·원가를 붙이고, 원가를 지정하지 않으면 원가는 건드리지 않는다", async () => {
+    await h.db.query(`select public.ensure_item_kinds()`);
+    const [svc] = await kinds();
+    const order = await saleWithLines([{ customName: "A", quantity: 1, unitPrice: 100 }, { customName: "B", quantity: 1, unitPrice: 100 }]);
+    const ids = [await itemId(order, 1), await itemId(order, 2)];
+    await h.as(h.ids.admin);
+    expect((await bulk(ids, svc.id, false, null)).rows[0].n).toBe(2);
+    let rows = await lines(order);
+    expect(rows.every((r) => r.item_kind_id === svc.id && r.custom_cost === null)).toBe(true);
+    await bulk(ids, null, true, 70);
+    rows = await lines(order);
+    expect(rows.every((r) => Number(r.custom_cost) === 70 && Number(r.unit_cost) === 70 && r.item_kind_id === svc.id)).toBe(true);
+    expect(await cleanupIds()).toEqual([]);
+  });
+  it("일반 직원은 못 하고, 모르는 구분·음수 원가·500줄 초과는 거절한다", async () => {
+    const order = await saleWithLines([{ customName: "A", quantity: 1, unitPrice: 100 }]);
+    const ids = [await itemId(order, 1)];
+    await expect(bulk(ids, null, true, 1)).rejects.toThrow(/관리자·매니저/);
+    await h.as(h.ids.admin);
+    await expect(bulk(ids, "00000000-0000-0000-0000-000000000009", false, null)).rejects.toThrow(/알 수 없는 구분/);
+    await expect(bulk(ids, null, true, -1)).rejects.toThrow(/0 이상/);
+    await expect(bulk(Array.from({ length: 501 }, () => ids[0]), null, true, 1)).rejects.toThrow(/500줄/);
+  });
+  it("마감일 이전 전표가 섞여 있으면 관리자만 할 수 있다", async () => {
+    await h.db.exec(`update public.tenants set closing_date = '2026-12-31'`);
+    const order = await saleWithLines([{ customName: "A", quantity: 1, unitPrice: 100 }]);
+    const ids = [await itemId(order, 1)];
+    await h.db.exec(`insert into public.profiles (id, role) values ('00000000-0000-0000-0000-0000000000aa', 'manager')`);
+    await h.db.exec(`insert into public.tenant_members (user_id, tenant_id) values ('00000000-0000-0000-0000-0000000000aa', '${h.ids.tenant}')`);
+    await h.as("00000000-0000-0000-0000-0000000000aa");
+    await expect(bulk(ids, null, true, 1)).rejects.toThrow(/마감일/);
+    await h.as(h.ids.admin);
+    expect((await bulk(ids, null, true, 1)).rows[0].n).toBe(1);
+  });
+  it("품목이 있는 줄 id를 섞어도 그 줄은 바뀌지 않는다", async () => {
+    const order = await saleWithLines([{ productId: product, quantity: 2, unitPrice: 300 }]);
+    await h.as(h.ids.admin);
+    const before = Number((await lines(order))[0].unit_cost);
+    expect((await bulk([await itemId(order, 1)], null, true, 999)).rows[0].n).toBe(0);
+    expect(Number((await lines(order))[0].unit_cost)).toBe(before);
+  });
+});

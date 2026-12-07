@@ -136,7 +136,74 @@ begin
 end;
 $$;
 
+-- 정리가 필요한 직접입력 줄(구분이 없거나 원가가 비어 있는 줄) 목록 — 반품·이월·샘플 전표는 제외한다. 최근 전표부터.
+create or replace function public.list_custom_line_cleanup(p_limit integer default 300)
+returns table (
+  item_id uuid, order_id uuid, order_date date, doc_no bigint, customer_name text, custom_name text,
+  quantity numeric, unit_price numeric, item_kind_id uuid, custom_cost numeric
+)
+language sql
+stable
+as $$
+  select soi.id, so.id, so.order_date, so.doc_no, c.name::text, soi.custom_name::text,
+         soi.quantity, soi.unit_price, soi.item_kind_id, soi.custom_cost
+  from public.sales_order_items soi
+  join public.sales_orders so on so.id = soi.sales_order_id
+  left join public.customers c on c.id = so.customer_id
+  where soi.product_id is null and soi.custom_name is not null
+    and not so.is_return and not so.is_carryover and not so.is_sample
+    and (soi.item_kind_id is null or soi.custom_cost is null)
+  order by so.order_date desc, soi.id asc
+  limit greatest(coalesce(p_limit, 300), 1)
+$$;
+
+-- 고른 줄에 구분(·원가)을 한꺼번에 붙인다. p_set_cost 가 true 일 때만 원가를 바꾼다(p_cost 가 null 이면 "원가 미입력"으로 되돌림).
+-- 구분을 안 고르면(null) 원가만 바꾼다. 관리자·매니저만, 마감일 이전 전표는 관리자만. 품목이 있는 줄은 건드리지 않는다.
+create or replace function public.bulk_set_custom_lines(p_item_ids uuid[], p_kind uuid, p_set_cost boolean, p_cost numeric)
+returns integer
+language plpgsql
+as $$
+declare
+  v_closing date;
+  v_n integer;
+begin
+  if not public.is_manager_or_admin() then
+    raise exception '관리자·매니저만 정리할 수 있습니다.';
+  end if;
+  if p_item_ids is null or coalesce(array_length(p_item_ids, 1), 0) = 0 then
+    return 0;
+  end if;
+  if array_length(p_item_ids, 1) > 500 then
+    raise exception '한 번에 500줄까지 정리할 수 있습니다.';
+  end if;
+  if p_kind is not null and not exists (select 1 from public.item_kinds where id = p_kind) then
+    raise exception '알 수 없는 구분입니다.';
+  end if;
+  if p_set_cost and p_cost is not null and p_cost < 0 then
+    raise exception '원가는 0 이상으로 적어 주세요.';
+  end if;
+  if not public.is_admin() then
+    select closing_date into v_closing from public.tenants where id = public.current_tenant_id();
+    if v_closing is not null and exists (
+      select 1 from public.sales_order_items soi join public.sales_orders so on so.id = soi.sales_order_id
+      where soi.id = any (p_item_ids) and so.order_date <= v_closing
+    ) then
+      raise exception '마감일(%) 이전 전표의 줄이 포함돼 있어 관리자만 정리할 수 있습니다.', to_char(v_closing, 'YYYY-MM-DD');
+    end if;
+  end if;
+  update public.sales_order_items
+     set item_kind_id = coalesce(p_kind, item_kind_id),
+         custom_cost = case when p_set_cost then p_cost else custom_cost end,
+         unit_cost = case when p_set_cost then coalesce(p_cost, 0) else unit_cost end
+   where id = any (p_item_ids) and product_id is null;
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+
 grant execute on function public.ensure_item_kinds() to authenticated;
 grant execute on function public.add_item_kind(text) to authenticated;
 grant execute on function public.apply_sale_item_extras(uuid, jsonb) to authenticated;
 grant execute on function public.sale_with_extras(text, jsonb, jsonb) to authenticated;
+grant execute on function public.list_custom_line_cleanup(integer) to authenticated;
+grant execute on function public.bulk_set_custom_lines(uuid[], uuid, boolean, numeric) to authenticated;

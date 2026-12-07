@@ -45,6 +45,8 @@ export const FUNCTIONS_UNDER_TEST = [
   "add_item_kind",
   "apply_sale_item_extras",
   "sale_with_extras",
+  "list_custom_line_cleanup",
+  "bulk_set_custom_lines",
 ];
 
 export function latestFunctionSql(name: string): string {

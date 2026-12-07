@@ -115,6 +115,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       { label: "출고관리", href: "/sales" },
       { label: "출고처관리", href: "/customers" },
       { label: "미수금현황", href: "/receivables", hidden: true, showAs: "/customers" },
+      { label: "직접입력 줄 정리", href: "/sales/custom-lines", hidden: true, showAs: "/sales" },
       { label: "영업활동관리", href: "/sales-activities", featureKey: "crm" },
       { label: "견적서관리", href: "/quotes", featureKey: "crm" },
     ],
