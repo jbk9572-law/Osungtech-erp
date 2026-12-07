@@ -14,6 +14,7 @@ import { loadFutureStock } from "@/lib/stock-timeline-data";
 import { inventoryQuantityByWarehouse, resolveEffectiveInventory, sumInventoryQuantity } from "@/lib/inventory-quantity";
 import { getGridColumnWidths } from "@/lib/grid-column-widths-actions";
 import type { LocationOption } from "@/lib/location-stock-sync";
+import { loadItemKinds } from "@/lib/item-kinds";
 
 export default async function EditSalePage({
   params,
@@ -137,6 +138,7 @@ export default async function EditSalePage({
       lotNumber: row.lot_number,
     }));
 
+  const itemKinds = await loadItemKinds(supabase);
   const effectiveInventory = resolveEffectiveInventory(products ?? []);
   const { futureStock, todayKst } = await loadFutureStock(supabase);
   // 입력 때 쓴 계산식(품목 칸의 fx) — 줄 값이 식의 결과와 맞는 것만 붙는다(lib/item-formulas.ts).
@@ -181,6 +183,7 @@ export default async function EditSalePage({
         prices={prices ?? []}
         history={priceHistory}
         productLocations={productLocations}
+        itemKinds={itemKinds}
         action={updateSale}
         submitLabel="매출 수정"
         backParam={back}
@@ -210,6 +213,8 @@ export default async function EditSalePage({
             remark: item.remark,
             lotNumber: item.lot_number,
             sourcePurchaseItemId: item.source_purchase_item_id ?? null,
+            kindId: (item as { item_kind_id?: string | null }).item_kind_id ?? null,
+            customCost: (item as { custom_cost?: number | string | null }).custom_cost == null ? null : Number((item as { custom_cost?: number | string | null }).custom_cost),
           })),
         }}
         initialColWidths={gridColWidths}

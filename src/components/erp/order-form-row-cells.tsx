@@ -138,6 +138,7 @@ export function RemarkActionCells({
   onRemove,
   canRemove,
   rowOptions = [],
+  rowOptionsExtra,
 }: {
   remark: string;
   onRemarkChange: (value: string) => void;
@@ -146,6 +147,8 @@ export function RemarkActionCells({
   canRemove: boolean;
   /** 줄 단위 켜고 끄기(품목없이 직접입력·규격/단가 직접입력) — voucherLayout 테마에서 [⚙]로 보인다 */
   rowOptions?: RowOption[];
+  /** [⚙] 창 아래에 더 붙일 입력(직접입력 줄의 구분·원가). */
+  rowOptionsExtra?: React.ReactNode;
 }) {
   const { voucherLayout } = useThemeFeatures();
   return (
@@ -163,7 +166,7 @@ export function RemarkActionCells({
         </td>
       )}
       <td className="num erp-u-nowrap">
-        {voucherLayout && <RowOptionsButton options={rowOptions} />}
+        {voucherLayout && <RowOptionsButton options={rowOptions} extra={rowOptionsExtra} />}
         {voucherLayout && <RemarkPopoverButton remark={remark} onRemarkChange={onRemarkChange} />}
         <button type="button" className={`erp-btn erp-btn-sm erp-u-minw-0 erp-u-mr-4${voucherLayout ? " erp-row-action" : ""}`} onClick={onInsert} title="이 줄 아래에 빈 줄 삽입" aria-label="이 줄 아래에 빈 줄 삽입">
           {voucherLayout ? "+" : "+ 삽입"}

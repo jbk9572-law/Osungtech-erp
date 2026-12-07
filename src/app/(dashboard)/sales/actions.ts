@@ -17,6 +17,7 @@ import type { ImportableOrderItem } from "@/lib/order-import";
 import { logOperationFailure } from "@/lib/log-operation-failure";
 import { stockTimelineWarning } from "@/lib/stock-timeline-warning";
 import { classifyOrderDeleteError } from "@/lib/classify-order-delete-error";
+import { applyCustomLineExtras } from "@/lib/item-kinds";
 
 type SaleItemInput = {
   productId: string;
@@ -31,6 +32,9 @@ type SaleItemInput = {
   lotNumber?: string | null;
   // "입고 불러오기"로 가져온 줄이 나갈 입고분(매입 품목) id — 있으면 연결 기록으로만 저장한다(차감은 항상 선입선출).
   sourcePurchaseItemId?: string | null;
+  // 품목 없는 줄의 구분(item_kinds.id)과 원가(선택) — 저장 직후 입력 순서로 붙인다(lib/item-kinds).
+  kindId?: string | null;
+  customCost?: number | null;
 };
 
 function parseItems(itemsRaw: string): SaleItemInput[] | null {
@@ -125,6 +129,7 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   }
 
   await saveInputFormulas(supabase, "sales_order", salesOrderId, items);
+  await applyCustomLineExtras(supabase, salesOrderId, items);
 
   // 샘플(무상)은 단가가 0으로 강제돼 있어서, 거래처별 단가 기억에 0원을 저장하면 다음 정상 매출 단가가 0으로 채워진다 → 건너뛴다.
   const itemsWithProduct = isSample ? [] : items.filter((item) => item.productId);
@@ -299,6 +304,7 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   }
 
   await saveInputFormulas(supabase, "sales_order", id, items);
+  await applyCustomLineExtras(supabase, id, items);
 
   // 이 건 때문에 위치별 재고에 반영했던 이전 내용을 정확히 되돌린 뒤,
   // 방금 수정한 새 품목/수량 기준으로 다시 반영한다.

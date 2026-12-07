@@ -67,6 +67,9 @@ import { useResizableColumns } from "@/lib/use-resizable-columns";
 import { findMultiLocationItems, type LocationAllocationChoice, type LocationOption } from "@/lib/location-stock-sync";
 import { LocationAllocationModal, type MultiLocationItem } from "@/components/location-allocation-modal";
 import { formatNumber } from "@/lib/format-number";
+import type { ItemKind } from "@/lib/item-kinds";
+import { buildSaleItemsPayload } from "@/lib/sale-items-payload";
+import { CustomLineOptions, rememberedKindId, CustomLineStatus } from "@/components/erp/custom-line-options";
 import { MobileItemEntryPanel } from "@/components/erp/mobile-item-entry-panel";
 
 type Customer = { id: string; name: string; notes?: string | null };
@@ -114,6 +117,9 @@ type Row = {
   remark: string;
   // 입고 불러오기로 가져온 줄이 나갈 입고분(매입 품목) id — 저장 때 연결 기록으로만 남긴다(재고 차감은 선입선출 그대로). 품목을 바꾸면 비운다.
   sourcePurchaseItemId?: string | null;
+  // 품목 없는 줄(isCustomEntry)의 구분(item_kinds.id)과 원가(선택, 비우면 null = "원가 미입력") — lib/item-kinds.
+  kindId?: string | null;
+  customCost?: number | null;
 };
 
 // 임시저장(useDraftAutosave)에 담아두는 값 — 서버로 실제 제출되는 값과
@@ -163,6 +169,8 @@ export type SaleInitial = {
     remark?: string | null;
     lotNumber?: string | null;
     sourcePurchaseItemId?: string | null;
+    kindId?: string | null;
+    customCost?: number | null;
   }[];
 };
 
@@ -184,6 +192,7 @@ export function NewSaleForm({
   initialIsSample = false,
   initialColWidths,
   paperCalcEnabled = true,
+  itemKinds: initialItemKinds = [],
 }: {
   customers: Customer[];
   products: Product[];
@@ -224,7 +233,10 @@ export function NewSaleForm({
   // isPaperCalcEnabled 참고). 페이지에서 안 내려주는 옛 호출부가 있어도
   // 기본값 true로 기존 동작(SI 테넌트)을 그대로 유지한다.
   paperCalcEnabled?: boolean;
+  /** 품목 없는 줄에 달 수 있는 구분 목록(서비스·용역 등) — 없으면 구분·원가 입력이 보이지 않는다. */
+  itemKinds?: ItemKind[];
 }) {
+  const [itemKinds, setItemKinds] = useState<ItemKind[]>(initialItemKinds);
   const [warehouseId, setWarehouseId] = useState(initial?.warehouseId ?? defaultWarehouseId);
   // 선택한 창고 기준으로 재고를 다시 계산한다 — products.find(...)를 쓰는
   // 아래 모든 곳(오버셀 경고 등)이 이 값을 그대로 쓰므로, 창고를 바꾸면
@@ -324,6 +336,8 @@ export function NewSaleForm({
           manualPrice: true, // 수정 화면: 저장된 단가는 처음부터 바로 고칠 수 있다(거래처를 바꿔도 직접 입력한 단가는 덮어쓰지 않음). 새 전표만 거래처 단가 잠금
           remark: item.remark ?? "",
           sourcePurchaseItemId: item.sourcePurchaseItemId ?? null,
+          kindId: item.kindId ?? null,
+          customCost: item.customCost ?? null,
         }))
       : [makeBlankRow(0)],
     makeBlankRow, { idleUndoShortcut: true },
@@ -649,8 +663,8 @@ export function NewSaleForm({
     updateRow(
       key,
       isCustomEntry
-        ? { isCustomEntry, productId: "", manualSpec: true, manualPrice: true }
-        : { isCustomEntry, customName: "", spec: "", manualSpec: false, manualPrice: false, unitPrice: 0 },
+        ? { isCustomEntry, productId: "", manualSpec: true, manualPrice: true, kindId: rememberedKindId(itemKinds) }
+        : { isCustomEntry, customName: "", spec: "", manualSpec: false, manualPrice: false, unitPrice: 0, kindId: null, customCost: null },
     );
   }
   // 줄 단위 켜고 끄기 목록 — voucherLayout 테마의 줄 끝 [⚙ 행 옵션]에 나온다(클래식은 같은 체크가 칸 아래에 있다).
@@ -877,23 +891,7 @@ export function NewSaleForm({
   const taxAmount = calcVat(supplyAmount);
   const total = supplyAmount + taxAmount;
 
-  const itemsJson = JSON.stringify(
-    submittedRows
-      .map((row) => ({
-        productId: row.productId || null,
-        customName: row.productId ? null : row.customName.trim() || null,
-        // 직접입력이 아니면 규격을 스냅샷으로 고정하지 않고 null로 저장해서,
-        // 품목관리에서 마스터 규격을 나중에 고쳐도 계속 최신값을 따라가게 한다.
-        spec: row.manualSpec ? row.spec : null,
-        quantity: row.quantity,
-        unitPrice: row.unitPrice,
-        quantityFormula: row.quantityFormula ?? null,
-        unitPriceFormula: row.unitPriceFormula ?? null,
-        remark: row.remark || null,
-        lotNumber: row.lotNumber || null,
-        sourcePurchaseItemId: row.productId ? row.sourcePurchaseItemId || null : null,
-      })),
-  );
+  const itemsJson = JSON.stringify(buildSaleItemsPayload(submittedRows));
 
   // 위치가 2곳 이상인 품목만 뽑아서(0곳/1곳은 서버에서 자동 처리) 확인
   // 모달에 보여줄 형태로 정리한다. signature가 바뀌면(품목/수량이
@@ -1427,7 +1425,7 @@ export function NewSaleForm({
                       ))}
                       원
                     </td>
-                    {voucherLayout && <td>{stockProps && <OrderRowStockCell {...stockProps} />}</td>}
+                    {voucherLayout && <td className="erp-u-nowrap">{stockProps && <OrderRowStockCell {...stockProps} />}{row.isCustomEntry && itemKinds.length > 0 && <CustomLineStatus kinds={itemKinds} kindId={row.kindId ?? null} cost={row.customCost ?? null} />}</td>}
                     <RemarkActionCells
                       remark={row.remark}
                       onRemarkChange={(remark) => updateRow(row.key, { remark })}
@@ -1435,6 +1433,7 @@ export function NewSaleForm({
                       onRemove={() => removeRow(row.key)}
                       canRemove={rows.length > 1}
                       rowOptions={rowOptionsOf(row, recentPrice)}
+                      rowOptionsExtra={row.isCustomEntry && itemKinds.length > 0 ? <CustomLineOptions kinds={itemKinds} kindId={row.kindId ?? null} cost={row.customCost ?? null} onChange={(patch) => updateRow(row.key, patch)} onKindAdded={(k) => setItemKinds((prev) => (prev.some((x) => x.id === k.id) ? prev : [...prev, k]))} /> : undefined}
                     />
                   </tr>
                 );
