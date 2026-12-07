@@ -60,6 +60,9 @@ import { useFormRedirect } from "@/lib/use-form-redirect";
 import { ITEM_GRID_COLUMN_PX_WIDTHS, ITEM_GRID_COLUMN_PX_WIDTHS_DUAL_SPLIT } from "@/lib/item-grid-columns";
 import { useResizableColumns } from "@/lib/use-resizable-columns";
 import { formatNumber } from "@/lib/format-number";
+import type { ItemKind } from "@/lib/item-kinds";
+import { buildPurchaseItemsPayload } from "@/lib/purchase-items-payload";
+import { CustomLineOptions, rememberedKindId } from "@/components/erp/custom-line-options";
 import { MobileItemEntryPanel } from "@/components/erp/mobile-item-entry-panel";
 
 type Supplier = { id: string; name: string; notes?: string | null };
@@ -89,6 +92,7 @@ type Row = {
   quantityFormula?: string | null; unitPriceFormula?: string | null; // 엑셀식 입력("=600*2") 저장용 — lib/item-formulas
   manualPrice: boolean;
   remark: string;
+  kindId?: string | null; // 품목 없는 줄의 구분(item_kinds.id) — lib/item-kinds
   // "매출도 같이 등록"일 때만 쓴다. 기본은 매입수량을 따라가지만(전량 당일출고 가정) 직접 고치면(manualSaleQuantity) 더 이상 안 따라간다.
   saleQuantity: number;
   manualSaleQuantity: boolean;
@@ -152,11 +156,13 @@ export type PurchaseInitial = {
     unitPriceFormula?: string | null;
     remark?: string | null;
     lotNumber?: string | null;
+    kindId?: string | null;
   }[];
 };
 
 export function NewPurchaseForm({
   paperCalcEnabled = true,
+  itemKinds: initialItemKinds = [],
   suppliers,
   products,
   warehouseId: defaultWarehouseId,
@@ -226,7 +232,10 @@ export function NewPurchaseForm({
   // 테넌트가 환경설정 > 기능 관리에서 "모조지 계산"을 꺼두면 false — new-sale-form.tsx와
   // 동일하게 계산 진입 버튼을 숨긴다(paper-calc-sync.ts의 isPaperCalcEnabled 참고).
   paperCalcEnabled?: boolean;
+  /** 품목 없는 줄에 달 수 있는 구분 목록 — 없으면 구분 입력이 보이지 않는다. */
+  itemKinds?: ItemKind[];
 }) {
+  const [itemKinds, setItemKinds] = useState<ItemKind[]>(initialItemKinds);
   const [warehouseId, setWarehouseId] = useState(initial?.warehouseId ?? defaultWarehouseId);
   const [supplierId, setSupplierId] = useState(
     initial?.supplierId ?? prefillSupplierId ?? "",
@@ -368,6 +377,7 @@ export function NewPurchaseForm({
           unitPriceFormula: item.unitPriceFormula ?? null,
           manualPrice: true, // 수정 화면: 저장된 단가는 처음부터 바로 고칠 수 있다(공급처를 바꿔도 직접 입력한 단가는 덮어쓰지 않음). 새 전표만 공급처 단가 잠금
           remark: item.remark ?? "",
+          kindId: item.kindId ?? null,
           saleQuantity: item.quantity,
           manualSaleQuantity: false,
           salePrice: 0,
@@ -581,8 +591,8 @@ export function NewPurchaseForm({
     updateRow(
       key,
       isCustomEntry
-        ? { isCustomEntry, productId: "", manualSpec: true, manualPrice: true }
-        : { isCustomEntry, customName: "", spec: "", manualSpec: false, manualPrice: false, unitCost: 0 },
+        ? { isCustomEntry, productId: "", manualSpec: true, manualPrice: true, kindId: rememberedKindId(itemKinds) }
+        : { isCustomEntry, customName: "", spec: "", manualSpec: false, manualPrice: false, unitCost: 0, kindId: null },
     );
   }
   // 줄 단위 켜고 끄기 목록 — voucherLayout 테마의 줄 끝 [⚙ 행 옵션]에 나온다(클래식은 같은 체크가 칸 아래에 있다).
@@ -877,22 +887,7 @@ export function NewPurchaseForm({
   const taxAmount = calcVat(supplyAmount);
   const total = supplyAmount + taxAmount;
 
-  const itemsJson = JSON.stringify(
-    submittedRows
-      .map((row) => ({
-        productId: row.productId || null,
-        customName: row.productId ? null : row.customName.trim() || null,
-        // 직접입력이 아니면 규격을 스냅샷으로 고정하지 않고 null로 저장해서,
-        // 품목관리에서 마스터 규격을 나중에 고쳐도 계속 최신값을 따라가게 한다.
-        spec: row.manualSpec ? row.spec : null,
-        quantity: row.quantity,
-        unitCost: row.unitCost,
-        quantityFormula: row.quantityFormula ?? null,
-        unitPriceFormula: row.unitPriceFormula ?? null,
-        remark: row.remark || null,
-        lotNumber: row.lotNumber || null,
-      })),
-  );
+  const itemsJson = JSON.stringify(buildPurchaseItemsPayload(submittedRows));
 
   // "매출도 같이 등록"이 켜졌을 때만 의미가 있다 — 출고수량은 매입수량과
   // 별도로 관리되므로(일부만 당일출고, 나머지는 재고) 별도의 품목 배열로
@@ -1502,6 +1497,7 @@ export function NewPurchaseForm({
                       onRemove={() => removeRow(row.key)}
                       canRemove={rows.length > 1}
                       rowOptions={rowOptionsOf(row, recentCost)}
+                      rowOptionsExtra={row.isCustomEntry && itemKinds.length > 0 ? <CustomLineOptions showCost={false} kinds={itemKinds} kindId={row.kindId ?? null} cost={null} onChange={(patch) => updateRow(row.key, { kindId: patch.kindId })} onKindAdded={(k) => setItemKinds((prev) => (prev.some((x) => x.id === k.id) ? prev : [...prev, k]))} /> : undefined}
                     />
                   </tr>
                 );

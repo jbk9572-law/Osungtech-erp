@@ -33,6 +33,7 @@ export function CustomLineOptions({
   cost,
   onChange,
   onKindAdded,
+  showCost = true,
 }: {
   kinds: ItemKind[];
   kindId: string | null;
@@ -41,6 +42,8 @@ export function CustomLineOptions({
   onChange: (patch: { kindId?: string | null; customCost?: number | null }) => void;
   /** 새 구분을 만들었을 때 — 화면의 구분 목록에 더한다. */
   onKindAdded: (kind: ItemKind) => void;
+  /** 원가 입력을 보일지 — 매입 줄은 단가가 곧 원가라 보이지 않는다. */
+  showCost?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -88,20 +91,24 @@ export function CustomLineOptions({
       )}
       {error && <div className="erp-u-danger">{error}</div>}
       <div className="erp-rowopt-note">상품은 품목을 선택해 주세요(재고 연동).</div>
-      <div className="erp-rowopt-title">원가 (선택)</div>
-      <input
-        className="erp-input"
-        inputMode="decimal"
-        aria-label="원가"
-        placeholder="비우면 미입력"
-        value={cost === null ? "" : String(cost)}
-        onChange={(e) => {
-          const v = e.target.value.trim();
-          if (v === "") return onChange({ customCost: null });
-          const n = Number(v.replaceAll(",", ""));
-          if (Number.isFinite(n) && n >= 0) onChange({ customCost: n });
-        }}
-      />
+      {showCost && (
+        <>
+        <div className="erp-rowopt-title">원가 (선택)</div>
+        <input
+          className="erp-input"
+          inputMode="decimal"
+          aria-label="원가"
+          placeholder="비우면 미입력"
+          value={cost === null ? "" : String(cost)}
+          onChange={(e) => {
+            const v = e.target.value.trim();
+            if (v === "") return onChange({ customCost: null });
+            const n = Number(v.replaceAll(",", ""));
+            if (Number.isFinite(n) && n >= 0) onChange({ customCost: n });
+          }}
+        />
+        </>
+      )}
     </div>
   );
 }

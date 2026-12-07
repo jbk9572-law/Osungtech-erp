@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { parseOrderItems, type ParsedOrderItem } from "@/lib/order-items-input";
 import { saveInputFormulas } from "@/lib/input-formulas-server";
+import { savePurchaseWithExtras } from "@/lib/item-kinds";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { attachPaperCalcToPurchase, attachPaperCalcToSale, readPaperCalcFields } from "@/modules/paper-calc/order-actions";
 import { markTodoSideDone } from "@/lib/todo-flow";
@@ -30,6 +31,8 @@ type PurchaseItemInput = {
   unitCost: number;
   remark?: string | null;
   lotNumber?: string | null;
+  // 품목 없는 줄의 구분(item_kinds.id) — 저장과 한 트랜잭션으로 붙인다(lib/item-kinds, 매입은 원가 열 없음).
+  kindId?: string | null;
 };
 
 type SaleItemInput = {
@@ -203,6 +206,7 @@ export async function createPurchase(
   const user = await getUser();
 
   let purchaseOrderId: string;
+  let createExtrasWarning: string | null = null;
   let salesOrderId: string | null = null;
 
   if (alsoCreateSale && saleItems) {
@@ -280,7 +284,7 @@ export async function createPurchase(
     // 주문/품목/재고 반영을 DB 함수 하나로 묶어서 원자적으로 처리한다 —
     // 이전에는 세 단계를 개별 요청으로 보내고 실패 시 수동으로 delete해
     // 되돌렸는데, 그 되돌리기 자체가 실패하면 고아 데이터가 남을 수 있었다.
-    const { data: newPurchaseId, error } = await supabase.rpc("create_purchase_with_items", {
+    const createArgs = {
       p_supplier_id: supplierId,
       p_warehouse_id: warehouseId,
       p_purchase_date: purchaseDate,
@@ -301,7 +305,9 @@ export async function createPurchase(
       p_is_carryover: isCarryover,
       p_tax_type: taxType,
       p_evidence_type: evidenceType,
-    });
+    };
+    const { data: newPurchaseId, error, extrasWarning } = await savePurchaseWithExtras(supabase, "create", createArgs, items, () => supabase.rpc("create_purchase_with_items", createArgs));
+    createExtrasWarning = extrasWarning;
 
     if (error || !newPurchaseId) {
       return { error: docNoErrorMessage(error, docNo) ?? `매입 거래 등록에 실패했습니다: ${error?.message ?? "알 수 없는 오류"}` };
@@ -372,7 +378,7 @@ export async function createPurchase(
     supabase,
     purchaseOrderId,
     paperCalc,
-    purchaseLocationWarning ?? saleLocationWarning,
+    createExtrasWarning ?? purchaseLocationWarning ?? saleLocationWarning,
   );
 
   // 매출도 같이 만들어졌으면(원자적으로 이미 성공한 상태) 모조지 계산도
@@ -469,7 +475,7 @@ export async function updatePurchase(
   // 하나로 묶어 원자적으로 처리한다 — createPurchase와 같은 이유로, 이전에는
   // 이 단계들을 개별 요청으로 보내서 중간(특히 "새 품목 삽입")에 실패하면
   // 헤더/재고는 이미 바뀌었는데 품목이 0개로 남는 불일치가 생길 수 있었다.
-  const { error } = await supabase.rpc("update_purchase_with_items", {
+  const updateArgs = {
     p_id: id,
     p_supplier_id: supplierId,
     p_warehouse_id: warehouseId,
@@ -491,7 +497,8 @@ export async function updatePurchase(
     p_is_carryover: isCarryover,
     p_tax_type: taxType,
     p_evidence_type: evidenceType,
-  });
+  };
+  const { error, extrasWarning: updateExtrasWarning } = await savePurchaseWithExtras(supabase, "update", updateArgs, items, () => supabase.rpc("update_purchase_with_items", updateArgs));
 
   if (error) {
     return { error: docNoErrorMessage(error, docNo) ?? `매입 거래 수정에 실패했습니다: ${error.message}` };
@@ -531,7 +538,7 @@ export async function updatePurchase(
     return { redirectTo: resolveListHref("/purchases", back) };
   }
   return {
-    redirectTo: locationStockWarning ? `/purchases/${id}?warning=${encodeURIComponent(locationStockWarning)}` : `/purchases/${id}`,
+    redirectTo: (updateExtrasWarning ?? locationStockWarning) ? `/purchases/${id}?warning=${encodeURIComponent((updateExtrasWarning ?? locationStockWarning) as string)}` : `/purchases/${id}`,
   };
 }
 

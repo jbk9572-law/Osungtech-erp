@@ -4571,6 +4571,7 @@ export type Database = {
           lot_number: string | null;
           created_at: string;
           line_no: number | null;
+          item_kind_id: string | null;
           remaining_quantity: number;
         };
         Insert: {
@@ -4585,6 +4586,7 @@ export type Database = {
           lot_number?: string | null;
           created_at?: string;
           line_no?: number | null;
+          item_kind_id?: string | null;
           remaining_quantity?: number;
         };
         Update: {
@@ -4599,9 +4601,17 @@ export type Database = {
           lot_number?: string | null;
           created_at?: string;
           line_no?: number | null;
+          item_kind_id?: string | null;
           remaining_quantity?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: "purchase_order_items_item_kind_id_fkey";
+            columns: ["item_kind_id"];
+            isOneToOne: false;
+            referencedRelation: "item_kinds";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "purchase_order_items_purchase_order_id_fkey";
             columns: ["purchase_order_id"];

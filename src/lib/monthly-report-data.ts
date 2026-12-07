@@ -130,6 +130,19 @@ export async function fetchMonthlyReportData(
         .order("id", { ascending: true })
         .range(from, to2),
     ).then((rows) => rows.map((r) => ({ ...r, item_kind_id: null as string | null, item_kinds: null as { name: string } | null })));
+  const purchaseWithoutKind = () =>
+    fetchAllRows((from, to2) =>
+      supabase
+        .from("purchase_order_items")
+        .select(
+          "quantity, unit_cost, product_id, custom_name, spec, purchase_orders!inner(id, purchase_date, is_carryover, tax_type, suppliers(id, name)), products(sku, name, spec, unit, categories(name))",
+        )
+        .gte("purchase_orders.purchase_date", lookbackFrom)
+        .lte("purchase_orders.purchase_date", to)
+        .order("purchase_orders(purchase_date)", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to2),
+    ).then((rows) => rows.map((r) => ({ ...r, item_kind_id: null as string | null, item_kinds: null as { name: string } | null })));
   const [allSalesRows, allPurchaseRows] = await Promise.all([
     fetchAllRows((from, to2) =>
       supabase
@@ -147,14 +160,14 @@ export async function fetchMonthlyReportData(
       supabase
         .from("purchase_order_items")
         .select(
-          "quantity, unit_cost, product_id, custom_name, spec, purchase_orders!inner(id, purchase_date, is_carryover, tax_type, suppliers(id, name)), products(sku, name, spec, unit, categories(name))",
+          "quantity, unit_cost, product_id, custom_name, spec, item_kind_id, item_kinds(name), purchase_orders!inner(id, purchase_date, is_carryover, tax_type, suppliers(id, name)), products(sku, name, spec, unit, categories(name))",
         )
         .gte("purchase_orders.purchase_date", lookbackFrom)
         .lte("purchase_orders.purchase_date", to)
         .order("purchase_orders(purchase_date)", { ascending: true })
         .order("id", { ascending: true }) // 같은 날짜 줄이 1000건 경계에 걸려도 중복·누락이 없게 유일 키로 마무리
         .range(from, to2),
-    ),
+    ).catch(() => purchaseWithoutKind()),
   ]);
 
   const salesRows = allSalesRows.filter(
@@ -206,9 +219,11 @@ export async function fetchMonthlyReportData(
   });
 
   for (const row of purchaseRows) {
-    const key = groupKeyOf(row);
+    // 매출과 같은 규칙 — 구분이 달린 직접입력 줄은 구분 단위로 묶는다(마이그레이션 314).
+    const kindName = !row.product_id && row.item_kind_id ? (row.item_kinds?.name ?? null) : null;
+    const key = kindName ? `kind:${row.item_kind_id}` : groupKeyOf(row);
     if (!key) continue;
-    const label = labelOf(row);
+    const label = kindName ? { sku: "구분", name: kindName, spec: "-" } : labelOf(row);
     const supplier = row.purchase_orders?.suppliers;
     const amount = row.quantity * Number(row.unit_cost);
     const group = ensureGroup(

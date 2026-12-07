@@ -182,3 +182,34 @@ describe("옛 직접입력 줄 정리(list_custom_line_cleanup / bulk_set_custom
     expect(Number((await lines(order))[0].unit_cost)).toBe(before);
   });
 });
+
+describe("매입 직접입력 줄 구분(purchase_with_extras, 314)", () => {
+  const pargs = (items: unknown, extra: Record<string, unknown> = {}) => ({
+    p_supplier_id: h.ids.supplier, p_warehouse_id: h.ids.warehouse, p_purchase_date: "2026-12-01", p_memo: null, p_created_by: h.ids.staff,
+    p_items: items, p_payment_method: null, p_delivery_method: null, p_doc_no: null, p_is_carryover: false, p_tax_type: "과세", p_evidence_type: null, ...extra,
+  });
+  const pwrap = (mode: string, a: unknown, extras: unknown) => h.db.query<{ id: string }>(`select public.purchase_with_extras($1, $2::jsonb, $3::jsonb) as id`, [mode, JSON.stringify(a), JSON.stringify(extras)]);
+  const plines = async (order: string) => (await h.db.query<{ line_no: number; product_id: string | null; item_kind_id: string | null }>(`select line_no, product_id, item_kind_id from public.purchase_order_items where purchase_order_id = $1 order by line_no`, [order])).rows;
+  const pcount = async () => Number((await h.db.query<{ n: string }>(`select count(*)::text as n from public.purchase_orders`)).rows[0].n);
+
+  it("등록: 직접입력 줄에만 구분이 붙고 품목 줄은 그대로다", async () => {
+    await h.db.query(`select public.ensure_item_kinds()`);
+    const [svc] = await kinds();
+    const id = (await pwrap("create", pargs([{ productId: product, quantity: 5, unitCost: 100 }, { productId: null, customName: "운송료", quantity: 1, unitCost: 5000 }]), [{ lineNo: 1, kindId: svc.id }, { lineNo: 2, kindId: svc.id }])).rows[0].id;
+    const rows = await plines(id);
+    expect(rows[0].item_kind_id).toBeNull();
+    expect(rows[1].item_kind_id).toBe(svc.id);
+  });
+  it("구분이 잘못되면 매입 전표도 저장되지 않는다", async () => {
+    await expect(pwrap("create", pargs([{ productId: null, customName: "운송료", quantity: 1, unitCost: 5000 }]), [{ lineNo: 1, kindId: "00000000-0000-0000-0000-000000000009" }])).rejects.toThrow(/알 수 없는 구분/);
+    expect(await pcount()).toBe(0);
+  });
+  it("수정: 구분이 바뀌고, 매입 모드가 아닌 함수 이름은 거절된다", async () => {
+    await h.db.query(`select public.ensure_item_kinds()`);
+    const [svc, ship] = await kinds();
+    const id = (await pwrap("create", pargs([{ productId: null, customName: "운송료", quantity: 1, unitCost: 5000 }]), [{ lineNo: 1, kindId: svc.id }])).rows[0].id;
+    await pwrap("update", { p_id: id, p_supplier_id: h.ids.supplier, p_warehouse_id: h.ids.warehouse, p_purchase_date: "2026-12-02", p_memo: null, p_updated_by: h.ids.staff, p_items: [{ productId: null, customName: "운송료", quantity: 1, unitCost: 5000 }], p_payment_method: null, p_delivery_method: null, p_doc_no: null, p_is_carryover: false, p_tax_type: "과세", p_evidence_type: null }, [{ lineNo: 1, kindId: ship.id }]);
+    expect((await plines(id))[0].item_kind_id).toBe(ship.id);
+    await expect(h.db.query(`select public.call_save_function('drop_table', '{}'::jsonb)`)).rejects.toThrow(/알 수 없는 저장 방식/);
+  });
+});

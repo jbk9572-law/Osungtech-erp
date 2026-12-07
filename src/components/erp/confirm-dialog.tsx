@@ -1,5 +1,6 @@
 "use client";
 
+import { isStaleDeployError, STALE_DEPLOY_MESSAGE } from "@/lib/stale-deploy";
 import { useState, type ReactNode } from "react";
 import { ModalOverlay } from "@/components/erp/modal-overlay";
 
@@ -33,7 +34,7 @@ export function ConfirmDialog({
       await onConfirm();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      setError(isStaleDeployError(e) ? STALE_DEPLOY_MESSAGE : e instanceof Error ? e.message : "처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

@@ -47,6 +47,9 @@ export const FUNCTIONS_UNDER_TEST = [
   "sale_with_extras",
   "list_custom_line_cleanup",
   "bulk_set_custom_lines",
+  "call_save_function",
+  "apply_purchase_item_extras",
+  "purchase_with_extras",
 ];
 
 export function latestFunctionSql(name: string): string {
@@ -298,7 +301,8 @@ export async function createHarness(): Promise<Harness> {
   if (!kindTable || !kindIndex) throw new Error("마이그레이션 313에서 item_kinds 정의를 찾지 못했습니다.");
   await db.exec(kindTable[0]);
   await db.exec(kindIndex[0]);
-  await db.exec(`alter table public.sales_order_items add column if not exists item_kind_id uuid references public.item_kinds (id) on delete set null, add column if not exists custom_cost numeric check (custom_cost is null or custom_cost >= 0); `);
+  await db.exec(`alter table public.sales_order_items add column if not exists item_kind_id uuid references public.item_kinds (id) on delete set null, add column if not exists custom_cost numeric check (custom_cost is null or custom_cost >= 0);
+    alter table public.purchase_order_items add column if not exists item_kind_id uuid references public.item_kinds (id) on delete set null; `);
   // 입력 순서(line_no, 286) — 저장 함수가 줄에 붙이는 번호. 마이그레이션 파일 그대로 올린다.
   await db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000286_order_item_line_no.sql"), "utf8"));
   for (const name of FUNCTIONS_UNDER_TEST) {
