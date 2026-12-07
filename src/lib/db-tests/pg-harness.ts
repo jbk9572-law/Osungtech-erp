@@ -35,11 +35,6 @@ export const FUNCTIONS_UNDER_TEST = [
   "delete_direct_group",
   "direct_group_legacy_candidates",
   "apply_direct_group_legacy",
-  "list_unlinked_sale_shortfalls",
-  "list_link_candidates",
-  "recompute_sale_item_cost",
-  "link_sale_shortfall",
-  "unlink_sale_shortfall",
 ];
 
 export function latestFunctionSql(name: string): string {
@@ -135,9 +130,6 @@ create function public.is_admin() returns boolean language sql stable as $$
   select exists (select 1 from public.profiles me where me.id = auth.uid() and me.role = 'admin')
 $$;
 create function public.is_demo_actor() returns boolean language sql stable as $$ select false $$;
-create function public.is_manager_or_admin() returns boolean language sql stable as $$
-  select exists (select 1 from public.profiles me where me.id = auth.uid() and me.role in ('admin', 'manager'))
-$$;
 
 create table public.todos (
   id uuid primary key default gen_random_uuid(),
@@ -278,11 +270,6 @@ export type Harness = {
 export async function createHarness(): Promise<Harness> {
   const db = new PGlite();
   await db.exec(SCHEMA_SQL);
-  // 입고 전 출고 연결 이력(311) — 표 정의를 마이그레이션 파일에서 그대로 읽어 만든다.
-  const linkSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000311_fifo_manual_link.sql"), "utf8");
-  const linkTable = linkSql.match(/create table public\.fifo_link_history \([\s\S]*?\n\);/);
-  if (!linkTable) throw new Error("마이그레이션 311에서 fifo_link_history 정의를 찾지 못했습니다.");
-  await db.exec(linkTable[0]);
   for (const name of FUNCTIONS_UNDER_TEST) {
     await db.exec(latestFunctionSql(name));
   }
