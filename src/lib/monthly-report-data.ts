@@ -116,7 +116,8 @@ export async function fetchMonthlyReportData(
   const lookbackMonth = shiftMonth(month, -2);
   const { from: lookbackFrom } = getMonthRange(lookbackMonth);
 
-  const [allSalesRows, allPurchaseRows] = await Promise.all([
+  // 구분(item_kinds)이 달린 직접입력 줄을 구분별로 묶으려고 구분 열도 함께 읽는다. DB 변경(313)이 코드보다 늦게 반영되는 짧은 사이에는 그 열이 없어 조회가 실패하므로, 그때는 구분 없이 다시 읽는다.
+  const salesWithoutKind = () =>
     fetchAllRows((from, to2) =>
       supabase
         .from("sales_order_items")
@@ -126,9 +127,22 @@ export async function fetchMonthlyReportData(
         .gte("sales_orders.order_date", lookbackFrom)
         .lte("sales_orders.order_date", to)
         .order("sales_orders(order_date)", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to2),
+    ).then((rows) => rows.map((r) => ({ ...r, item_kind_id: null as string | null, item_kinds: null as { name: string } | null })));
+  const [allSalesRows, allPurchaseRows] = await Promise.all([
+    fetchAllRows((from, to2) =>
+      supabase
+        .from("sales_order_items")
+        .select(
+          "quantity, unit_price, product_id, custom_name, spec, item_kind_id, item_kinds(name), sales_orders!inner(id, order_date, is_return, return_reason, is_carryover, tax_type, customers(id, name)), products(sku, name, spec, unit, categories(name))",
+        )
+        .gte("sales_orders.order_date", lookbackFrom)
+        .lte("sales_orders.order_date", to)
+        .order("sales_orders(order_date)", { ascending: true })
         .order("id", { ascending: true }) // 같은 날짜 줄이 1000건 경계에 걸려도 중복·누락이 없게 유일 키로 마무리
         .range(from, to2),
-    ),
+    ).catch(() => salesWithoutKind()),
     fetchAllRows((from, to2) =>
       supabase
         .from("purchase_order_items")
@@ -222,9 +236,11 @@ export async function fetchMonthlyReportData(
   }
 
   for (const row of salesRows) {
-    const key = groupKeyOf(row);
+    // 품목 없이 직접 입력한 줄에 구분(서비스·용역 등)이 달려 있으면 이름이 아니라 구분 단위로 묶는다 — 띄어쓰기만 달라 갈라지던 문제를 없앤다(마이그레이션 313).
+    const kindName = !row.product_id && row.item_kind_id ? (row.item_kinds?.name ?? null) : null;
+    const key = kindName ? `kind:${row.item_kind_id}` : groupKeyOf(row);
     if (!key) continue;
-    const label = labelOf(row);
+    const label = kindName ? { sku: "구분", name: kindName, spec: "-" } : labelOf(row);
     const customer = row.sales_orders?.customers;
     const sign = row.sales_orders?.is_return ? -1 : 1;
     const quantity = row.quantity * sign;

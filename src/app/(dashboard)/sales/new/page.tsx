@@ -15,6 +15,7 @@ import type { LocationOption } from "@/lib/location-stock-sync";
 import { isPaperCalcEnabled } from "@/modules/paper-calc/public";
 import { PageGuide } from "@/components/erp/page-guide";
 import { logSlowSupabaseCall } from "@/lib/log-slow-supabase-call";
+import { loadItemKinds } from "@/lib/item-kinds";
 
 async function NewSalePage({
   searchParams,
@@ -115,6 +116,7 @@ async function NewSalePage({
       lotNumber: row.lot_number,
     }));
 
+  const itemKinds = await loadItemKinds(supabase);
   const effectiveInventory = resolveEffectiveInventory(products ?? []);
   const { futureStock, todayKst } = await loadFutureStock(supabase);
 
@@ -158,6 +160,7 @@ async function NewSalePage({
         prices={prices ?? []}
         history={priceHistory}
         productLocations={productLocations}
+        itemKinds={itemKinds}
         today={todayKstStr()}
         initialColWidths={gridColWidths}
         paperCalcEnabled={paperCalcEnabled}

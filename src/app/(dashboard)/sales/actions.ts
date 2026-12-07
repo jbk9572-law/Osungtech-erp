@@ -17,6 +17,7 @@ import type { ImportableOrderItem } from "@/lib/order-import";
 import { logOperationFailure } from "@/lib/log-operation-failure";
 import { stockTimelineWarning } from "@/lib/stock-timeline-warning";
 import { classifyOrderDeleteError } from "@/lib/classify-order-delete-error";
+import { saveSaleWithExtras } from "@/lib/item-kinds";
 
 type SaleItemInput = {
   productId: string;
@@ -31,6 +32,9 @@ type SaleItemInput = {
   lotNumber?: string | null;
   // "입고 불러오기"로 가져온 줄이 나갈 입고분(매입 품목) id — 있으면 연결 기록으로만 저장한다(차감은 항상 선입선출).
   sourcePurchaseItemId?: string | null;
+  // 품목 없는 줄의 구분(item_kinds.id)과 원가(선택) — 저장 직후 입력 순서로 붙인다(lib/item-kinds).
+  kindId?: string | null;
+  customCost?: number | null;
 };
 
 function parseItems(itemsRaw: string): SaleItemInput[] | null {
@@ -93,7 +97,7 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   // 주문/품목/재고 반영을 DB 함수 하나로 묶어서 원자적으로 처리한다 —
   // 이전에는 세 단계를 개별 요청으로 보내고 실패 시 수동으로 delete해
   // 되돌렸는데, 그 되돌리기 자체가 실패하면 고아 데이터가 남을 수 있었다.
-  const { data: salesOrderId, error } = await supabase.rpc("create_sale_with_items", {
+  const createArgs = {
     p_customer_id: customerId,
     p_warehouse_id: warehouseId,
     p_order_date: orderDate,
@@ -118,7 +122,8 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
     p_tax_type: taxType,
     p_evidence_type: evidenceType,
     p_is_sample: isSample,
-  });
+  };
+  const { data: salesOrderId, error, extrasWarning } = await saveSaleWithExtras(supabase, "create", createArgs, items, () => supabase.rpc("create_sale_with_items", createArgs));
 
   if (error || !salesOrderId) {
     return { error: docNoErrorMessage(error, docNo) ?? `판매 거래 등록에 실패했습니다: ${error?.message ?? "알 수 없는 오류"}` };
@@ -192,7 +197,7 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   revalidatePath(`/customers/${customerId}`);
   // 재고 시간축 검사가 '경고' 모드면 저장은 됐지만 예상 재고가 모자라는 날짜가 생겼을 수 있다 — 안내를 띄운다(다른 경고가 있으면 그쪽이 우선).
   // "저장 후 계속 등록"으로 새 입력 화면으로 넘어가는 경로에서도 같은 안내를 잃지 않도록 같은 경고를 같이 넘긴다.
-  const createWarning = paperCalcWarning ?? (await stockTimelineWarning(supabase, `sales_order:${salesOrderId}`));
+  const createWarning = extrasWarning ?? paperCalcWarning ?? (await stockTimelineWarning(supabase, `sales_order:${salesOrderId}`));
   if (continueNew) {
     return { redirectTo: `/sales/new?saved=${salesOrderId}${createWarning ? `&warning=${encodeURIComponent(createWarning)}` : ""}` };
   }
@@ -266,7 +271,7 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   // 하나로 묶어 원자적으로 처리한다 — createSale과 같은 이유로, 이전에는
   // 이 단계들을 개별 요청으로 보내서 중간(특히 "새 품목 삽입")에 실패하면
   // 헤더/재고는 이미 바뀌었는데 품목이 0개로 남는 불일치가 생길 수 있었다.
-  const { error } = await supabase.rpc("update_sale_with_items", {
+  const updateArgs = {
     p_id: id,
     p_customer_id: customerId,
     p_warehouse_id: warehouseId,
@@ -292,7 +297,8 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
     p_tax_type: taxType,
     p_evidence_type: evidenceType,
     p_is_sample: isSample,
-  });
+  };
+  const { error, extrasWarning: updateExtrasWarning } = await saveSaleWithExtras(supabase, "update", updateArgs, items, () => supabase.rpc("update_sale_with_items", updateArgs));
 
   if (error) {
     return { error: docNoErrorMessage(error, docNo) ?? `매출 거래 수정에 실패했습니다: ${error.message}` };
@@ -337,10 +343,11 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   revalidatePath("/dashboard");
   revalidatePath("/receivables");
   revalidatePath(`/customers/${customerId}`);
-  if (back) {
+  if (back && !updateExtrasWarning) {
     return { redirectTo: resolveListHref("/sales", back) };
   }
   const updateWarning =
+    updateExtrasWarning ??
     locationStockWarning ??
     ((await countIssuedTaxInvoices(supabase, [id])) !== 0 ? ISSUED_INVOICE_UPDATE_WARNING : null) ??
     (await stockTimelineWarning(supabase, `sales_order:${id}`));

@@ -41,6 +41,12 @@ export const FUNCTIONS_UNDER_TEST = [
   "recompute_sale_item_cost",
   "link_sale_shortfall",
   "unlink_sale_shortfall",
+  "ensure_item_kinds",
+  "add_item_kind",
+  "apply_sale_item_extras",
+  "sale_with_extras",
+  "list_custom_line_cleanup",
+  "bulk_set_custom_lines",
 ];
 
 export function latestFunctionSql(name: string): string {
@@ -285,6 +291,16 @@ export async function createHarness(): Promise<Harness> {
   const linkTable = linkSql.match(/create table public\.fifo_link_history \([\s\S]*?\n\);/);
   if (!linkTable) throw new Error("마이그레이션 311에서 fifo_link_history 정의를 찾지 못했습니다.");
   await db.exec(linkTable[0]);
+  // 품목 없는 줄의 구분·원가(313) — 구분 표와 줄 열을 마이그레이션 파일에서 그대로 읽어 만든다.
+  const kindSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000313_item_kinds_custom_lines.sql"), "utf8");
+  const kindTable = kindSql.match(/create table public\.item_kinds \([\s\S]*?\n\);/);
+  const kindIndex = kindSql.match(/create unique index item_kinds_name_idx[^;]*;/);
+  if (!kindTable || !kindIndex) throw new Error("마이그레이션 313에서 item_kinds 정의를 찾지 못했습니다.");
+  await db.exec(kindTable[0]);
+  await db.exec(kindIndex[0]);
+  await db.exec(`alter table public.sales_order_items add column if not exists item_kind_id uuid references public.item_kinds (id) on delete set null, add column if not exists custom_cost numeric check (custom_cost is null or custom_cost >= 0); `);
+  // 입력 순서(line_no, 286) — 저장 함수가 줄에 붙이는 번호. 마이그레이션 파일 그대로 올린다.
+  await db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000286_order_item_line_no.sql"), "utf8"));
   for (const name of FUNCTIONS_UNDER_TEST) {
     await db.exec(latestFunctionSql(name));
   }

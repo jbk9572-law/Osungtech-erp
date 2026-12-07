@@ -4193,6 +4193,33 @@ export type Database = {
           },
         ];
       };
+      item_kinds: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          is_demo: boolean;
+          name: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          name: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          name?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       sales_order_items: {
         Row: {
           id: string;
@@ -4208,6 +4235,8 @@ export type Database = {
           source_purchase_item_id: string | null;
           created_at: string;
           line_no: number | null;
+          item_kind_id: string | null;
+          custom_cost: number | null;
         };
         Insert: {
           id?: string;
@@ -4223,6 +4252,8 @@ export type Database = {
           source_purchase_item_id?: string | null;
           created_at?: string;
           line_no?: number | null;
+          item_kind_id?: string | null;
+          custom_cost?: number | null;
         };
         Update: {
           id?: string;
@@ -4238,6 +4269,8 @@ export type Database = {
           source_purchase_item_id?: string | null;
           created_at?: string;
           line_no?: number | null;
+          item_kind_id?: string | null;
+          custom_cost?: number | null;
         };
         Relationships: [
           {
@@ -4245,6 +4278,13 @@ export type Database = {
             columns: ["sales_order_id"];
             isOneToOne: false;
             referencedRelation: "sales_orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sales_order_items_item_kind_id_fkey";
+            columns: ["item_kind_id"];
+            isOneToOne: false;
+            referencedRelation: "item_kinds";
             referencedColumns: ["id"];
           },
           {
