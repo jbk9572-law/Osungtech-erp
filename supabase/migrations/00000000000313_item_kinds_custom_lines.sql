@@ -2,7 +2,7 @@
 --  · 지금은 이름만 적은 줄이 재고·원가에서 우연히 빠졌다(월별 리포트는 이름이 달라 갈라지고, 원가가 없어 이익이 부풀려 보였다).
 --  · 구분(서비스·용역, 운송·기타 … 회사별로 추가 가능)을 줄에 달아 리포트가 구분 단위로 묶이게 하고, 원가는 선택으로 입력하게 한다(비우면 "원가 미입력").
 --  · 구분·원가는 "품목 없는 줄"에만 붙는다. 상품(재고 대상)은 품목을 선택해야 하므로 구분 목록에 없다.
---  · 저장 함수(등록·수정)는 그대로 두고, 저장 직후 apply_sale_item_extras 로 입력 순서(line_no)에 맞춰 붙인다 — 실패해도 전표는 저장돼 있고 그 줄만 "미분류"로 남는다.
+--  · 저장 함수(등록·수정)는 그대로 두고, sale_with_extras 가 저장 + 구분·원가 붙이기를 한 트랜잭션으로 묶는다(입력 순서 line_no 기준) — 중간에 실패하면 전표도 저장되지 않는다.
 
 create table public.item_kinds (
   id uuid primary key default gen_random_uuid(),
@@ -107,6 +107,36 @@ begin
 end;
 $$;
 
+-- 저장과 구분·원가 붙이기를 한 번에(하나의 트랜잭션) 처리한다 — 중간에 실패하면 전표도 저장되지 않는다(반쪽 저장 없음).
+-- 기존 저장 함수(create_sale_with_items / update_sale_with_items)의 인수 목록을 베끼지 않고, 넘어온 인수를 이름 그대로 전달한다
+-- (그래서 저장 함수의 인수가 앞으로 바뀌어도 이 함수는 고칠 필요가 없다). 부를 수 있는 함수는 둘뿐이고, 인수 이름은 p_소문자_ 모양만 받으며 값은 전부 quote_literal 로 넘긴다.
+create or replace function public.sale_with_extras(p_mode text, p_args jsonb, p_extras jsonb)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_fn text;
+  v_key text;
+  v_val jsonb;
+  v_parts text[] := '{}';
+  v_id uuid;
+begin
+  v_fn := case p_mode when 'create' then 'create_sale_with_items' when 'update' then 'update_sale_with_items' else null end;
+  if v_fn is null then raise exception '알 수 없는 저장 방식입니다.'; end if;
+  if p_args is null or jsonb_typeof(p_args) <> 'object' then raise exception '저장 인수가 올바르지 않습니다.'; end if;
+  for v_key, v_val in select key, value from jsonb_each(p_args) loop
+    if v_key !~ '^p_[a-z_]+$' then raise exception '잘못된 인수 이름입니다.'; end if;
+    v_parts := v_parts || (quote_ident(v_key) || ' => ' || case when jsonb_typeof(v_val) = 'null' then 'null' else quote_literal(v_val #>> '{}') end);
+  end loop;
+  execute format('select public.%I(%s)', v_fn, array_to_string(v_parts, ', ')) into v_id;
+  v_id := coalesce(v_id, nullif(p_args->>'p_id', '')::uuid);
+  if v_id is null then raise exception '저장 결과를 확인하지 못했습니다.'; end if;
+  perform public.apply_sale_item_extras(v_id, p_extras);
+  return v_id;
+end;
+$$;
+
 grant execute on function public.ensure_item_kinds() to authenticated;
 grant execute on function public.add_item_kind(text) to authenticated;
 grant execute on function public.apply_sale_item_extras(uuid, jsonb) to authenticated;
+grant execute on function public.sale_with_extras(text, jsonb, jsonb) to authenticated;

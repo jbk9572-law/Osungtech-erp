@@ -25,16 +25,49 @@ export async function loadItemKinds(supabase: Supabase): Promise<ItemKind[]> {
 }
 
 /** 저장 직후: 입력 순서(line_no = 배열 위치 + 1)에 맞춰 품목 없는 줄에 구분·원가를 붙인다. 두 번 시도하고, 그래도 실패하면 전표는 저장된 채 경고 문구를 돌려준다(그 줄은 "미분류·원가 미입력"). */
+type ExtraItem = { productId?: string | null; kindId?: string | null; customCost?: number | null };
+
+/** 입력 순서(line_no = 배열 위치 + 1)에 맞춘 구분·원가 목록 — 품목이 있는 줄은 넣지 않는다. 구분도 원가도 없는 줄은 붙일 것이 없으므로 뺀다. */
+export function buildCustomLineExtras(items: ExtraItem[]): CustomLineExtra[] {
+  const extras: CustomLineExtra[] = [];
+  items.forEach((item, i) => {
+    if (item.productId) return;
+    const customCost = typeof item.customCost === "number" && item.customCost >= 0 ? item.customCost : null;
+    if (!item.kindId && customCost === null) return;
+    extras.push({ lineNo: i + 1, kindId: item.kindId || null, customCost });
+  });
+  return extras;
+}
+
+type SaveResult = { data: string | null; error: { message: string; code?: string } | null };
+
+/**
+ * 저장 + 구분·원가를 한 트랜잭션으로(DB 함수 sale_with_extras) — 중간에 실패하면 전표도 저장되지 않는다.
+ * 붙일 것이 없으면 기존 저장 함수를 그대로 부른다. DB 변경(313)이 코드보다 늦게 반영되는 짧은 사이에는 함수가 없다는 오류가 나므로, 그때만 예전 방식(저장 후 붙이기)으로 넘어간다.
+ */
+export async function saveSaleWithExtras(
+  supabase: Supabase,
+  mode: "create" | "update",
+  args: Record<string, unknown>,
+  items: ExtraItem[],
+  plainSave: () => PromiseLike<SaveResult>,
+): Promise<{ data: string | null; error: SaveResult["error"]; extrasWarning: string | null }> {
+  const extras = buildCustomLineExtras(items);
+  if (extras.length === 0) return { ...(await plainSave()), extrasWarning: null };
+  const res = (await (supabase as unknown as Loose).rpc("sale_with_extras", { p_mode: mode, p_args: args, p_extras: extras })) as SaveResult;
+  const missing = res.error && (res.error.code === "42883" || res.error.code === "PGRST202" || /sale_with_extras/.test(res.error.message) && /does not exist|find the function/i.test(res.error.message));
+  if (!missing) return { ...res, extrasWarning: null };
+  const plain = await plainSave();
+  if (plain.error || !plain.data) return { ...plain, extrasWarning: null };
+  return { ...plain, extrasWarning: await applyCustomLineExtras(supabase, plain.data, items) };
+}
+
 export async function applyCustomLineExtras(
   supabase: Supabase,
   orderId: string,
-  items: { productId?: string | null; kindId?: string | null; customCost?: number | null }[],
+  items: ExtraItem[],
 ): Promise<string | null> {
-  const extras: CustomLineExtra[] = [];
-  items.forEach((item, i) => {
-    if (item.productId) return; // 품목이 있는 줄은 구분·원가를 붙이지 않는다
-    extras.push({ lineNo: i + 1, kindId: item.kindId || null, customCost: typeof item.customCost === "number" && item.customCost >= 0 ? item.customCost : null });
-  });
+  const extras = buildCustomLineExtras(items);
   if (extras.length === 0) return null;
   // 한 번 실패하면 한 번 더 시도한다(순간적인 연결 문제를 넘긴다). 그래도 실패하면 조용히 두지 않고 화면에 알린다.
   for (let attempt = 1; attempt <= 2; attempt++) {

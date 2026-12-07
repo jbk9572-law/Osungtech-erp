@@ -85,3 +85,45 @@ describe("줄에 구분·원가 붙이기", () => {
     expect(Number((await lines(b))[0].unit_cost)).toBe(0);
   });
 });
+
+describe("저장 + 구분·원가를 한 번에(sale_with_extras)", () => {
+  const args = (items: unknown, extra: Record<string, unknown> = {}) => ({
+    p_customer_id: h.ids.customer, p_warehouse_id: h.ids.warehouse, p_order_date: "2026-12-01", p_memo: null, p_created_by: h.ids.staff,
+    p_items: items, p_payment_method: null, p_delivery_method: null, p_doc_no: null, p_is_return: false, p_return_reason: null,
+    p_is_carryover: false, p_tax_type: "과세", p_evidence_type: null, p_is_sample: false, ...extra,
+  });
+  const wrap = (mode: string, a: unknown, extras: unknown) => h.db.query<{ id: string }>(`select public.sale_with_extras($1, $2::jsonb, $3::jsonb) as id`, [mode, JSON.stringify(a), JSON.stringify(extras)]);
+  const orderCount = async () => Number((await h.db.query<{ n: string }>(`select count(*)::text as n from public.sales_orders`)).rows[0].n);
+
+  it("등록: 전표와 구분·원가가 같이 저장된다", async () => {
+    await h.db.query(`select public.ensure_item_kinds()`);
+    const [svc] = await kinds();
+    const id = (await wrap("create", args([{ productId: null, customName: "배송비", quantity: 1, unitPrice: 12000 }]), [{ lineNo: 1, kindId: svc.id, customCost: 8000 }])).rows[0].id;
+    const r = (await lines(id))[0];
+    expect(r.item_kind_id).toBe(svc.id);
+    expect(Number(r.unit_cost)).toBe(8000);
+  });
+  it("구분이 잘못되면 전표도 저장되지 않는다(반쪽 저장 없음)", async () => {
+    await expect(wrap("create", args([{ productId: null, customName: "배송비", quantity: 1, unitPrice: 12000 }]), [{ lineNo: 1, kindId: "00000000-0000-0000-0000-000000000009", customCost: null }])).rejects.toThrow(/알 수 없는 구분/);
+    expect(await orderCount()).toBe(0);
+  });
+  it("수정: 기존 전표가 고쳐지고 구분·원가가 새로 붙는다. 실패하면 수정 전 그대로다", async () => {
+    await h.db.query(`select public.ensure_item_kinds()`);
+    const [svc, ship] = await kinds();
+    const id = (await wrap("create", args([{ productId: null, customName: "배송비", quantity: 1, unitPrice: 12000 }]), [{ lineNo: 1, kindId: svc.id, customCost: 8000 }])).rows[0].id;
+    const upd = (items: unknown, extras: unknown) => wrap("update", { p_id: id, p_customer_id: h.ids.customer, p_warehouse_id: h.ids.warehouse, p_order_date: "2026-12-02", p_memo: null, p_updated_by: h.ids.staff, p_items: items, p_payment_method: null, p_delivery_method: null, p_doc_no: null, p_is_return: false, p_return_reason: null, p_is_carryover: false, p_tax_type: "과세", p_evidence_type: null, p_is_sample: false }, extras);
+    await expect(upd([{ productId: null, customName: "배송비2", quantity: 2, unitPrice: 13000 }], [{ lineNo: 1, kindId: "00000000-0000-0000-0000-000000000009", customCost: null }])).rejects.toThrow(/알 수 없는 구분/);
+    expect(Number((await h.db.query<{ q: string }>(`select quantity::text as q from public.sales_order_items where sales_order_id = $1`, [id])).rows[0].q)).toBe(1);
+    await upd([{ productId: null, customName: "배송비2", quantity: 2, unitPrice: 13000 }], [{ lineNo: 1, kindId: ship.id, customCost: null }]);
+    const r = (await lines(id))[0];
+    expect(r.item_kind_id).toBe(ship.id);
+    expect(Number(r.unit_cost)).toBe(0);
+  });
+  it("허용하지 않는 함수 이름·이상한 인수 이름·따옴표가 든 값도 안전하게 처리한다", async () => {
+    await expect(wrap("drop", args([]), [])).rejects.toThrow(/알 수 없는 저장 방식/);
+    await expect(wrap("create", args([{ productId: null, customName: "a", quantity: 1, unitPrice: 1 }], { "p_x; drop table public.sales_orders; --": "1" }), [])).rejects.toThrow(/잘못된 인수 이름/);
+    const memo = "O'Brien '); drop table public.sales_orders; --";
+    const id = (await wrap("create", args([{ productId: null, customName: "a", quantity: 1, unitPrice: 1 }], { p_memo: memo }), [])).rows[0].id;
+    expect((await h.db.query<{ memo: string }>(`select memo from public.sales_orders where id = $1`, [id])).rows[0].memo).toBe(memo);
+  });
+});

@@ -44,6 +44,7 @@ export const FUNCTIONS_UNDER_TEST = [
   "ensure_item_kinds",
   "add_item_kind",
   "apply_sale_item_extras",
+  "sale_with_extras",
 ];
 
 export function latestFunctionSql(name: string): string {

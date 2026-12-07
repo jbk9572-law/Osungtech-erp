@@ -11,6 +11,7 @@ export const BACKUP_TABLES = [
   "categories",
   "suppliers",
   "warehouses",
+  "item_kinds",
   "customers",
   "company_profile",
   "products",

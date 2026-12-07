@@ -17,7 +17,7 @@ import type { ImportableOrderItem } from "@/lib/order-import";
 import { logOperationFailure } from "@/lib/log-operation-failure";
 import { stockTimelineWarning } from "@/lib/stock-timeline-warning";
 import { classifyOrderDeleteError } from "@/lib/classify-order-delete-error";
-import { applyCustomLineExtras } from "@/lib/item-kinds";
+import { saveSaleWithExtras } from "@/lib/item-kinds";
 
 type SaleItemInput = {
   productId: string;
@@ -97,7 +97,7 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
   // 주문/품목/재고 반영을 DB 함수 하나로 묶어서 원자적으로 처리한다 —
   // 이전에는 세 단계를 개별 요청으로 보내고 실패 시 수동으로 delete해
   // 되돌렸는데, 그 되돌리기 자체가 실패하면 고아 데이터가 남을 수 있었다.
-  const { data: salesOrderId, error } = await supabase.rpc("create_sale_with_items", {
+  const createArgs = {
     p_customer_id: customerId,
     p_warehouse_id: warehouseId,
     p_order_date: orderDate,
@@ -122,14 +122,14 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
     p_tax_type: taxType,
     p_evidence_type: evidenceType,
     p_is_sample: isSample,
-  });
+  };
+  const { data: salesOrderId, error, extrasWarning } = await saveSaleWithExtras(supabase, "create", createArgs, items, () => supabase.rpc("create_sale_with_items", createArgs));
 
   if (error || !salesOrderId) {
     return { error: docNoErrorMessage(error, docNo) ?? `판매 거래 등록에 실패했습니다: ${error?.message ?? "알 수 없는 오류"}` };
   }
 
   await saveInputFormulas(supabase, "sales_order", salesOrderId, items);
-  const extrasWarning = await applyCustomLineExtras(supabase, salesOrderId, items);
 
   // 샘플(무상)은 단가가 0으로 강제돼 있어서, 거래처별 단가 기억에 0원을 저장하면 다음 정상 매출 단가가 0으로 채워진다 → 건너뛴다.
   const itemsWithProduct = isSample ? [] : items.filter((item) => item.productId);
@@ -271,7 +271,7 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
   // 하나로 묶어 원자적으로 처리한다 — createSale과 같은 이유로, 이전에는
   // 이 단계들을 개별 요청으로 보내서 중간(특히 "새 품목 삽입")에 실패하면
   // 헤더/재고는 이미 바뀌었는데 품목이 0개로 남는 불일치가 생길 수 있었다.
-  const { error } = await supabase.rpc("update_sale_with_items", {
+  const updateArgs = {
     p_id: id,
     p_customer_id: customerId,
     p_warehouse_id: warehouseId,
@@ -297,14 +297,14 @@ export async function updateSale(_prevState: FormState, formData: FormData): Pro
     p_tax_type: taxType,
     p_evidence_type: evidenceType,
     p_is_sample: isSample,
-  });
+  };
+  const { error, extrasWarning: updateExtrasWarning } = await saveSaleWithExtras(supabase, "update", updateArgs, items, () => supabase.rpc("update_sale_with_items", updateArgs));
 
   if (error) {
     return { error: docNoErrorMessage(error, docNo) ?? `매출 거래 수정에 실패했습니다: ${error.message}` };
   }
 
   await saveInputFormulas(supabase, "sales_order", id, items);
-  const updateExtrasWarning = await applyCustomLineExtras(supabase, id, items);
 
   // 이 건 때문에 위치별 재고에 반영했던 이전 내용을 정확히 되돌린 뒤,
   // 방금 수정한 새 품목/수량 기준으로 다시 반영한다.
