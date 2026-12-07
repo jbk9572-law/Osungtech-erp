@@ -5,7 +5,7 @@ import { getAllCustomerBalances, getAllSupplierBalances, daysSince, type PartyBa
 import { kstDateStrOffset } from "@/lib/kst-date";
 import { fetchCustomerLastOrderDates, fetchSupplierLastOrderDates } from "@/lib/party-last-order";
 import { PartyPageA } from "@/components/grid/party-page-a";
-import { BalanceAgingSummary } from "@/components/erp/balance-aging-summary";
+import { canViewPage } from "@/lib/department-page-access";
 import { bulkDeleteCustomers } from "@/app/(dashboard)/customers/actions";
 import { bulkDeleteSuppliers } from "@/app/(dashboard)/suppliers/actions";
 import type { PartyListRow } from "@/components/grid/party-list-a";
@@ -36,15 +36,10 @@ const KIND = {
     listPath: "/customers",
     balancePath: "/receivables",
     title: "거래처관리 > 출고처관리",
-    balanceTitle: "거래처관리 > 미수금현황",
     placeholder: "업체명, 사업자번호, 담당자 검색",
     deleteWarning: "관련 매출 내역이 있는 거래처는 삭제되지 않습니다.",
     empty: "조건에 맞는 거래처가 없습니다.",
-    balanceEmpty: "미수금 잔액이 있는 거래처가 없습니다.",
     excel: "/api/customers/export",
-    balanceExcel: "/api/receivables/export",
-    totalLabel: "전체 미수금 합계",
-    countLabel: "미수 거래처",
   },
   supplier: {
     partyLabel: "공급처",
@@ -52,15 +47,10 @@ const KIND = {
     listPath: "/suppliers",
     balancePath: "/payables",
     title: "거래처관리 > 공급처관리",
-    balanceTitle: "거래처관리 > 미지급금현황",
     placeholder: "업체명, 사업자번호, 담당자 검색",
     deleteWarning: "관련 매입 내역이 있는 공급처는 삭제되지 않습니다.",
     empty: "조건에 맞는 공급처가 없습니다.",
-    balanceEmpty: "미지급금 잔액이 있는 공급처가 없습니다.",
     excel: undefined,
-    balanceExcel: "/api/payables/export",
-    totalLabel: "전체 미지급금 합계",
-    countLabel: "미지급 거래처",
   },
 } as const;
 
@@ -101,41 +91,40 @@ async function fetchParties(supabase: Supabase, kind: PartyKind, opts: { all: tr
   return { rows: result.rows.map((r) => toDbRow(kind, r)), hasMore: result.hasMore };
 }
 
-// 거래처·공급처관리(모던 A형)와 미수금·미지급금현황(같은 표를 "잔액이 있는 곳만" 보여 주는 화면)이 같이 쓰는 서버 화면.
-// mode="all": 최근 등록순 상한까지(검색하면 전체). mode="balance": 잔액이 0이 아닌 곳 전부 + 연체 요약, 잔액 큰 순.
+// 거래처·공급처관리(모던 A형) 서버 화면 — 목록 한 화면에 잔액·연체 열이 같이 있다(예전 미수금·미지급금현황은 이 화면의 [미수 있음] 필터로 합쳤다).
+// 잔액·연체 정보는 "잔액 보기 권한"(department-page-access의 /receivables·/payables 키)이 있는 계정에만 서버가 계산해 내려보낸다 — 권한이 없으면 금액을 아예 읽지 않고, 열·요약·필터도 화면에 없다.
+// 최근 등록순 상한(300)까지만 불러오므로, 권한이 있을 때는 잔액이 있는 곳을 상한 밖에서도 함께 불러와 [미수 있음]·[연체] 필터가 빠짐없이 나오게 한다(검색하면 전체).
 export async function PartyListScreen({
   kind,
-  mode,
   searchParams,
 }: {
   kind: PartyKind;
-  mode: "all" | "balance";
-  searchParams: Promise<{ q?: string; limit?: string }>;
+  searchParams: Promise<{ q?: string; limit?: string; filter?: string }>;
 }) {
   const cfg = KIND[kind];
-  const { q, limit: limitParam } = await searchParams;
+  const { q, limit: limitParam, filter: filterParam } = await searchParams;
   const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
   const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_LIST_LIMIT;
   const keyword = q?.trim().toLowerCase();
   const supabase = await createClient();
-  const balanceMode = mode === "balance";
+  const showBalance = await canViewPage(supabase, cfg.balancePath);
+  const initialFilter = showBalance && (filterParam === "balance" || filterParam === "overdue") ? filterParam : "all";
 
-  // 잔액(미수/미지급): 일반 모드에서는 보조 정보라 실패해도 목록은 뜬다. 잔액 모드는 이게 본문이라 실패하면 오류 화면으로 넘긴다.
+  // 잔액(미수/미지급)은 보조 정보라 실패해도 목록은 뜬다.
   const loadBalances = (): Promise<PartyBalance[]> => (kind === "customer" ? getAllCustomerBalances(supabase) : getAllSupplierBalances(supabase));
-  const balances = balanceMode ? await loadBalances() : await loadBalances().catch(() => [] as PartyBalance[]);
+  const balances = showBalance ? await loadBalances().catch(() => [] as PartyBalance[]) : [];
   const balanceMap = new Map(balances.map((b) => [b.id, b]));
 
-  let found: { rows: PartyDbRow[]; hasMore: boolean };
-  if (balanceMode) {
-    found = await fetchParties(supabase, kind, { ids: balances.filter((b) => b.balance !== 0).map((b) => b.id) });
-  } else {
-    found = await fetchParties(supabase, kind, keyword ? { all: true } : { limit });
-  }
+  const found = await fetchParties(supabase, kind, keyword ? { all: true } : { limit });
   let parties = found.rows;
+  if (!keyword && showBalance) {
+    const have = new Set(parties.map((x) => x.id));
+    const extraIds = balances.filter((b) => b.balance !== 0 && !have.has(b.id)).map((b) => b.id);
+    if (extraIds.length) parties = [...parties, ...(await fetchParties(supabase, kind, { ids: extraIds })).rows];
+  }
   if (keyword) {
     parties = parties.filter((c) => matchesSearch(keyword, c.name, c.business_number, c.contact_name, c.phone, c.email, c.representative_name, c.address, c.notes));
   }
-  if (balanceMode) parties = [...parties].sort((a, b) => (balanceMap.get(b.id)?.balance ?? 0) - (balanceMap.get(a.id)?.balance ?? 0));
 
   const lastOrderMap = await (kind === "customer" ? fetchCustomerLastOrderDates : fetchSupplierLastOrderDates)(supabase, parties.map((x) => x.id));
   const rows: PartyListRow[] = parties.map((c) => {
@@ -158,7 +147,7 @@ export async function PartyListScreen({
     };
   });
 
-  const currentPath = balanceMode ? cfg.balancePath : cfg.listPath;
+  const currentPath = cfg.listPath;
   const moreParams = new URLSearchParams();
   if (q) moreParams.set("q", q);
   moreParams.set("limit", String(limit + LIST_LIMIT_STEP));
@@ -166,19 +155,12 @@ export async function PartyListScreen({
   return (
     <PartyPageA
       kind={kind}
-      title={balanceMode ? cfg.balanceTitle : cfg.title}
+      title={cfg.title}
       basePath={cfg.listPath}
       listPath={currentPath}
-      excelHref={balanceMode ? cfg.balanceExcel : cfg.excel}
-      summarySlot={
-        balanceMode ? (
-          <BalanceAgingSummary
-            rows={rows.map((r) => ({ id: r.id, name: r.name, total: r.total, paid: r.paid, balance: r.balance, daysOverdue: r.daysOverdue }))}
-            totalLabel={cfg.totalLabel}
-            partyCountLabel={cfg.countLabel}
-          />
-        ) : undefined
-      }
+      excelHref={cfg.excel}
+      showBalance={showBalance}
+      initialFilter={initialFilter}
       rows={rows}
       detailHrefBase={cfg.listPath}
       recentSince={kstDateStrOffset(-30)}
@@ -191,7 +173,7 @@ export async function PartyListScreen({
       searchPlaceholder={cfg.placeholder}
       bulkDeleteAction={kind === "customer" ? bulkDeleteCustomers : bulkDeleteSuppliers}
       warningText={cfg.deleteWarning}
-      emptyMessage={balanceMode ? cfg.balanceEmpty : cfg.empty}
+      emptyMessage={cfg.empty}
     />
   );
 }

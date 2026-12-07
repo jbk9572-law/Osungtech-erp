@@ -36,12 +36,13 @@ export function SortableTh({ label, col, sort, ariaSort, onSort, num, width, onR
 }
 
 // 열 보이기/숨기기 메뉴 — <details>라 따로 열림 상태를 들고 있지 않는다.
-export function SheetColumnMenu({ labels, hidden, onToggle }: { labels: string[]; hidden: Set<number>; onToggle: (col: number) => void }) {
+// lockedCols: 권한이 없어 아예 보여 주면 안 되는 열 번호 — 메뉴에 이름도 나오지 않는다(열 이름만으로도 정보가 새지 않게).
+export function SheetColumnMenu({ labels, hidden, onToggle, lockedCols }: { labels: string[]; hidden: Set<number>; onToggle: (col: number) => void; lockedCols?: number[] }) {
   return (
     <details className="erp-colmenu">
       <summary className="erp-btn">열 설정{hidden.size ? ` (${hidden.size}개 숨김)` : ""}</summary>
       <div className="erp-colmenu-list" role="group" aria-label="열 보이기">
-        {labels.map((l, i) => (
+        {labels.map((l, i) => lockedCols?.includes(i) ? null : (
           <label key={l} className="erp-colmenu-item">
             <input type="checkbox" checked={!hidden.has(i)} onChange={() => onToggle(i)} disabled={!hidden.has(i) && hidden.size >= labels.length - 1} />
             {l}
