@@ -138,6 +138,8 @@ export const MENU_GROUPS: MenuGroup[] = [
       { label: "재고 실사", href: "/inventory/count" },
       // 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 20가지를 검사(읽기 전용) — 예전 재고 실사 화면의 "무결성 검사 실행"을 확장해 옮겼다.
       { label: "데이터 점검", href: "/inventory/data-check" },
+      // 매입보다 먼저 나간 출고를 입고분과 연결(원가 정리) — 재고 상단 탭에서 들어간다.
+      { label: "입고 전 출고", href: "/inventory/shortfalls", hidden: true, showAs: "/inventory" },
       { label: "QR 자동실사", href: "/inventory/count/scan" },
       { label: "QR 라벨 인쇄", href: "/inventory/qr-labels" },
       { label: "재고 부족 자동 발주 제안", href: "/inventory/reorder-suggestions" },

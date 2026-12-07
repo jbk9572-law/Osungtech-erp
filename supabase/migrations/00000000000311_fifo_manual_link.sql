@@ -38,13 +38,13 @@ create trigger fifo_link_history_guard_write before insert or update or delete o
 create or replace function public.list_unlinked_sale_shortfalls(p_limit integer default 300)
 returns table (
   sales_order_item_id uuid, sales_order_id uuid, order_date date, doc_no bigint, customer_name text,
-  product_id uuid, product_name text, sku text, quantity numeric, shortfall numeric, unit_cost numeric, candidate_count integer
+  product_id uuid, product_name text, sku text, quantity numeric, shortfall numeric, unit_cost numeric, product_cost numeric, candidate_count integer
 )
 language sql
 stable
 as $$
   select s.soi_id, s.so_id, s.order_date, s.doc_no, c.name::text,
-         s.product_id, p.name::text, p.sku::text, s.quantity, s.shortfall, s.unit_cost,
+         s.product_id, p.name::text, p.sku::text, s.quantity, s.shortfall, s.unit_cost, coalesce(p.cost, 0),
          (select count(*)::integer from public.purchase_order_items poi
            where poi.product_id = s.lot_product_id and poi.remaining_quantity > 0)
   from (
