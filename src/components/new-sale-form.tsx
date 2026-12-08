@@ -1334,7 +1334,7 @@ export function NewSaleForm({
               <PaperCalcGridRows pc={pc} />
               {rows.map((row, rowIndex) => {
                 const product = products.find((p) => p.id === row.productId);
-                const stockProps = product && row.productId ? { stock: product.stock ?? 0, originalQty: originalQtyByProduct.get(row.productId) ?? 0, unit: product.unit ?? "", quantity: row.quantity, totalQty: rowQtyByProduct.get(row.productId) ?? row.quantity, isReturn } : null;
+                const stockProps = product && row.productId ? { stock: product.stock ?? 0, originalQty: originalQtyByProduct.get(row.productId) ?? 0, unit: product.unit ?? "", quantity: row.quantity, totalQty: rowQtyByProduct.get(row.productId) ?? row.quantity, isReturn, basePackageQty: product.base_package_qty, packageType: product.package_type } : null;
                 const recentPrice = row.productId
                   ? resolvePrice(customerId, row.productId)
                   : 0;

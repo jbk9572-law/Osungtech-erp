@@ -3,7 +3,7 @@ import { test } from "@playwright/test";
 // 디자인 규칙표(design/SPEC.md)와 실제 앱 화면을 비교하는 "보고용" 점검.
 // 핵심 화면을 열고 테마를 모던 2(grid-modern2)로 바꾼 뒤(테마는 data-theme 속성의 토큰 값만 바꾼다) 규칙표 수치와 다른 곳을 센다.
 // 읽기만 하고 데이터를 만들지 않으며, 지금은 로그(SPEC ...)로만 남기고 실패시키지 않는다 — 어긋난 곳 목록을 만들기 위한 도구다.
-const ROUTES = ["/sales", "/purchases", "/inventory", "/customers", "/receivables", "/suppliers", "/todos", "/settings/company"];
+const ROUTES = ["/sales", "/purchases", "/inventory", "/customers", "/suppliers", "/todos", "/settings/company"];
 
 type Metric = { name: string; expect: string; total: number; bad: number; sample: string };
 
