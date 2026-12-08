@@ -1319,7 +1319,7 @@ export function NewSaleForm({
                 {resizableTh("supplyAmount", "공급가액", "num")}
                 {resizableTh("tax", "세액", "num")}
                 {resizableTh("total", "합계", "num")}
-                {voucherLayout && <th className="erp-col-xl">재고 확인</th>}
+                {voucherLayout && <th className="erp-col-xl">재고 → 출고 후</th>}
                 {!voucherLayout && resizableTh("remark", "비고")}
                 <th style={{ width: colWidths.actions }} />
               </tr>

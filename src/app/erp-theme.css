@@ -8951,29 +8951,29 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   background: var(--erp-info-bg);
 }
 
-/* 전표 표 "재고 확인" 칸 — 색 점 + 한 줄 */
-.erp-stock-cell {
+/* 전표 표 "재고 → 출고 후" 칸 — 윗줄 현재 재고(회색), 아랫줄 출고 후 수량(색) */
+.erp-stock-pair {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--erp-font-xs);
-  font-weight: 700;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
   white-space: nowrap;
 }
-.erp-stock-cell::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: var(--erp-radius-circle);
-  background: currentColor;
+.erp-stock-pair-now {
+  font-size: var(--erp-font-xs);
+  color: var(--erp-text-muted);
 }
-.erp-stock-cell-danger {
+.erp-stock-pair-after {
+  font-size: var(--erp-font-sm);
+  font-weight: 700;
+}
+.erp-stock-pair-danger {
   color: var(--erp-danger);
 }
-.erp-stock-cell-ok {
+.erp-stock-pair-ok {
   color: var(--erp-success);
 }
-.erp-stock-cell-info {
+.erp-stock-pair-info {
   color: var(--erp-primary);
 }
 
