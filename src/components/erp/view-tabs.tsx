@@ -14,15 +14,18 @@ export function ViewTabs({
   ariaLabel,
   onSelect,
   tools,
+  className,
 }: {
   tabs: ViewTab[];
   active: string;
   ariaLabel: string;
   onSelect?: (key: string) => void;
   tools?: ReactNode;
+  /** 모양만 바꾸는 보조 클래스(예: 둘째 줄 탭 erp-subtabs-sub) */
+  className?: string;
 }) {
   return (
-    <nav className="erp-subtabs" aria-label={ariaLabel}>
+    <nav className={`erp-subtabs${className ? ` ${className}` : ""}`} aria-label={ariaLabel}>
       {tabs.map((t) => {
         const isActive = t.key === active;
         const cls = `erp-subtab${isActive ? " active" : ""}`;

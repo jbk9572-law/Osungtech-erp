@@ -4640,6 +4640,7 @@ export type Database = {
           shortfall_lines: number;
           ack_rows: number;
           ack_reason: string;
+          status: string;
           created_at: string;
           created_by: string | null;
           undone_at: string | null;
@@ -4656,6 +4657,7 @@ export type Database = {
           shortfall_lines?: number;
           ack_rows?: number;
           ack_reason: string;
+          status?: string;
           created_at?: string;
           created_by?: string | null;
           undone_at?: string | null;
@@ -4672,6 +4674,7 @@ export type Database = {
           shortfall_lines?: number;
           ack_rows?: number;
           ack_reason?: string;
+          status?: string;
           created_at?: string;
           created_by?: string | null;
           undone_at?: string | null;

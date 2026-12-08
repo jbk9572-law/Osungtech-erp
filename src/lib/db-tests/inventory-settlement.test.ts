@@ -55,7 +55,19 @@ const shortfallRows = async () => (await h.db.query(`select * from public.list_u
 const invariantBroken = async () =>
   (await h.db.query(`select poi.id from public.purchase_order_items poi left join public.fifo_consumptions fc on fc.purchase_order_item_id = poi.id group by poi.id, poi.quantity, poi.remaining_quantity having poi.remaining_quantity <> poi.quantity - coalesce(sum(fc.consumed_quantity), 0)`)).rows.length;
 const preview = async (cutoff: string) => (await h.db.query<{ product_count: number; reduced_quantity: string; shortfall_lines: number; ack_rows: number }>(`select * from public.settlement_preview($1)`, [cutoff])).rows[0];
-const apply = (cutoff: string, products: number, qty: number) => h.db.query<{ id: string }>(`select public.apply_settlement($1, $2, $3) as id`, [cutoff, products, qty]);
+// 화면이 부르는 3단계(시작 → 품목별 정합 → 마무리)를 그대로 한다.
+const begin = (cutoff: string, products: number, qty: number) => h.db.query<{ id: string }>(`select public.begin_settlement($1, $2, $3) as id`, [cutoff, products, qty]);
+const reconcileAll = async (id: string, limit = 100000) => {
+  const list = (await h.db.query<{ product_id: string; excess: string }>(`select product_id, excess from public.list_fifo_reconcile_products($1)`, [limit])).rows;
+  for (const r of list) await h.db.query(`select public.apply_fifo_reconcile($1, $2, $3)`, [r.product_id, Number(r.excess), id]);
+};
+const finish = (id: string) => h.db.query(`select public.finish_settlement($1)`, [id]);
+const apply = async (cutoff: string, products: number, qty: number) => {
+  const res = await begin(cutoff, products, qty);
+  await reconcileAll(res.rows[0].id);
+  await finish(res.rows[0].id);
+  return res;
+};
 const undo = (id: string) => h.db.query(`select public.undo_settlement($1)`, [id]);
 const acks = () => num(`select count(*)::text as v from public.data_check_acks`);
 
@@ -119,6 +131,38 @@ describe("정리 기준일", () => {
     await expect(apply(today(), 1, 99)).rejects.toThrow(/바뀌었습니다/);
     await apply(today(), 1, 120);
     await expect(apply(today(), 0, 0)).rejects.toThrow(/이미/);
+  });
+
+  it("나눠서 하는 3단계: 중간에 멈추면 '진행 중'으로 남고, 마무리는 정합이 끝나야 되며, 되돌리기도 된다", async () => {
+    await legacyScenario();
+    await h.as(h.ids.admin);
+    const res = await begin(today(), 1, 120);
+    const id = res.rows[0].id;
+    expect((await h.db.query<{ status: string }>(`select status from public.inventory_settlements where id = $1`, [id])).rows[0].status).toBe("running");
+    await expect(finish(id)).rejects.toThrow(/아직 정합하지 못한 품목/); // 정합 전 마무리 거절
+    await expect(begin("2026-12-01", 0, 0)).rejects.toThrow(/진행 중|이미/); // 진행 중에 또 선언 거절
+    await reconcileAll(id);
+    expect(await acks()).toBe(0); // 확인함은 마무리에서만
+    await finish(id);
+    expect(await acks()).toBe(1);
+    expect((await h.db.query<{ status: string }>(`select status from public.inventory_settlements where id = $1`, [id])).rows[0].status).toBe("done");
+    await expect(finish(id)).rejects.toThrow(/이미 마무리/);
+  });
+
+  it("정합 도중(진행 중)에 되돌려도 지금까지의 정합이 모두 원래대로", async () => {
+    await purchase("2026-01-10", 100, 0);
+    await legacyOut("2026-02-01", 100);
+    const other = await h.makeProduct({ name: "다른 품목", cost: 1 });
+    await h.db.query(`select public.create_purchase_with_items(p_supplier_id => $1, p_warehouse_id => $2, p_purchase_date => $3, p_memo => null, p_created_by => $4, p_items => $5::jsonb)`, [h.ids.supplier, h.ids.warehouse, "2026-01-12", h.ids.staff, JSON.stringify([{ productId: other, quantity: 40, unitCost: 5 }])]);
+    await h.db.query(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ($1, $2, 'out', 40, 'legacy', '2026-02-02')`, [other, h.ids.warehouse]);
+    await h.as(h.ids.admin);
+    const res = await begin(today(), 2, 140);
+    await reconcileAll(res.rows[0].id, 1); // 한 품목만 정합하고 멈춤
+    expect(await num(`select coalesce(sum(remaining_quantity),0)::text as v from public.purchase_order_items`)).toBeLessThan(140);
+    await undo(res.rows[0].id);
+    expect(await num(`select coalesce(sum(remaining_quantity),0)::text as v from public.purchase_order_items`)).toBe(140);
+    expect(await invariantBroken()).toBe(0);
+    expect((await h.db.query<{ d: string | null }>(`select public.settled_until()::text as d`)).rows[0].d).toBeNull();
   });
 
   it("정리할 것이 없어도 선언은 되고(0개), 가장 최근 선언만 되돌릴 수 있다", async () => {

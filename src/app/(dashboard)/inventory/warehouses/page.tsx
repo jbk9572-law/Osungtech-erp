@@ -1,6 +1,5 @@
 import { NewButton, ToolbarKey } from "@/components/erp/list-toolbar";
 import { ListFilterBar } from "@/components/erp/list-filter-bar";
-import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { GuardedLink } from "@/components/erp/guarded-link";
 import { createClient } from "@/lib/supabase/server";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
@@ -155,7 +154,6 @@ export default async function WarehousesPage({ searchParams }: { searchParams: P
           )
         }
       />
-      <InventorySubTabs />
       <PageGuide>창고를 2개 이상 등록해야 창고 간 이동을 등록할 수 있습니다. 창고를 지우면 그 창고를 쓰는 재고/전표가 남아있는 한 삭제가 거부됩니다.</PageGuide>
       {body}
     </div>

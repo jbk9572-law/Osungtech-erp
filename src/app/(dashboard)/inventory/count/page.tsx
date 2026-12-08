@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
@@ -27,7 +26,6 @@ export default async function InventoryCountPage({ searchParams }: { searchParam
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/inventory" } }} />
       <ListPageHeader title="재고관리 > 재고 실사" />
-      <InventorySubTabs />
       <PageGuide>
         전산 실재고(오늘까지 들어오고 나간 것만 합친 수량)와 실제로 센 수량을 비교해 맞추고, 지금까지의 실사 이력을 확인합니다. 실사에서 차이가 난 품목만 이력에 남습니다.
       </PageGuide>

@@ -97,7 +97,7 @@ describe("activeMenuHref — 트리 메뉴에서 켜 둘 항목은 주소마다 
   it("상위 주소(/inventory)가 하위 화면(/inventory/count)과 같이 켜지지 않는다", () => {
     expect(activeMenuHref("/inventory")).toBe("/inventory");
     expect(activeMenuHref("/inventory/count")).toBe("/inventory/count");
-    expect(activeMenuHref("/inventory/count/scan")).toBe("/inventory/count/scan");
+    expect(activeMenuHref("/inventory/count/scan")).toBe("/inventory/count"); // QR 자동실사는 재고 실사 묶음의 둘째 탭
     expect(activeMenuHref("/inventory/count/new")).toBe("/inventory/count"); // 새 실사 모달은 재고 실사 아래
   });
   it("글자만 앞부분이 같은 다른 주소는 일치로 보지 않는다(마디 단위)", () => {

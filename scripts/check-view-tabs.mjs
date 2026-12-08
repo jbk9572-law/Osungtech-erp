@@ -5,8 +5,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = process.cwd();
-// 공용 부품 자체와, 주소 경로를 보고 활성 탭을 정하는 재고관리 상단 탭(InventorySubTabs)만 직접 쓸 수 있다.
-const ALLOW = new Set(["src/components/erp/view-tabs.tsx", "src/components/erp/inventory-sub-tabs.tsx"]);
+// 공용 부품 자체와, 주소 경로를 보고 활성 탭을 정하는 메뉴 묶음 상단 탭(MenuGroupTabs)만 직접 쓸 수 있다.
+const ALLOW = new Set(["src/components/erp/view-tabs.tsx", "src/components/erp/menu-group-tabs.tsx"]);
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
