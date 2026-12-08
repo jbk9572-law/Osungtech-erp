@@ -52,6 +52,7 @@ export const FUNCTIONS_UNDER_TEST = [
   "settle_data_check_acks",
   "settle_data_check_unack",
   "settlement_preview",
+  "settlement_shortfall_count",
   "begin_settlement",
   "finish_settlement",
   "undo_settlement",

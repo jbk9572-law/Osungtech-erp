@@ -51,7 +51,8 @@ export function previewCost(row: Pick<ShortfallRow, "unitCost" | "quantity" | "p
   return Math.round(((row.unitCost * row.quantity + take * (candidateCost - row.productCost)) / row.quantity) * 100) / 100;
 }
 
-export function ShortfallListA({ shortfalls, linked, canManage }: { shortfalls: ShortfallRow[]; linked: LinkedRow[]; canManage: boolean }) {
+// failed: 목록을 불러오지 못했을 때 — 0건·"정리할 출고가 없습니다"로 보이면 "이상 없음"으로 오해하므로 건수를 -로, 빈 목록 문구를 실패 안내로 바꾼다.
+export function ShortfallListA({ shortfalls, linked, canManage, failed = false }: { shortfalls: ShortfallRow[]; linked: LinkedRow[]; canManage: boolean; failed?: boolean }) {
   const sideSplit = useSideSplit();
   const [filter, setFilter] = useState<Filter>("need");
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function ShortfallListA({ shortfalls, linked, canManage }: { shortfalls: 
           {filters.map((f) => (
             <button key={f.key} type="button" onClick={() => { setFilter(f.key); setActiveId(null); }} className={`erp-date-preset-btn${filter === f.key ? " active" : ""}`}>
               {f.label}
-              <b className="erp-date-preset-count">{formatNumber(counts[f.key])}</b>
+              <b className="erp-date-preset-count">{failed ? "-" : formatNumber(counts[f.key])}</b>
             </button>
           ))}
         </div>
@@ -158,7 +159,7 @@ export function ShortfallListA({ shortfalls, linked, canManage }: { shortfalls: 
                   {!rows.length && (
                     <tr>
                       <td colSpan={6} className="erp-grid-empty">
-                        {filter === "need" ? "정리할 출고가 없습니다." : "입고를 기다리는 출고가 없습니다."}
+                        {failed ? "목록을 불러오지 못해 비어 보입니다 — 새로고침하거나 잠시 뒤 다시 열어 주세요." : filter === "need" ? "정리할 출고가 없습니다." : "입고를 기다리는 출고가 없습니다."}
                       </td>
                     </tr>
                   )}

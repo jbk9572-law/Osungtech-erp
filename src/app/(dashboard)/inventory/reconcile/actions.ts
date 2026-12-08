@@ -81,16 +81,22 @@ export async function undoReconcile(batchId: string): Promise<ReconcileResult> {
 export type SettlementPreview = { productCount: number; reducedQuantity: number; shortfallLines: number; ackRows: number };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-// 정리 기준일 미리보기 — 정합할 품목·차감 수량·경고에서 빠질 입고 전 출고·확인함 처리될 점검 참고 항목 수. 읽기만 한다(관리자 확인은 DB 함수).
+// 정리 기준일 미리보기 — 정합할 품목·차감 수량 / 경고에서 빠질 입고 전 출고 줄 수 / 확인함 처리될 점검 참고 항목 수. 읽기만 한다(관리자 확인은 DB 함수).
+// 무거운 계산이 세 가지라 요청 3개로 나눠 동시에 부른다 — 요청마다 따로 시간 제한을 받아 한 요청이 몰려 멈추지 않는다.
 export async function previewSettlement(cutoff: string): Promise<{ error: string } | { preview: SettlementPreview }> {
   if (!(await getUser())) return { error: "로그인이 필요합니다." };
   if (!DATE_RE.test(cutoff)) return { error: "기준일을 날짜로 입력해 주세요." };
   const supabase = await createClient();
-  const { data, error } = await callRpc(supabase, "settlement_preview", { p_cutoff: cutoff });
-  if (error) return { error: toFriendlyDbErrorMessage(error) ?? `미리보기를 불러오지 못했습니다: ${error.message}` };
-  const r = ((data ?? []) as { product_count: number; reduced_quantity: number | string; shortfall_lines: number; ack_rows: number }[])[0];
+  const [pv, sf, ack] = await Promise.all([
+    callRpc(supabase, "settlement_preview", { p_cutoff: cutoff }),
+    callRpc(supabase, "settlement_shortfall_count", { p_cutoff: cutoff }),
+    callRpc(supabase, "settle_data_check_acks", { p_reason: "preview", p_apply: false }),
+  ]);
+  const failed = pv.error ?? sf.error ?? ack.error;
+  if (failed) return { error: toFriendlyDbErrorMessage(failed) ?? `미리보기를 불러오지 못했습니다: ${failed.message}` };
+  const r = ((pv.data ?? []) as { product_count: number; reduced_quantity: number | string }[])[0];
   if (!r) return { error: "미리보기를 불러오지 못했습니다." };
-  return { preview: { productCount: r.product_count, reducedQuantity: Number(r.reduced_quantity), shortfallLines: r.shortfall_lines, ackRows: r.ack_rows } };
+  return { preview: { productCount: r.product_count, reducedQuantity: Number(r.reduced_quantity), shortfallLines: Number(sf.data ?? 0), ackRows: Number(ack.data ?? 0) } };
 }
 
 export type SettleTarget = { productId: string; excess: number };
@@ -104,7 +110,7 @@ export async function beginSettlement(cutoff: string, expected: SettlementPrevie
   if (!(await getUser())) return { error: "로그인이 필요합니다." };
   if (!DATE_RE.test(cutoff)) return { error: "기준일을 날짜로 입력해 주세요." };
   const supabase = await createClient();
-  const begun = await callRpc(supabase, "begin_settlement", { p_cutoff: cutoff, p_expected_products: expected.productCount, p_expected_quantity: expected.reducedQuantity });
+  const begun = await callRpc(supabase, "begin_settlement", { p_cutoff: cutoff, p_expected_products: expected.productCount, p_expected_quantity: expected.reducedQuantity, p_shortfall_lines: expected.shortfallLines });
   if (begun.error) return { error: toFriendlyDbErrorMessage(begun.error) ?? `기준일을 시작하지 못했습니다: ${begun.error.message}` };
   const listed = await callRpc(supabase, "list_fifo_reconcile_products", { p_limit: 100000 });
   if (listed.error) return { error: `정합할 품목을 불러오지 못했습니다: ${listed.error.message} — 화면을 새로고침하고 [이어서 적용]을 눌러 주세요.` };
