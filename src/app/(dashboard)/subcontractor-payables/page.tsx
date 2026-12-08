@@ -1,55 +1,13 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { BalanceGridTable } from "@/components/balance-grid-table";
-import { getAllSubcontractorBalances, sumOutstandingBalance } from "@/lib/ar-ap";
-import { formatNumber } from "@/lib/format-number";
 import { canViewPage } from "@/lib/department-page-access";
 import { AccessWall } from "@/components/erp/access-wall";
-import { ExcelDownloadLink } from "@/components/erp/excel-download-link";
-import { ListTitleBar } from "@/components/erp/page-header";
-import { PartyViewTabs } from "@/components/erp/party-view-tabs";
 
-// 매입채무(/payables)와 완전히 같은 계산 방식(가공비 누계 - 지급 누계,
-// 그때그때 계산). 하청업체 상세는 /suppliers/[id] 같은 별도 라우트가
-// 아니라 /subcontractors?id= 쿼리 파라미터라 BalanceGridTable의
-// rowHref 콜백으로 그 모양 그대로 넘긴다(검색/정렬/"총 N건"을 매입
-// 채무와 동일하게 재사용).
+// 외주비정산은 /subcontractors 목록의 [미정산 있음] 필터로 합쳤다 — 옛 주소(즐겨찾기·대시보드 링크)는 그리로 보낸다. 권한이 없으면 예전처럼 접근 불가 안내.
 export default async function SubcontractorPayablesPage() {
   const supabase = await createClient();
-
   if (!(await canViewPage(supabase, "/subcontractor-payables"))) {
-    return (
-      <AccessWall
-        title="생산관리 > 외주비정산"
-        message="이 화면은 접근 권한이 있는 부서만 볼 수 있습니다. 필요하다면 관리자에게 요청하세요."
-        backHref="/dashboard"
-      />
-    );
+    return <AccessWall title="생산관리 > 외주비정산" message="이 화면은 접근 권한이 있는 부서만 볼 수 있습니다. 필요하다면 관리자에게 요청하세요." backHref="/dashboard" />;
   }
-
-  const balances = await getAllSubcontractorBalances(supabase);
-
-  const withBalance = balances.filter((b) => b.balance !== 0).sort((a, b) => b.balance - a.balance);
-  const totalBalance = sumOutstandingBalance(withBalance);
-
-  return (
-    <div>
-      <ListTitleBar title={<>생산관리 &gt; 외주비정산</>} />
-      <PartyViewTabs kind="subcontractor" active="balance" />
-      <BalanceGridTable
-        rows={withBalance}
-        hrefBase="/subcontractors"
-        hrefQueryParam="id"
-        partyLabel="업체명"
-        totalLabel="가공비 누계"
-        paidLabel="지급 누계"
-        emptyLabel="미정산 잔액이 있는 업체가 없습니다."
-        summaryItems={[
-          { label: "업체", value: `${formatNumber(withBalance.length)}곳` },
-          { label: "전체 미정산 합계", value: `${formatNumber(totalBalance)}원` },
-        ]}
-        toolsSlot={<ExcelDownloadLink href="/api/subcontractor-payables/export" label="엑셀" title="목록을 엑셀 파일로 내려받기" />}
-      />
-    </div>
-  );
-
+  redirect("/subcontractors?filter=balance");
 }

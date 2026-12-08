@@ -4,6 +4,7 @@ import { DetailSideShell, type SideContent } from "@/components/grid/detail-side
 import { loadBalanceDetail } from "@/lib/balance-detail-actions";
 import { formatNumber } from "@/lib/format-number";
 import { useRowDetail } from "@/lib/use-row-detail";
+import { PARTY_KIND_TEXT, type PartyKind } from "@/lib/party-kind";
 import type { BalanceRow } from "@/components/balance-grid-table";
 
 const MAX_UNPAID_ROWS = 8;
@@ -33,7 +34,7 @@ export function BalanceSidePanel({
   paidLabel,
   profile,
 }: {
-  kind: "customer" | "supplier";
+  kind: PartyKind;
   /** false면 잔액·미결제 전표·수금 내역을 서버에서 불러오지도, 그리지도 않는다(잔액 보기 권한 없음). */
   showBalance?: boolean;
   row: BalanceRow | null;
@@ -44,7 +45,8 @@ export function BalanceSidePanel({
   profile?: PartyProfile | null;
 }) {
   const { data, loading } = useRowDetail(showBalance ? (row?.id ?? null) : null, (id) => loadBalanceDetail(kind, id));
-  const paidWord = kind === "customer" ? "수금" : "지급";
+  const text = PARTY_KIND_TEXT[kind];
+  const paidWord = text.paidWord;
 
   let content: SideContent | null = null;
   if (row) {
@@ -53,9 +55,9 @@ export function BalanceSidePanel({
     content = {
       title: row.name,
       badge,
-      subtitle: profile ? [`코드 ${profile.code}`, profile.paymentTerms].filter(Boolean).join(" · ") : undefined,
+      subtitle: profile ? [profile.code ? `코드 ${profile.code}` : null, profile.paymentTerms].filter(Boolean).join(" · ") || undefined : undefined,
       kv: [
-        { label: "대표", value: showBalance ? (loading ? "…" : (data?.representativeName ?? "-")) : (profile?.person ?? "-") },
+        { label: text.personLabel, value: showBalance ? (loading ? "…" : (data?.representativeName ?? "-")) : (profile?.person ?? "-") },
         { label: "연락처", value: showBalance ? (loading ? "…" : (data?.phone ?? "-")) : (profile?.phone ?? "-") },
         ...(profile
           ? [
@@ -69,14 +71,14 @@ export function BalanceSidePanel({
         ? [{ label: "최근 거래", value: profile?.lastOrderDate ?? "-", strong: true }]
         : profile
         ? [
-            { label: kind === "customer" ? "미수 잔액" : "미지급 잔액", value: formatNumber(row.balance), tone: row.balance > 0 ? "danger" : undefined },
+            { label: text.balanceLabel, value: formatNumber(row.balance), tone: row.balance > 0 ? "danger" : undefined },
             { label: totalLabel + " 누계", value: formatNumber(row.total) },
             { label: "최근 거래", value: profile.lastOrderDate ?? "-", strong: true },
           ]
         : [
             { label: totalLabel, value: formatNumber(row.total) },
             { label: paidLabel, value: formatNumber(row.paid) },
-            { label: kind === "customer" ? "미수 잔액" : "미지급 잔액", value: formatNumber(row.balance), tone: row.balance > 0 ? "danger" : undefined, strong: true },
+            { label: text.balanceLabel, value: formatNumber(row.balance), tone: row.balance > 0 ? "danger" : undefined, strong: true },
           ],
       sections: !showBalance ? [] : [
         {
@@ -99,11 +101,11 @@ export function BalanceSidePanel({
       links: !showBalance
         ? []
         : profile
-        ? [{ label: kind === "customer" ? "미수금현황" : "미지급금현황", href }]
-        : [{ label: kind === "customer" ? "거래처 정보" : "공급처 정보", href }],
+        ? [{ label: kind === "customer" ? "미수금현황" : kind === "supplier" ? "미지급금현황" : "외주비 내역", href }]
+        : [{ label: `${text.panelLabel} 정보`, href }],
       actions: profile ? [{ label: "수정", href: profile.editHref }, { label: "상세 보기", href }] : [{ label: "상세 보기", href }],
     };
   }
 
-  return <DetailSideShell ariaLabel={`선택한 ${kind === "customer" ? "거래처" : "공급처"} 상세`} emptyText="행을 선택하면 상세가 여기에 보입니다." content={content} loading={loading} />;
+  return <DetailSideShell ariaLabel={`선택한 ${text.panelLabel} 상세`} emptyText="행을 선택하면 상세가 여기에 보입니다." content={content} loading={loading} />;
 }

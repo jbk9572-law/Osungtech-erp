@@ -5,6 +5,7 @@ import { PartyListA, type PartyListRow } from "@/components/grid/party-list-a";
 import type { FormState } from "@/components/form-message";
 import { formatNumber } from "@/lib/format-number";
 import { LoadMoreButton } from "@/components/erp/load-more-button";
+import type { PartyKind } from "@/lib/party-kind";
 
 // 거래처·공급처관리 A형(업무 목록) 화면의 서버 틀 — 제목줄 + 도구 줄(조회·신규·수정·삭제·엑셀·열 설정, PartyListA 안) + 검색 + 표/패널(PartyListA) + 더보기.
 // 두 화면이 같은 틀을 쓰도록 한 곳에서 그린다. 신규·수정은 C형 모달(`${basePath}/new`, `${basePath}/[id]` 가로채기 경로).
@@ -30,7 +31,7 @@ export function PartyPageA({
   showBalance,
   initialFilter,
 }: {
-  kind: "customer" | "supplier";
+  kind: PartyKind;
   title: string;
   basePath: string;
   rows: PartyListRow[];

@@ -20,6 +20,7 @@ import { useSideSplit } from "@/lib/erp-theme-features";
 import { formatNumber } from "@/lib/format-number";
 import { startRouteProgress } from "@/lib/route-progress";
 import { useRowKeyboard, useSheetTable } from "@/lib/use-sheet-table";
+import { PARTY_KIND_TEXT, type PartyKind } from "@/lib/party-kind";
 
 export type PartyListRow = {
   id: string;
@@ -49,6 +50,7 @@ function creditBadge(r: PartyListRow): { tone: "ok" | "warn" | "danger"; label: 
 // 열 정의(표 머리글·정렬·열 설정이 같이 쓴다) — 묶음 머리글(거래처 5 | 미수금 2 | 거래 1)과 순서가 같다.
 const PARTY_COLS = ["코드", "명", "대표", "연락처", "결제조건", "잔액", "연체", "최근 거래"] as const;
 const BALANCE_COLS = [5, 6]; // 잔액·연체 — 잔액 보기 권한이 없으면 열 설정에도 나오지 않는다
+const OVERDUE_COL = 6; // 연체 계산이 없는 종류(하청 외주비)는 이 열도 숨긴다
 const PARTY_GROUPS = [{ from: 0, to: 4 }, { from: 5, to: 6 }, { from: 7, to: 7 }] as const;
 function partyValue(r: PartyListRow, col: number) {
   return [r.code, r.name, r.person, r.phone, r.paymentTerms, r.balance, r.daysOverdue, r.lastOrderDate][col];
@@ -75,7 +77,7 @@ export function PartyListA({
   warningText,
   emptyMessage,
 }: {
-  kind: "customer" | "supplier";
+  kind: PartyKind;
   rows: PartyListRow[];
   /** 이 목록의 주소(예: /customers) — 수정은 `${hrefBase}/${id}` 모달. */
   hrefBase: string;
@@ -124,7 +126,8 @@ export function PartyListA({
     [rows, filter, recentSince],
   );
   const { ordered, sort, toggleSort, widths, setWidth, hidden, toggleHidden, isVisible, ariaSort } = useSheetTable(visible, partyValue, `sheet:${hrefBase}`);
-  const colOn = (i: number) => isVisible(i) && (showBalance || !BALANCE_COLS.includes(i));
+  const text = PARTY_KIND_TEXT[kind];
+  const colOn = (i: number) => isVisible(i) && (showBalance || !BALANCE_COLS.includes(i)) && (text.hasOverdue || i !== OVERDUE_COL);
   const router = useRouter();
   const balanceSum = rows.reduce((n, r) => n + (r.balance > 0 ? r.balance : 0), 0);
 
@@ -146,7 +149,6 @@ export function PartyListA({
   );
   const labelOf = (i: number) => (i === 1 ? partyLabel + "명" : i === 5 ? balanceLabel : PARTY_COLS[i]);
   const groupSpan = (g: { from: number; to: number }) => PARTY_COLS.slice(g.from, g.to + 1).filter((_, k) => colOn(g.from + k)).length;
-  const paidWord = kind === "customer" ? "수금" : "지급";
   // 오른쪽 패널(PC)과 카드 시트(좁은 화면)가 같은 내용을 쓴다 — 한 곳에서만 조립한다.
   const renderPanel = (row: PartyListRow | null) => (
     <BalanceSidePanel
@@ -155,8 +157,8 @@ export function PartyListA({
       row={row ? { id: row.id, name: row.name, total: row.total, paid: row.paid, balance: row.balance, daysOverdue: row.daysOverdue } : null}
       hrefBase={detailHrefBase}
       badge={row ? creditBadge(row) : { tone: "ok", label: "정상" }}
-      totalLabel={kind === "customer" ? "매출" : "매입"}
-      paidLabel={paidWord}
+      totalLabel={text.totalLabel}
+      paidLabel={text.paidWord}
       profile={
         row
           ? {
@@ -177,10 +179,7 @@ export function PartyListA({
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: "전체" },
     ...(showBalance
-      ? ([
-          { key: "balance", label: kind === "customer" ? "미수 있음" : "미지급 있음" },
-          { key: "overdue", label: "연체" },
-        ] as { key: Filter; label: string }[])
+      ? ([{ key: "balance", label: text.balanceFilter }, ...(text.hasOverdue ? [{ key: "overdue", label: "연체" }] : [])] as { key: Filter; label: string }[])
       : []),
     { key: "recent", label: "최근 30일 거래" },
   ];
@@ -193,7 +192,7 @@ export function PartyListA({
         showDelete
         deleteEnabled={selected.size > 0}
         excelHref={excelHref}
-        columnMenu={<SheetColumnMenu labels={PARTY_COLS.map((_, i) => labelOf(i))} hidden={hidden} onToggle={toggleHidden} lockedCols={showBalance ? undefined : BALANCE_COLS} />}
+        columnMenu={<SheetColumnMenu labels={PARTY_COLS.map((_, i) => labelOf(i))} hidden={hidden} onToggle={toggleHidden} lockedCols={[...(showBalance ? [] : BALANCE_COLS), ...(text.hasOverdue ? [] : [OVERDUE_COL])]} />}
         countLabel={partyLabel}
         unit="곳"
         total={rows.length}
@@ -215,19 +214,19 @@ export function PartyListA({
       </div>
   );
   // [미수 있음]·[연체]를 켜면 연체 구간 분포까지 있는 자세한 요약을, 그 밖에는 얇은 요약 줄을 보여 준다(같은 숫자를 두 번 보여 주지 않는다).
-  const detailedSummary = showBalance && (filter === "balance" || filter === "overdue");
+  const detailedSummary = showBalance && text.hasOverdue && (filter === "balance" || filter === "overdue");
   const summaryEl = !showBalance ? null : detailedSummary ? (
     <BalanceAgingSummary
       rows={visible.map((r) => ({ id: r.id, name: r.name, total: r.total, paid: r.paid, balance: r.balance, daysOverdue: r.daysOverdue }))}
-      totalLabel={kind === "customer" ? "전체 미수금 합계" : "전체 미지급금 합계"}
-      partyCountLabel={kind === "customer" ? "미수 거래처" : "미지급 공급처"}
+      totalLabel={text.agingTotal}
+      partyCountLabel={text.agingCount}
     />
   ) : (
     <ListSummaryBar
       items={[
         { label: partyLabel, value: `${formatNumber(rows.length)}곳` },
         { label: `${balanceLabel} 합계`, value: formatNumber(balanceSum) },
-        { label: `연체 ${partyLabel}`, value: `${formatNumber(counts.overdue)}곳` },
+        ...(text.hasOverdue ? [{ label: `연체 ${partyLabel}`, value: `${formatNumber(counts.overdue)}곳` }] : []),
       ]}
     />
   );
@@ -247,7 +246,7 @@ export function PartyListA({
                   before={1}
                   groups={[
                     { span: groupSpan(PARTY_GROUPS[0]), label: partyLabel },
-                    { span: groupSpan(PARTY_GROUPS[1]), label: kind === "customer" ? "미수금" : "미지급금" },
+                    { span: groupSpan(PARTY_GROUPS[1]), label: text.balanceGroup },
                     { span: groupSpan(PARTY_GROUPS[2]), label: "거래" },
                   ].filter((g) => g.span > 0)}
                 />

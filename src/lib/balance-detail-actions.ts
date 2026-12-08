@@ -1,7 +1,8 @@
 "use server";
 
 import { createClient, getUser } from "@/lib/supabase/server";
-import { getCustomerBalance, getSupplierBalance } from "@/lib/ar-ap";
+import { getCustomerBalance, getSubcontractorBalance, getSupplierBalance } from "@/lib/ar-ap";
+import { PARTY_BALANCE_PAGE, type PartyKind } from "@/lib/party-kind";
 import { canViewPage } from "@/lib/department-page-access";
 
 // 미수금/미지급금현황 오른쪽 상세 패널 — 고른 거래처 한 곳의 연락처·결제조건·미결제 전표(오래된 순)·최근 수금(지급)만 불러온다.
@@ -18,25 +19,35 @@ export type BalanceDetail = {
   payments: { id: string; paidAt: string; amount: number; method: string | null }[];
 };
 
-export async function loadBalanceDetail(kind: "customer" | "supplier", partyId: string): Promise<BalanceDetail | null> {
-  if ((kind !== "customer" && kind !== "supplier") || !partyId || !(await getUser())) return null;
+export async function loadBalanceDetail(kind: PartyKind, partyId: string): Promise<BalanceDetail | null> {
+  if ((kind !== "customer" && kind !== "supplier" && kind !== "subcontractor") || !partyId || !(await getUser())) return null;
   try {
     const supabase = await createClient();
-    if (!(await canViewPage(supabase, kind === "customer" ? "/receivables" : "/payables"))) return null;
-    const table = kind === "customer" ? "customers" : "suppliers";
+    if (!(await canViewPage(supabase, PARTY_BALANCE_PAGE[kind]))) return null;
+    // 하청업체는 대표·결제조건 칸이 없어 담당자·연락처만 읽는다(담당자는 대표 자리에 보인다).
+    const profile =
+      kind === "subcontractor"
+        ? supabase.from("subcontractors").select("contact_name, phone").eq("id", partyId).maybeSingle().then((r) => ({ representativeName: r.data?.contact_name ?? null, phone: r.data?.phone ?? null, paymentTerms: null as string | null }))
+        : supabase
+            .from(kind === "customer" ? "customers" : "suppliers")
+            .select("representative_name, phone, payment_terms")
+            .eq("id", partyId)
+            .maybeSingle()
+            .then((r) => ({ representativeName: r.data?.representative_name ?? null, phone: r.data?.phone ?? null, paymentTerms: r.data?.payment_terms ?? null }));
     const [bal, party] = await Promise.all([
-      kind === "customer" ? getCustomerBalance(supabase, partyId) : getSupplierBalance(supabase, partyId),
-      supabase.from(table).select("representative_name, phone, payment_terms").eq("id", partyId).maybeSingle(),
+      kind === "customer" ? getCustomerBalance(supabase, partyId) : kind === "supplier" ? getSupplierBalance(supabase, partyId) : getSubcontractorBalance(supabase, partyId),
+      profile,
     ]);
-    const total = "totalSales" in bal ? bal.totalSales : bal.totalPurchases;
+    const total = "totalSales" in bal ? bal.totalSales : "totalPurchases" in bal ? bal.totalPurchases : bal.totalFees;
+    const unpaidList = "unpaidOrders" in bal ? bal.unpaidOrders : bal.unpaidSteps;
     return {
-      representativeName: party.data?.representative_name ?? null,
-      phone: party.data?.phone ?? null,
-      paymentTerms: party.data?.payment_terms ?? null,
+      representativeName: party.representativeName,
+      phone: party.phone,
+      paymentTerms: party.paymentTerms,
       total,
       paid: bal.totalPaid,
       balance: bal.balance,
-      unpaid: [...bal.unpaidOrders]
+      unpaid: [...unpaidList]
         .sort((a, b) => a.date.localeCompare(b.date))
         .map((o) => ({ id: o.id, docNo: o.docNo ?? null, date: o.date, outstanding: o.outstanding, daysOverdue: o.daysOverdue })),
       payments: [...bal.payments]
