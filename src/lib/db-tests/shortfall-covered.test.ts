@@ -62,6 +62,31 @@ describe("실사로 정리된 입고 전 출고", () => {
     expect(await list()).toBe(1);
   });
 
+  it("일부만 채운 조정: 남은 부족분만 목록에 나오고, 연결도 그만큼까지만", async () => {
+    const s1 = await sale("2026-10-20", 30);
+    await purchase("2026-12-01", 100);
+    await adjust("2026-12-03", 10); // 부족 30 중 10만 채움
+    const rows = (await h.db.query<{ shortfall: string; sales_order_item_id: string }>(`select * from public.list_unlinked_sale_shortfalls(300, 3650)`)).rows;
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].shortfall)).toBe(20);
+    const lot = (await h.db.query<{ id: string }>(`select id from public.purchase_order_items limit 1`)).rows[0].id;
+    await h.as(h.ids.admin);
+    await expect(h.db.query(`select public.link_sale_shortfall($1, $2, 25)`, [rows[0].sales_order_item_id, lot])).rejects.toThrow(/부족 수량\(20\)/);
+    await h.db.query(`select public.link_sale_shortfall($1, $2, 20)`, [rows[0].sales_order_item_id, lot]);
+    expect(s1).toBeTruthy();
+  });
+
+  it("같은 조정을 여러 출고가 나눠 쓰지 않는다 — 오래된 줄부터 채운다(조정 40 → 30 + 10, 남은 부족 0 + 20)", async () => {
+    await sale("2026-10-20", 30);
+    await sale("2026-10-25", 30);
+    await purchase("2026-12-01", 100);
+    await adjust("2026-12-03", 40);
+    const rows = (await h.db.query<{ shortfall: string; order_date: string }>(`select shortfall, order_date from public.list_unlinked_sale_shortfalls(300, 3650)`)).rows;
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].shortfall)).toBe(20);
+    expect(new Date(rows[0].order_date).toISOString().slice(0, 10)).toBe("2026-10-25");
+  });
+
   it("정합은 실사로 정리된 부족분을 남기지 않고 입고분을 실제 재고에 맞춘다(되살아난 연결 후보 없음)", async () => {
     await sale("2026-10-20", 30);
     await purchase("2026-12-01", 100); // 재고 70, 입고분 100

@@ -54,7 +54,7 @@ export default async function ReconcilePage() {
     // 지금 유효한 정리 기준일(되돌리지 않은 선언 중 가장 늦은 것)
     (supabase as unknown as { from: (t: string) => { select: (c: string) => { is: (c: string, v: null) => { order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: unknown; error: { message: string } | null }> } } } } })
       .from("inventory_settlements")
-      .select("id, cutoff_date, product_count, reduced_quantity, shortfall_lines, ack_rows, created_at")
+      .select("id, cutoff_date, product_count, reduced_quantity, shortfall_lines, ack_rows, created_at, status")
       .is("undone_at", null)
       .order("cutoff_date", { ascending: false })
       .limit(1),
@@ -79,9 +79,9 @@ export default async function ReconcilePage() {
     lotCount: r.lot_count,
     createdAt: r.created_at,
   }));
-  const sRow = ((settleRes.error ? [] : settleRes.data ?? []) as { id: string; cutoff_date: string; product_count: number; reduced_quantity: number | string; shortfall_lines: number; ack_rows: number; created_at: string }[])[0];
+  const sRow = ((settleRes.error ? [] : settleRes.data ?? []) as { id: string; cutoff_date: string; product_count: number; reduced_quantity: number | string; shortfall_lines: number; ack_rows: number; created_at: string; status: string }[])[0];
   const current: CurrentSettlement | null = sRow
-    ? { id: sRow.id, cutoffDate: sRow.cutoff_date, productCount: sRow.product_count, reducedQuantity: Number(sRow.reduced_quantity), shortfallLines: sRow.shortfall_lines, ackRows: sRow.ack_rows, createdAt: sRow.created_at }
+    ? { id: sRow.id, cutoffDate: sRow.cutoff_date, productCount: sRow.product_count, reducedQuantity: Number(sRow.reduced_quantity), shortfallLines: sRow.shortfall_lines, ackRows: sRow.ack_rows, createdAt: sRow.created_at, running: sRow.status === "running" }
     : null;
   const loadFailed = !!prodRes.error;
 

@@ -10900,6 +10900,29 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-subtabs {
   margin-bottom: var(--erp-space-4);
 }
+/* 둘째 줄 탭(같은 묶음 화면: 재고 정리 = 입고 전 출고 | 입고분 정합 | 데이터 점검) — 첫째 줄보다 한 단계 작고 옅게 해서 위아래 두 줄이 똑같은 무게로 겹쳐 보이지 않게 한다 */
+.erp-subtabs-sub {
+  margin-top: calc(-1 * var(--erp-space-2));
+  border-bottom-color: var(--erp-divider);
+}
+.erp-subtabs-sub .erp-subtab {
+  padding: var(--erp-space-2) var(--erp-space-4);
+  font-size: var(--erp-font-sm);
+}
+/* 좁은 화면: 탭이 여러 줄로 꺾이면 줄마다 밑줄이 끊겨 보이므로 한 줄로 두고 옆으로 밀어서 본다 */
+@media (max-width: 640px) {
+  .erp-subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .erp-subtabs::-webkit-scrollbar {
+    display: none;
+  }
+  .erp-subtab {
+    flex: 0 0 auto;
+  }
+}
 
 /* 하단 상세 패널이 접혔을 때(또는 품목 1건) 머리줄 가운데에 나오는 금액 요약 — 열어 보지 않아도 공급가·세액·합계가 보인다 */
 .erp-detail-bottom-sum {
