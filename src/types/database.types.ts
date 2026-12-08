@@ -4628,6 +4628,57 @@ export type Database = {
           },
         ];
       };
+      inventory_settlements: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          is_demo: boolean;
+          cutoff_date: string;
+          prev_settled_until: string | null;
+          product_count: number;
+          reduced_quantity: number;
+          shortfall_lines: number;
+          ack_rows: number;
+          ack_reason: string;
+          created_at: string;
+          created_by: string | null;
+          undone_at: string | null;
+          undone_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          cutoff_date: string;
+          prev_settled_until?: string | null;
+          product_count?: number;
+          reduced_quantity?: number;
+          shortfall_lines?: number;
+          ack_rows?: number;
+          ack_reason: string;
+          created_at?: string;
+          created_by?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          is_demo?: boolean;
+          cutoff_date?: string;
+          prev_settled_until?: string | null;
+          product_count?: number;
+          reduced_quantity?: number;
+          shortfall_lines?: number;
+          ack_rows?: number;
+          ack_reason?: string;
+          created_at?: string;
+          created_by?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Relationships: [];
+      };
       fifo_reconcile_batches: {
         Row: {
           id: string;
@@ -4640,6 +4691,7 @@ export type Database = {
           created_by: string | null;
           undone_at: string | null;
           undone_by: string | null;
+          settlement_id: string | null;
         };
         Insert: {
           id?: string;
@@ -4652,6 +4704,7 @@ export type Database = {
           created_by?: string | null;
           undone_at?: string | null;
           undone_by?: string | null;
+          settlement_id?: string | null;
         };
         Update: {
           id?: string;
@@ -4664,6 +4717,7 @@ export type Database = {
           created_by?: string | null;
           undone_at?: string | null;
           undone_by?: string | null;
+          settlement_id?: string | null;
         };
         Relationships: [];
       };

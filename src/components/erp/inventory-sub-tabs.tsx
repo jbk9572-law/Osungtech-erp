@@ -2,20 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { activeMenuHref } from "@/lib/erp-menu";
+import { activeMenuHref, menuGroupTabs } from "@/lib/erp-menu";
 import { startRouteProgress } from "@/lib/route-progress";
 
-// 재고관리 안의 화면들(현황·일시반출·실사·창고)을 사이드 메뉴에서 따로 찾아 들어가지 않고
-// 같은 틀 안에서 탭으로 오가게 하는 줄(모던 새 틀 전용). 주소는 그대로라 기존 링크·권한·즐겨찾기가 유지된다.
-const TABS = [
-  { label: "재고현황", href: "/inventory" },
-  { label: "일시반출", href: "/inventory/loans" },
-  { label: "재고 실사", href: "/inventory/count" },
-  { label: "입고 전 출고", href: "/inventory/shortfalls" },
-  { label: "입고분 정합", href: "/inventory/reconcile" },
-  { label: "데이터 점검", href: "/inventory/data-check" },
-  { label: "창고", href: "/inventory/warehouses" },
-] as const;
+// 재고관리 안의 화면들을 사이드 메뉴에서 따로 찾아 들어가지 않고 같은 틀 안에서 탭으로 오가게 하는 줄(모던 새 틀 전용).
+// 탭 목록은 트리 메뉴의 "재고관리" 묶음(erp-menu.ts)에서 그대로 뽑는다 — 이름·순서가 트리와 항상 같다(따로 적어 두면 어긋난다는 지적).
+const TABS = menuGroupTabs("재고관리");
 
 export function InventorySubTabs() {
   const pathname = usePathname();

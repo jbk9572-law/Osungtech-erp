@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createHarness, latestFunctionSql, type Harness } from "./pg-harness";
+
+// 정리 기준일(마이그레이션 319) — 관리자가 "이 날 이전 기록은 확정"을 선언하면 ① 전 품목 옛 입고분 정합 ② 기준일 이전 입고 전 출고 목록 제외
+// ③ 데이터 점검 "참고" 항목 확인함(오류 항목은 그대로). 불변 규칙: 재고 수량(입출고 합계) 불변, 입고분 남은수량 = 입고 − 소진 기록, 되돌리면 이전 상태, 관리자만.
+
+let h: Harness;
+let product: string;
+const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+
+beforeEach(async () => {
+  h = await createHarness();
+  product = await h.makeProduct({ name: "모조지", cost: 100 });
+  // 데이터 점검 쪽은 하네스에 없어서 점검 결과(참고 1건 + 오류 1건)를 고정으로 돌려주는 대역을 둔다 — 확인함 처리 규칙만 본다.
+  await h.db.exec(`
+    create table public.data_check_acks (
+      id uuid primary key default gen_random_uuid(), tenant_id uuid not null default public.current_tenant_id(),
+      is_demo boolean not null default false, check_key text not null, row_key text, reason text,
+      created_at timestamptz not null default now(), created_by uuid
+    );
+    create unique index data_check_acks_unique_idx on public.data_check_acks (tenant_id, is_demo, check_key, coalesce(row_key, ''));
+    ${latestFunctionSql("data_check_row_key")}
+    ${latestFunctionSql("data_check_ackable_keys")}
+    create or replace function public.data_check_collect()
+    returns table (c_key text, c_severity text, c_product_id uuid, c_warehouse_id uuid, c_ref_id uuid, c_label text, c_expected numeric, c_actual numeric, c_detail text)
+    language sql as $$
+      select 'cost_zero'::text, 'info'::text, '${product}'::uuid, null::uuid, null::uuid, 'x'::text, 0::numeric, 0::numeric, ''::text
+      union all
+      select 'cache_vs_ledger'::text, 'error'::text, '${product}'::uuid, null::uuid, null::uuid, 'y'::text, 0::numeric, 0::numeric, ''::text
+    $$;
+  `);
+}, 60000);
+
+async function purchase(date: string, quantity: number, unitCost = 150): Promise<string> {
+  const r = await h.db.query<{ id: string }>(
+    `select public.create_purchase_with_items(p_supplier_id => $1, p_warehouse_id => $2, p_purchase_date => $3, p_memo => null, p_created_by => $4, p_items => $5::jsonb) as id`,
+    [h.ids.supplier, h.ids.warehouse, date, h.ids.staff, JSON.stringify([{ productId: product, quantity, unitCost }])],
+  );
+  return r.rows[0].id;
+}
+async function sale(date: string, quantity: number): Promise<string> {
+  const r = await h.db.query<{ id: string }>(
+    `select public.create_sale_with_items(p_customer_id => $1, p_warehouse_id => $2, p_order_date => $3, p_memo => null, p_created_by => $4, p_items => $5::jsonb) as id`,
+    [h.ids.customer, h.ids.warehouse, date, h.ids.staff, JSON.stringify([{ productId: product, quantity, unitPrice: 300 }])],
+  );
+  return r.rows[0].id;
+}
+async function legacyOut(date: string, quantity: number) {
+  await h.db.query(`insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date) values ($1, $2, 'out', $3, 'legacy', $4)`, [product, h.ids.warehouse, quantity, date]);
+}
+const num = async (sql: string, args: unknown[] = []) => Number((await h.db.query<{ v: string }>(sql, args)).rows[0].v);
+const remainingTotal = () => num(`select coalesce(sum(remaining_quantity),0)::text as v from public.purchase_order_items where product_id = $1`, [product]);
+const txNet = () => num(`select coalesce(sum(case when type = 'out' then -abs(quantity) else quantity end),0)::text as v from public.inventory_transactions where product_id = $1`, [product]);
+const shortfallRows = async () => (await h.db.query(`select * from public.list_unlinked_sale_shortfalls(300, 3650)`)).rows.length;
+const invariantBroken = async () =>
+  (await h.db.query(`select poi.id from public.purchase_order_items poi left join public.fifo_consumptions fc on fc.purchase_order_item_id = poi.id group by poi.id, poi.quantity, poi.remaining_quantity having poi.remaining_quantity <> poi.quantity - coalesce(sum(fc.consumed_quantity), 0)`)).rows.length;
+const preview = async (cutoff: string) => (await h.db.query<{ product_count: number; reduced_quantity: string; shortfall_lines: number; ack_rows: number }>(`select * from public.settlement_preview($1)`, [cutoff])).rows[0];
+const apply = (cutoff: string, products: number, qty: number) => h.db.query<{ id: string }>(`select public.apply_settlement($1, $2, $3) as id`, [cutoff, products, qty]);
+const undo = (id: string) => h.db.query(`select public.undo_settlement($1)`, [id]);
+const acks = () => num(`select count(*)::text as v from public.data_check_acks`);
+
+async function legacyScenario() {
+  await purchase("2026-01-10", 100, 0);
+  await purchase("2026-03-01", 50, 200);
+  await legacyOut("2026-04-01", 120);
+}
+
+describe("정리 기준일", () => {
+  it("선언하면 옛 입고분이 정합되고(재고 불변), 되돌리면 원래대로", async () => {
+    await legacyScenario();
+    await h.as(h.ids.admin);
+    const pv = await preview(today());
+    expect(pv.product_count).toBe(1);
+    expect(Number(pv.reduced_quantity)).toBe(120);
+    const res = await apply(today(), 1, 120);
+    expect(await remainingTotal()).toBe(30);
+    expect(await txNet()).toBe(30);
+    expect(await invariantBroken()).toBe(0);
+    expect((await h.db.query<{ d: string }>(`select public.settled_until()::text as d`)).rows[0].d).toBe(today());
+    await undo(res.rows[0].id);
+    expect(await remainingTotal()).toBe(150);
+    expect(await invariantBroken()).toBe(0);
+    expect((await h.db.query<{ d: string | null }>(`select public.settled_until()::text as d`)).rows[0].d).toBeNull();
+  });
+
+  it("기준일 이전 입고 전 출고는 목록에서 빠지고, 그 부족분만큼의 입고분도 정합 대상이 된다(되돌리면 다시 보임)", async () => {
+    await sale("2026-10-20", 30); // 입고 전 출고(14일 밖이라 자동 연결 안 됨)
+    await purchase("2026-12-01", 100);
+    await h.as(h.ids.admin);
+    expect(await shortfallRows()).toBe(1);
+    const pv = await preview(today());
+    expect(pv.shortfall_lines).toBe(1);
+    expect(Number(pv.reduced_quantity)).toBe(30); // 100 − 재고 70 (부족분 30은 닫힌 것)
+    const res = await apply(today(), pv.product_count, Number(pv.reduced_quantity));
+    expect(await shortfallRows()).toBe(0);
+    expect(await remainingTotal()).toBe(70);
+    await undo(res.rows[0].id);
+    expect(await shortfallRows()).toBe(1);
+    expect(await remainingTotal()).toBe(100);
+  });
+
+  it("데이터 점검은 참고 항목만 확인함 처리하고(오류는 그대로), 되돌리면 풀린다", async () => {
+    await legacyScenario();
+    await h.as(h.ids.admin);
+    const res = await apply(today(), 1, 120);
+    expect(await acks()).toBe(1); // cost_zero(참고)만, cache_vs_ledger(오류)는 아님
+    expect(Number((await h.db.query<{ n: string }>(`select ack_rows::text as n from public.inventory_settlements`)).rows[0].n)).toBe(1);
+    await undo(res.rows[0].id);
+    expect(await acks()).toBe(0);
+  });
+
+  it("관리자만, 미래 날짜 불가, 미리보기와 달라지면 거절, 같은/이전 기준일 거절", async () => {
+    await legacyScenario();
+    await h.as(h.ids.staff);
+    await expect(apply(today(), 1, 120)).rejects.toThrow(/관리자만/);
+    await expect(h.db.query(`select * from public.settlement_preview($1)`, [today()])).rejects.toThrow(/관리자만/);
+    await h.as(h.ids.admin);
+    await expect(apply("2999-01-01", 1, 120)).rejects.toThrow(/오늘 이전/);
+    await expect(apply(today(), 1, 99)).rejects.toThrow(/바뀌었습니다/);
+    await apply(today(), 1, 120);
+    await expect(apply(today(), 0, 0)).rejects.toThrow(/이미/);
+  });
+
+  it("정리할 것이 없어도 선언은 되고(0개), 가장 최근 선언만 되돌릴 수 있다", async () => {
+    await h.as(h.ids.admin);
+    const first = await apply("2026-06-01", 0, 0);
+    const second = await apply("2026-07-01", 0, 0);
+    await expect(undo(first.rows[0].id)).rejects.toThrow(/가장 최근/);
+    await undo(second.rows[0].id);
+    expect((await h.db.query<{ d: string }>(`select public.settled_until()::text as d`)).rows[0].d).toBe("2026-06-01");
+    await undo(first.rows[0].id);
+    await expect(undo(first.rows[0].id)).rejects.toThrow(/이미 되돌린/);
+  });
+});

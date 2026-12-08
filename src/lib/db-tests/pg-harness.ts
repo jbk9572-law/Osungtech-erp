@@ -35,6 +35,7 @@ export const FUNCTIONS_UNDER_TEST = [
   "delete_direct_group",
   "direct_group_legacy_candidates",
   "apply_direct_group_legacy",
+  "settled_until",
   "stock_projected_on",
   "list_unlinked_sale_shortfalls",
   "list_link_candidates",
@@ -47,6 +48,11 @@ export const FUNCTIONS_UNDER_TEST = [
   "fifo_reconcile_plan",
   "apply_fifo_reconcile",
   "undo_fifo_reconcile",
+  "settle_data_check_acks",
+  "settle_data_check_unack",
+  "settlement_preview",
+  "apply_settlement",
+  "undo_settlement",
   "ensure_item_kinds",
   "add_item_kind",
   "apply_sale_item_extras",
@@ -306,6 +312,12 @@ export async function createHarness(): Promise<Harness> {
   if (!reconcileTable) throw new Error("마이그레이션 317에서 fifo_reconcile_batches 정의를 찾지 못했습니다.");
   await db.exec(reconcileTable[0]);
   for (const stmt of reconcileSql.match(/alter table public\.fifo_consumptions[\s\S]*?;/g) ?? []) await db.exec(stmt);
+  // 정리 기준일(319) — 선언 표와 정합 묶음의 선언 번호 열을 마이그레이션 파일에서 그대로 읽어 만든다.
+  const settleSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000319_inventory_settlement.sql"), "utf8");
+  const settleTable = settleSql.match(/create table public\.inventory_settlements \([\s\S]*?\n\);/);
+  if (!settleTable) throw new Error("마이그레이션 319에서 inventory_settlements 정의를 찾지 못했습니다.");
+  await db.exec(settleTable[0]);
+  for (const stmt of settleSql.match(/alter table public\.fifo_reconcile_batches[\s\S]*?;/g) ?? []) await db.exec(stmt);
   // 품목 없는 줄의 구분·원가(313) — 구분 표와 줄 열을 마이그레이션 파일에서 그대로 읽어 만든다.
   const kindSql = fs.readFileSync(path.join(MIGRATIONS_DIR, "00000000000313_item_kinds_custom_lines.sql"), "utf8");
   const kindTable = kindSql.match(/create table public\.item_kinds \([\s\S]*?\n\);/);
