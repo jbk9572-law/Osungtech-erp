@@ -102,7 +102,7 @@ export const BACKUP_EXCLUDED_GROUPS: readonly { key: string; label: string; tabl
     label: "창고 이동·일시반출·재고 위치·선입선출 소진 기록",
     tables: [
       "stock_transfers", "stock_transfer_items", "stock_loans", "stock_loan_items", "locations", "inventory_locations",
-      "location_stock_history", "order_item_location_stock", "fifo_consumptions", "fifo_reconcile_batches", "input_formulas", "future_order_checks",
+      "location_stock_history", "order_item_location_stock", "fifo_consumptions", "fifo_reconcile_batches", "inventory_settlements", "input_formulas", "future_order_checks",
     ],
   },
   {

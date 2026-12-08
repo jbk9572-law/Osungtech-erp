@@ -137,11 +137,11 @@ export const MENU_GROUPS: MenuGroup[] = [
       // 빌려줬다가 돌려받는 거래(별도 장부) — 등록은 매출 전표 등록의 "일시반출" 탭, 반납·취소는 이 화면.
       { label: "일시반출 현황", href: "/inventory/loans" },
       { label: "재고 실사", href: "/inventory/count" },
+      // 매입보다 먼저 나간 출고를 입고분과 연결(원가 정리) / 옛 입고분을 실제 재고에 맞춰 정합(정리 기준일 포함) — 위 탭과 같은 목록이다.
+      { label: "입고 전 출고", href: "/inventory/shortfalls" },
+      { label: "입고분 정합", href: "/inventory/reconcile" },
       // 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 20가지를 검사(읽기 전용) — 예전 재고 실사 화면의 "무결성 검사 실행"을 확장해 옮겼다.
       { label: "데이터 점검", href: "/inventory/data-check" },
-      // 매입보다 먼저 나간 출고를 입고분과 연결(원가 정리) — 재고 상단 탭에서 들어간다.
-      { label: "입고 전 출고", href: "/inventory/shortfalls", hidden: true, showAs: "/inventory" },
-      { label: "입고분 정합", href: "/inventory/reconcile", hidden: true, showAs: "/inventory" },
       { label: "QR 자동실사", href: "/inventory/count/scan" },
       { label: "QR 라벨 인쇄", href: "/inventory/qr-labels" },
       { label: "재고 부족 자동 발주 제안", href: "/inventory/reorder-suggestions" },
@@ -390,6 +390,11 @@ function flatten(groups: MenuGroup[]): MenuItem[] {
 }
 
 export const MENU_ITEMS: MenuItem[] = flatten(MENU_GROUPS);
+
+// 한 메뉴 묶음 안의 화면들을 위 탭 줄로 보여 줄 때 쓴다 — 트리 메뉴와 탭이 같은 목록·같은 이름·같은 순서가 되게 메뉴 정의 한 곳에서만 뽑는다(숨김 메뉴는 제외).
+export function menuGroupTabs(groupLabel: string, groups: MenuGroup[] = MENU_GROUPS): { label: string; href: string }[] {
+  return (groups.find((g) => g.label === groupLabel)?.items ?? []).filter((i) => !i.hidden).map((i) => ({ label: i.label, href: i.href }));
+}
 
 // 빠른검색처럼 "지금 이 사람이 실제로 들어갈 수 있는 메뉴"만 보여줘야
 // 하는 곳에서 쓴다. 타이틀바 현재 위치 라벨(labelFor류)은 일부러 이

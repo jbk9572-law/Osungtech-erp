@@ -1,6 +1,7 @@
 import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
+import { SettlementCard, type CurrentSettlement } from "@/components/grid/settlement-card";
 import { ReconcileListA, type ReconcileBatchRow, type ReconcileProductRow } from "@/components/grid/reconcile-list-a";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
@@ -42,7 +43,7 @@ export default async function ReconcilePage() {
   const loose = supabase as unknown as Loose;
   const { isAdmin } = await getCurrentActor(supabase);
 
-  const [prodRes, batchRes] = await Promise.all([
+  const [prodRes, batchRes, settleRes] = await Promise.all([
     loose.rpc("list_fifo_reconcile_products", { p_limit: 200 }),
     loose
       .from("fifo_reconcile_batches")
@@ -51,6 +52,13 @@ export default async function ReconcilePage() {
       .gte("created_at", isoDaysAgo(90))
       .order("created_at", { ascending: false })
       .limit(100),
+    // 지금 유효한 정리 기준일(되돌리지 않은 선언 중 가장 늦은 것)
+    (supabase as unknown as { from: (t: string) => { select: (c: string) => { is: (c: string, v: null) => { order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: unknown; error: { message: string } | null }> } } } } })
+      .from("inventory_settlements")
+      .select("id, cutoff_date, product_count, reduced_quantity, shortfall_lines, ack_rows, created_at")
+      .is("undone_at", null)
+      .order("cutoff_date", { ascending: false })
+      .limit(1),
   ]);
 
   const products: ReconcileProductRow[] = ((prodRes.error ? [] : prodRes.data ?? []) as ProductDb[]).map((r) => ({
@@ -72,6 +80,10 @@ export default async function ReconcilePage() {
     lotCount: r.lot_count,
     createdAt: r.created_at,
   }));
+  const sRow = ((settleRes.error ? [] : settleRes.data ?? []) as { id: string; cutoff_date: string; product_count: number; reduced_quantity: number | string; shortfall_lines: number; ack_rows: number; created_at: string }[])[0];
+  const current: CurrentSettlement | null = sRow
+    ? { id: sRow.id, cutoffDate: sRow.cutoff_date, productCount: sRow.product_count, reducedQuantity: Number(sRow.reduced_quantity), shortfallLines: sRow.shortfall_lines, ackRows: sRow.ack_rows, createdAt: sRow.created_at }
+    : null;
   const loadFailed = !!prodRes.error;
 
   return (
@@ -83,6 +95,7 @@ export default async function ReconcilePage() {
         [정합]하면 그 차이만큼을 <b>오래된 입고분부터</b> 차감합니다. 재고 수량·판매 금액·세금계산서는 바뀌지 않고, 정합은 [되돌리기]로 취소할 수 있습니다. 최근 6개월의 입고 전 출고는 따로 연결해야 하므로 제외됩니다.
       </PageGuide>
       {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+      <SettlementCard current={current} canManage={isAdmin} />
       <ReconcileListA products={products} batches={batches} canManage={isAdmin} />
     </div>
   );
