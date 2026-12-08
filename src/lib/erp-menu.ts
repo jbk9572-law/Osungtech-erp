@@ -36,6 +36,11 @@ export type MenuLeaf = {
   // 안의 항목 몇 개로 들어와 있어서, 그 항목들만 따로 끌 수 있어야
   // 그룹 전체를 껐다 켰다 하던 기존 기능이 안 없어진다.
   featureKey?: string;
+  // 같은 화면 묶음(예: 재고 정리 = 입고 전 출고 | 입고분 정합 | 데이터 점검)을 화면 위 두 번째 탭 줄로 오가게 할 때 쓴다.
+  //  · 대표 항목(보이는 항목)에는 자기 탭 이름(subTabLabel)을, 같은 묶음의 숨김 항목에는 tabLabel 과 showAs(대표 항목 주소)를 적는다.
+  //  · 트리에는 대표 항목 하나만 보이고, 묶음 안 화면은 모두 그 항목이 켜진다.
+  subTabLabel?: string;
+  tabLabel?: string;
 };
 // featureKey가 있는 그룹만 테넌트별로 껐다 켰다 할 수 있다(SaaS 판매용
 // 전환 — 회사마다 쓰는 기능이 다 다르니, 예를 들어 생산 안 하는 유통사는
@@ -43,7 +48,8 @@ export type MenuLeaf = {
 // 없으면 모든 테넌트에서 항상 켜져 있는 핵심 기능으로 취급한다. 실제
 // on/off 값은 DB(tenants.disabled_features, migration 104)에 저장되고,
 // 이 배열은 "무엇을 토글할 수 있는가"라는 카탈로그 역할만 한다.
-export type MenuGroup = { label: string; items: MenuLeaf[]; featureKey?: string };
+// tabbed: true 인 묶음은 소속 화면 어디서나 화면 위에 같은 탭 줄(보이는 항목 전부)이 자동으로 나온다 — 화면마다 탭을 따로 그리지 않는다(menuTabsFor, MenuGroupTabs).
+export type MenuGroup = { label: string; items: MenuLeaf[]; featureKey?: string; tabbed?: boolean };
 
 // 20개였던 대메뉴를 13개로 통폐합했다(사용자 지적: "메뉴가 너무 많다,
 // 상단 가로 메뉴바로 옮기는 것도 검토했지만 13개도 한 줄에 거의 꽉 차서
@@ -125,6 +131,8 @@ export const MENU_GROUPS: MenuGroup[] = [
     items: [
       { label: "입고관리", href: "/purchases" },
       { label: "구매요청", href: "/purchase-requests" },
+      // 재고 부족 품목을 보고 발주를 제안하는 화면 — 재고가 아니라 "사는 일"이라 매입관리에 둔다(재고현황 도구줄 링크에서도 들어간다).
+      { label: "재고 부족 자동 발주 제안", href: "/inventory/reorder-suggestions" },
       { label: "구매 견적요청", href: "/purchase-quote-requests" },
       { label: "공급처관리", href: "/suppliers" },
       { label: "미지급금현황", href: "/payables", hidden: true, showAs: "/suppliers" },
@@ -132,19 +140,20 @@ export const MENU_GROUPS: MenuGroup[] = [
   },
   {
     label: "재고관리",
+    tabbed: true,
     items: [
       { label: "재고현황", href: "/inventory" },
       // 빌려줬다가 돌려받는 거래(별도 장부) — 등록은 매출 전표 등록의 "일시반출" 탭, 반납·취소는 이 화면.
       { label: "일시반출 현황", href: "/inventory/loans" },
-      { label: "재고 실사", href: "/inventory/count" },
-      // 매입보다 먼저 나간 출고를 입고분과 연결(원가 정리) / 옛 입고분을 실제 재고에 맞춰 정합(정리 기준일 포함) — 위 탭과 같은 목록이다.
-      { label: "입고 전 출고", href: "/inventory/shortfalls" },
-      { label: "입고분 정합", href: "/inventory/reconcile" },
-      // 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 20가지를 검사(읽기 전용) — 예전 재고 실사 화면의 "무결성 검사 실행"을 확장해 옮겼다.
-      { label: "데이터 점검", href: "/inventory/data-check" },
-      { label: "QR 자동실사", href: "/inventory/count/scan" },
-      { label: "QR 라벨 인쇄", href: "/inventory/qr-labels" },
-      { label: "재고 부족 자동 발주 제안", href: "/inventory/reorder-suggestions" },
+      // 재고 실사 — QR 자동실사·QR 라벨 인쇄는 실사 도구라 이 안의 두 번째 탭으로 합쳤다(트리·탭이 따로 늘어나던 것 정리).
+      { label: "재고 실사", href: "/inventory/count", subTabLabel: "재고 실사" },
+      { label: "QR 자동실사", href: "/inventory/count/scan", hidden: true, showAs: "/inventory/count", tabLabel: "QR 자동실사" },
+      { label: "QR 라벨 인쇄", href: "/inventory/qr-labels", hidden: true, showAs: "/inventory/count", tabLabel: "QR 라벨 인쇄" },
+      // 재고 정리 — 입고 전 출고 연결 · 옛 입고분 정합(정리 기준일 포함) · 데이터 점검은 한 흐름이다(정리 기준일이 셋 모두에 영향을 준다).
+      // 데이터 점검은 재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 20가지를 검사한다(읽기 전용).
+      { label: "재고 정리", href: "/inventory/shortfalls", subTabLabel: "입고 전 출고" },
+      { label: "입고분 정합", href: "/inventory/reconcile", hidden: true, showAs: "/inventory/shortfalls", tabLabel: "입고분 정합" },
+      { label: "데이터 점검", href: "/inventory/data-check", hidden: true, showAs: "/inventory/shortfalls", tabLabel: "데이터 점검" },
       // 창고 관리(마스터)와 창고 이동(거래 이력)은 원래 메뉴 항목이
       // 따로 있었는데, 사용자가 "두 화면이 단절돼 보인다"고 지적해서
       // 화면 하나("창고")로 묶었다. 데이터/서버 액션/RLS는 그대로 완전히
@@ -391,9 +400,38 @@ function flatten(groups: MenuGroup[]): MenuItem[] {
 
 export const MENU_ITEMS: MenuItem[] = flatten(MENU_GROUPS);
 
-// 한 메뉴 묶음 안의 화면들을 위 탭 줄로 보여 줄 때 쓴다 — 트리 메뉴와 탭이 같은 목록·같은 이름·같은 순서가 되게 메뉴 정의 한 곳에서만 뽑는다(숨김 메뉴는 제외).
-export function menuGroupTabs(groupLabel: string, groups: MenuGroup[] = MENU_GROUPS): { label: string; href: string }[] {
-  return (groups.find((g) => g.label === groupLabel)?.items ?? []).filter((i) => !i.hidden).map((i) => ({ label: i.label, href: i.href }));
+// tabbed 묶음 소속 화면 위에 그릴 탭 줄 — 트리 메뉴 정의 한 곳에서만 뽑는다(트리와 탭이 따로 적혀 어긋난다는 지적).
+//  · top: 묶음의 보이는 항목 전부(트리와 같은 이름·순서). 지금 화면이 속한 항목이 active.
+//  · sub: 지금 항목이 같은 묶음 화면(숨김 항목 + subTabLabel/tabLabel)을 가졌을 때만 두 번째 줄.
+// 묶음 소속이 아니거나 인쇄 화면이면 null — 탭을 안 그린다.
+export type MenuTabs = {
+  top: { label: string; href: string; active: boolean }[];
+  sub: { label: string; href: string; active: boolean }[] | null;
+};
+export function menuTabsFor(pathname: string, groups: MenuGroup[] = MENU_GROUPS): MenuTabs | null {
+  if (/\/print(\/|$)/.test(pathname)) return null;
+  let group: MenuGroup | null = null;
+  let best: MenuLeaf | null = null;
+  for (const g of groups) {
+    for (const i of g.items) {
+      if (pathname !== i.href && !pathname.startsWith(`${i.href}/`)) continue;
+      if (!best || i.href.length > best.href.length) {
+        best = i;
+        group = g;
+      }
+    }
+  }
+  if (!group?.tabbed || !best) return null;
+  const activeTop = best.hidden ? (best.showAs ?? null) : best.href;
+  const visible = group.items.filter((i) => !i.hidden);
+  const top = visible.map((i) => ({ label: i.label, href: i.href, active: i.href === activeTop }));
+  const parent = visible.find((i) => i.href === activeTop);
+  const children = parent ? group.items.filter((i) => i.hidden && i.showAs === parent.href && i.tabLabel) : [];
+  const sub =
+    parent?.subTabLabel && children.length
+      ? [{ label: parent.subTabLabel, href: parent.href }, ...children.map((c) => ({ label: c.tabLabel as string, href: c.href }))].map((t) => ({ ...t, active: t.href === best!.href }))
+      : null;
+  return { top, sub };
 }
 
 // 빠른검색처럼 "지금 이 사람이 실제로 들어갈 수 있는 메뉴"만 보여줘야

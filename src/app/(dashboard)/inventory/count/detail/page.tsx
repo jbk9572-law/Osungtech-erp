@@ -2,7 +2,6 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
-import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { formatKstDateTime } from "@/lib/kst-date";
 import { formatNumber } from "@/lib/format-number";
 import { loadCountSessionDetail, loadCountSessions } from "@/lib/inventory-count-data";
@@ -18,7 +17,6 @@ export default async function InventoryCountDetailPage({ searchParams }: { searc
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/inventory/count" } }} />
       <ListPageHeader title="재고관리 > 재고 실사 > 실사 상세" />
-      <InventorySubTabs />
       {!session ? (
         <p className="erp-grid-empty">해당 실사 기록을 찾을 수 없습니다. <Link href="/inventory/count" className="underline">이력으로 돌아가기</Link></p>
       ) : (

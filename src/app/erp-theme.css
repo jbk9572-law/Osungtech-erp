@@ -7910,7 +7910,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   --erp-grid-cell-px: 10px;
 }
 
-/* 화면 안 탭 줄(InventorySubTabs) — 같은 업무 묶음의 화면을 탭으로 오간다. 활성 탭은 아래 파란 선 */
+/* 화면 안 탭 줄(MenuGroupTabs) — 같은 업무 묶음의 화면을 탭으로 오간다. 활성 탭은 아래 파란 선 */
 /* .erp-subtabs / .erp-subtab 모양은 파일 맨 아래 "탭 메뉴 한 모양(밑줄형)" 공용 규칙 한 곳에서 정한다 */
 
 /* 결재자·참조자 선택기(OrgChartApproverPicker) — 같은 폭의 두 칸: 조직도 | 선택 결과. 기안서·결재선 등록·수정이 같이 쓴다 */
@@ -9136,6 +9136,10 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
    오른쪽 버튼(예: 매출·매입 수정의 "모조지 계산")이 ✕와 겹치지 않게 머리줄 오른쪽에 ✕ 자리를 남긴다(개발헌법 12번: 모달 ✕ 자리 무시 금지). */
 .erp-modal-body:has(.erp-voucher) .erp-page-head {
   padding-right: var(--erp-modal-close-band, 0px);
+}
+/* 제목(h1)을 숨기고 나면 머리줄(.erp-page-head)에 버튼이 하나도 없는 경우 밑줄만 ✕ 높이에 덩그러니 남아 ✕와 겹쳐 보인다(재고 조정 등 입력 모달 13곳 공통) — 비어 있으면 머리줄 자체를 없앤다. */
+.erp-modal-body:has(.erp-voucher) .erp-page-head:not(:has(.erp-page-head-actions)) {
+  display: none;
 }
 
 /* 종이 없는 단순 폼(수금·지급)도 문서 화면과 같은 안쪽 여백으로 — 띠(하단 바)만 가장자리까지 닿는다 */

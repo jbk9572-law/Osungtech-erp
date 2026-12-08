@@ -21,12 +21,12 @@ export type StockTrail = {
 };
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-const byTime = (a: TrailTx, b: TrailTx) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
 export function buildStockTrail(input: TrailTx[], saleDate: string, opts: { before?: number; after?: number } = {}): StockTrail {
   const before = opts.before ?? 8;
   const after = opts.after ?? 5;
-  const txs = [...input].sort(byTime);
+  // 수불부 RPC가 돌려준 순서 그대로 쓴다(같은 날·같은 시각 기록은 그 RPC의 잔량 계산 순서와 같아야 화면 숫자가 맞는다) — 다시 정렬하지 않는다.
+  const txs = input;
   if (!txs.length) return { balanceOnSaleDate: null, rows: [], reasons: ["이 품목·창고의 입출고 기록이 없습니다."] };
 
   const upto = txs.filter((t) => t.date <= saleDate);

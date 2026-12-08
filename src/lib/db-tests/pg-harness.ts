@@ -36,6 +36,7 @@ export const FUNCTIONS_UNDER_TEST = [
   "direct_group_legacy_candidates",
   "apply_direct_group_legacy",
   "settled_until",
+  "shortfall_covered_by_adjustment",
   "stock_projected_on",
   "list_unlinked_sale_shortfalls",
   "list_link_candidates",

@@ -1,3 +1,4 @@
+import { MenuGroupTabs } from "@/components/erp/menu-group-tabs";
 import { layoutCacheKey } from "@/lib/layout-cache";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -182,6 +183,7 @@ export default async function DashboardLayout({
       impersonatingTenantName={impersonatingTenantName}
       modal={modal}
     >
+      <MenuGroupTabs />
       {children}
     </ErpShell>
   );

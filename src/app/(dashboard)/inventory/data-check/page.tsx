@@ -1,4 +1,3 @@
-import { InventorySubTabs } from "@/components/erp/inventory-sub-tabs";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
@@ -87,7 +86,6 @@ export default async function InventoryDataCheckPage() {
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/inventory" } }} />
       <ListPageHeader title="재고관리 > 데이터 점검" />
-      <InventorySubTabs />
       <PageGuide>
         재고·전표·원가·세금계산서·수금/지급 기록이 서로 맞는지 20가지를 검사합니다. 검사는 데이터를 바꾸지 않고(읽기만), 매일 새벽에도 자동으로 돌아 문제가 있을 때만 알려 드립니다.
         &quot;참고&quot;는 오류가 아니라 알아두면 좋은 것입니다. 이 화면의 &quot;정상&quot;은 표에 있는 20가지에 대해서만입니다. 미수금·미지급 잔액은 저장된 값이 없고 전표와 수금·지급에서 매번 계산하므로 어긋날 수 없습니다. 생산 전표·하청 정산·지급결의서는 아직 검사하지 않습니다.

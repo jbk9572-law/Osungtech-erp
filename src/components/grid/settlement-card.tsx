@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/erp/confirm-dialog";
 import { SettingsSection } from "@/components/erp/settings-section";
+import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { FormMessage } from "@/components/form-message";
 import { formatNumber } from "@/lib/format-number";
 import { formatKstDateTime, todayKstStr } from "@/lib/kst-date";
@@ -65,18 +66,22 @@ export function SettlementCard({ current, canManage }: { current: CurrentSettlem
             </div>
             {preview && (
               <>
-                <dl className="erp-detail-side-kv">
-                  <div><dt>정합할 품목</dt><dd>{formatNumber(preview.productCount)}개 · 차감 {formatNumber(preview.reducedQuantity)}</dd></div>
-                  <div><dt>경고에서 빠지는 입고 전 출고</dt><dd>{formatNumber(preview.shortfallLines)}줄</dd></div>
-                  <div><dt>확인함 처리되는 점검 참고 항목</dt><dd>{formatNumber(preview.ackRows)}건</dd></div>
-                </dl>
+                <ListSummaryBar
+                  items={[
+                    { label: "정합할 품목", value: `${formatNumber(preview.productCount)}개 · 차감 ${formatNumber(preview.reducedQuantity)}` },
+                    { label: "경고에서 빠지는 입고 전 출고", value: `${formatNumber(preview.shortfallLines)}줄` },
+                    { label: "확인함 처리되는 점검 참고", value: `${formatNumber(preview.ackRows)}건` },
+                  ]}
+                />
                 <p className="erp-detail-side-note">바뀌지 않는 것: 재고 수량 · 판매 금액 · 세금계산서 · 옛 출고의 원가(임시 원가 그대로). 점검의 오류 항목은 숨기지 않습니다.</p>
                 <label className="erp-u-flex erp-u-items-center erp-u-gap-8 erp-u-wrap">
                   <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} /> 옛 원가는 고쳐지지 않고 확정만 된다는 것을 이해했습니다
                 </label>
-                <button type="button" className="erp-btn erp-btn-primary erp-u-mt-8" disabled={!understood} onClick={() => setConfirmApply(true)}>
-                  기준일 적용
-                </button>
+                <div className="erp-u-flex erp-u-mt-8">
+                  <button type="button" className="erp-btn erp-btn-primary" disabled={!understood} onClick={() => setConfirmApply(true)}>
+                    기준일 적용
+                  </button>
+                </div>
               </>
             )}
           </>
