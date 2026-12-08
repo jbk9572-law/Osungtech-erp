@@ -1,4 +1,12 @@
 import { formatNumber } from "@/lib/format-number";
+import { formatBoxCount } from "@/lib/package-qty";
+
+// 수량 + 단위 + (박스 수) — "100EA(2박스)"처럼 박스 단위를 같이 보여 준다. 포장수량이 없는 품목은 수량만 보인다.
+type BoxProps = { basePackageQty?: number | string | null; packageType?: string | null };
+function withBoxes(n: number, unit: string, { basePackageQty, packageType }: BoxProps): string {
+  const box = formatBoxCount(n, basePackageQty, unit, packageType);
+  return `${formatNumber(n)}${unit}${box ? `(${box})` : ""}`;
+}
 
 // 매출 품목 줄 아래의 재고 계산식 안내 — "재고 900R - 출고 100R = 800R"처럼 계산식 그대로 보여준다.
 // "재고 900"만 보여주면 이 출고를 반영하기 전인지 후인지 헷갈린다는 지적이 있어 식으로 보여주고,
@@ -21,7 +29,9 @@ export function OrderRowStockHint({
   quantity,
   totalQty,
   isReturn,
-}: {
+  basePackageQty,
+  packageType,
+}: BoxProps & {
   stock: number;
   /** 수정 중인 전표가 이미 차감해 둔 수량(되돌려 계산) */
   originalQty: number;
@@ -32,26 +42,21 @@ export function OrderRowStockHint({
   isReturn: boolean;
 }) {
   const { available: availableStock, remaining } = rowStockRemaining({ stock, originalQty, quantity, totalQty, isReturn });
+  const box = { basePackageQty, packageType };
   if (isReturn) {
     return (
       <p className="text-[10.5px] erp-u-danger">
-        재고 {formatNumber(availableStock)}
-        {unit} + 반품 {formatNumber(quantity)}
-        {unit} = {formatNumber(availableStock + quantity)}
-        {unit}
+        재고 {withBoxes(availableStock, unit, box)} + 반품 {withBoxes(quantity, unit, box)} = {withBoxes(availableStock + quantity, unit, box)}
       </p>
     );
   }
   const short = remaining < 0;
   return (
     <p className="text-[10.5px]" style={{ color: short ? "var(--erp-danger)" : "var(--erp-primary)" }}>
-      재고 {formatNumber(availableStock)}
-      {unit} - 출고 {formatNumber(quantity)}
-      {unit}
-      {totalQty !== quantity && ` (합계 ${formatNumber(totalQty)}${unit})`}
+      재고 {withBoxes(availableStock, unit, box)} - 출고 {withBoxes(quantity, unit, box)}
+      {totalQty !== quantity && ` (합계 ${withBoxes(totalQty, unit, box)})`}
       {" = "}
-      {formatNumber(remaining)}
-      {unit}
+      {withBoxes(remaining, unit, box)}
       {short && " (부족)"}
     </p>
   );
@@ -59,14 +64,15 @@ export function OrderRowStockHint({
 
 // 전표 표의 "재고 확인" 칸(voucherLayout 테마) — 위 안내문과 같은 계산을 점 + 한 줄로 보여준다.
 // 부족(빨강) / 여유(초록) / 반품은 늘어나는 수량(파랑). 품목이 없으면 비워 둔다.
-export function OrderRowStockCell({ stock, originalQty, unit, quantity, totalQty, isReturn }: {
+export function OrderRowStockCell({ stock, originalQty, unit, quantity, totalQty, isReturn, basePackageQty, packageType }: BoxProps & {
   stock: number; originalQty: number; unit: string; quantity: number; totalQty: number; isReturn: boolean;
 }) {
-  if (isReturn) return <span className="erp-stock-cell erp-stock-cell-info">+{formatNumber(quantity)}{unit} 입고</span>;
+  const box = { basePackageQty, packageType };
+  if (isReturn) return <span className="erp-stock-cell erp-stock-cell-info">+{withBoxes(quantity, unit, box)} 입고</span>;
   const { remaining } = rowStockRemaining({ stock, originalQty, quantity, totalQty, isReturn });
   return remaining < 0 ? (
-    <span className="erp-stock-cell erp-stock-cell-danger">{formatNumber(remaining)}{unit} 부족</span>
+    <span className="erp-stock-cell erp-stock-cell-danger">{withBoxes(remaining, unit, box)} 부족</span>
   ) : (
-    <span className="erp-stock-cell erp-stock-cell-ok">{formatNumber(remaining)}{unit} 여유</span>
+    <span className="erp-stock-cell erp-stock-cell-ok">{withBoxes(remaining, unit, box)} 여유</span>
   );
 }

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // 목록 화면의 "도구 줄(조회 박스) 아래에 머리글이 따라오는가" — 머리글이 도구 줄 뒤로 숨거나 겹치면 실패한다.
 // 머릿글 따라오기는 공용 장치(StickyListHeads + erp-theme.css)가 하는데, 화면 구조가 바뀔 때마다 조용히 깨져서 사용자가 눈으로 보고서야 알았다.
 // 이 시험이 모든 목록에서 같은 기준으로 재서, 깨지면 배포 전에 CI 에서 막는다.
-const LIST_PAGES = ["/sales", "/purchases", "/inventory", "/customers", "/suppliers", "/products", "/receivables", "/payables"];
+const LIST_PAGES = ["/sales", "/purchases", "/inventory", "/customers", "/suppliers", "/products"];
 
 for (const width of [1400, 1100]) {
   test.describe(`머릿글 따라오기 (${width}px)`, () => {

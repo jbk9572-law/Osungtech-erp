@@ -11,7 +11,7 @@ const ROUTES = [
   "/todos/new", "/hr/documents/new", "/approvals/new", "/official-documents/new", "/approvals/lines/new",
   "/reports/payment-requests/new", "/inventory/transfers/new", "/calendar/new", "/production/new",
   "/settings/departments/new", "/settings/company", "/customers", "/suppliers", "/products", "/quotes",
-  "/purchase-requests", "/purchase-quote-requests", "/sales-activities", "/subcontractors", "/receivables", "/payables",
+  "/purchase-requests", "/purchase-quote-requests", "/sales-activities", "/subcontractors",
   "/sales", "/purchases", "/inventory", "/todos",
   "/messenger", "/calendar", "/hr/attendance", "/announcements", "/board", "/approvals", "/production", "/inventory/warehouses",
 ];

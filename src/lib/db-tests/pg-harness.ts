@@ -41,6 +41,7 @@ export const FUNCTIONS_UNDER_TEST = [
   "recompute_sale_item_cost",
   "link_sale_shortfall",
   "unlink_sale_shortfall",
+  "fifo_reconcile_real_shortfall",
   "fifo_reconcile_excess",
   "list_fifo_reconcile_products",
   "fifo_reconcile_plan",
