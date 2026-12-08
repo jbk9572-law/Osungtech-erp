@@ -12,7 +12,7 @@ export const RESTRICTABLE_PAGES: { pageKey: string; label: string }[] = [
   { pageKey: "/receivables", label: "출고처 잔액·연체 정보 보기(미수금)" },
   { pageKey: "/payables", label: "공급처 잔액·연체 정보 보기(미지급금)" },
   { pageKey: "/subcontractors", label: "하청업체관리" },
-  { pageKey: "/subcontractor-payables", label: "외주비정산" },
+  { pageKey: "/subcontractor-payables", label: "하청업체 잔액 정보 보기(외주비 미정산)" },
 ];
 
 // 미수금현황/하청업체관리처럼 여러 화면이 같이 쓰는 원천 테이블

@@ -1,20 +1,21 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows, fetchLimitedRows, selectInChunks } from "@/lib/fetch-all-rows";
 import { matchesSearch } from "@/lib/search-match";
-import { getAllCustomerBalances, getAllSupplierBalances, daysSince, type PartyBalance } from "@/lib/ar-ap";
+import { getAllCustomerBalances, getAllSubcontractorBalances, getAllSupplierBalances, daysSince, type PartyBalance } from "@/lib/ar-ap";
+import { PARTY_BALANCE_PAGE, PARTY_KIND_TEXT, type PartyKind } from "@/lib/party-kind";
 import { kstDateStrOffset } from "@/lib/kst-date";
 import { fetchCustomerLastOrderDates, fetchSupplierLastOrderDates } from "@/lib/party-last-order";
 import { PartyPageA } from "@/components/grid/party-page-a";
 import { canViewPage } from "@/lib/department-page-access";
 import { bulkDeleteCustomers } from "@/app/(dashboard)/customers/actions";
 import { bulkDeleteSuppliers } from "@/app/(dashboard)/suppliers/actions";
+import { bulkDeleteSubcontractors } from "@/app/(dashboard)/subcontractors/actions";
 import type { PartyListRow } from "@/components/grid/party-list-a";
 
 const DEFAULT_LIST_LIMIT = 300;
 const LIST_LIMIT_STEP = 300;
 
-type PartyKind = "customer" | "supplier";
-// 거래처·공급처가 목록에서 쓰는 칸만 모은 공통 모양(코드 칸 이름만 테이블마다 다르다)
+// 거래처·공급처·하청업체가 목록에서 쓰는 칸만 모은 공통 모양(코드 칸 이름만 테이블마다 다르다)
 type PartyDbRow = {
   id: string;
   code: string | null;
@@ -31,10 +32,7 @@ type PartyDbRow = {
 
 const KIND = {
   customer: {
-    partyLabel: "거래처",
-    balanceLabel: "미수 잔액",
     listPath: "/customers",
-    balancePath: "/receivables",
     title: "거래처관리 > 출고처관리",
     placeholder: "업체명, 사업자번호, 담당자 검색",
     deleteWarning: "관련 매출 내역이 있는 거래처는 삭제되지 않습니다.",
@@ -42,26 +40,31 @@ const KIND = {
     excel: "/api/customers/export",
   },
   supplier: {
-    partyLabel: "공급처",
-    balanceLabel: "미지급 잔액",
     listPath: "/suppliers",
-    balancePath: "/payables",
     title: "거래처관리 > 공급처관리",
     placeholder: "업체명, 사업자번호, 담당자 검색",
     deleteWarning: "관련 매입 내역이 있는 공급처는 삭제되지 않습니다.",
     empty: "조건에 맞는 공급처가 없습니다.",
     excel: undefined,
   },
+  subcontractor: {
+    listPath: "/subcontractors",
+    title: "생산관리 > 하청업체관리",
+    placeholder: "업체명, 담당자, 연락처 검색",
+    deleteWarning: "발급된 포털 계정도 함께 삭제됩니다.",
+    empty: "조건에 맞는 업체가 없습니다.",
+    excel: "/api/subcontractor-payables/export",
+  },
 } as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-// 거래처/공급처 한 줄을 공통 모양으로 — select("*")라 칸 이름만 맞춰 준다.
+// 거래처/공급처/하청업체 한 줄을 공통 모양으로 — 칸 이름만 맞춰 준다(하청업체는 없는 칸이 비어 있다).
 function toDbRow(kind: PartyKind, r: Record<string, unknown>): PartyDbRow {
   const s = (k: string) => (r[k] as string | null | undefined) ?? null;
   return {
     id: r.id as string,
-    code: s(kind === "customer" ? "customer_code" : "supplier_code"),
+    code: kind === "subcontractor" ? null : s(kind === "customer" ? "customer_code" : "supplier_code"),
     name: r.name as string,
     business_number: s("business_number"),
     contact_name: s("contact_name"),
@@ -75,11 +78,13 @@ function toDbRow(kind: PartyKind, r: Record<string, unknown>): PartyDbRow {
 }
 
 async function fetchParties(supabase: Supabase, kind: PartyKind, opts: { all: true } | { limit: number } | { ids: string[] }) {
-  const table = kind === "customer" ? "customers" : "suppliers";
-  const base = () => supabase.from(table).select("*").order("created_at", { ascending: false });
+  const table = kind === "customer" ? "customers" : kind === "supplier" ? "suppliers" : "subcontractors";
+  // 하청업체는 포털 계정 같은 민감한 칸이 있어 목록에 쓰는 칸만 읽는다.
+  const columns = kind === "subcontractor" ? "id, name, contact_name, phone" : "*";
+  const base = () => supabase.from(table).select(columns as "*").order("created_at", { ascending: false });
   if ("ids" in opts) {
     // 잔액이 있는 거래처만 id로 가져온다 — 최근 등록순 상한(limit)에 걸려 오래된 거래처가 빠지지 않게(id 목록은 공용 헬퍼가 나눠 묻는다).
-    const { data, error } = await selectInChunks<Record<string, unknown>, string>(opts.ids, (chunk) => supabase.from(table).select("*").in("id", chunk));
+    const { data, error } = await selectInChunks<Record<string, unknown>, string>(opts.ids, (chunk) => supabase.from(table).select(columns as "*").in("id", chunk));
     if (error) throw new Error(error.message);
     return { rows: data.map((r) => toDbRow(kind, r)), hasMore: false };
   }
@@ -102,16 +107,18 @@ export async function PartyListScreen({
   searchParams: Promise<{ q?: string; limit?: string; filter?: string }>;
 }) {
   const cfg = KIND[kind];
+  const text = PARTY_KIND_TEXT[kind];
   const { q, limit: limitParam, filter: filterParam } = await searchParams;
   const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
   const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_LIST_LIMIT;
   const keyword = q?.trim().toLowerCase();
   const supabase = await createClient();
-  const showBalance = await canViewPage(supabase, cfg.balancePath);
+  const showBalance = await canViewPage(supabase, PARTY_BALANCE_PAGE[kind]);
   const initialFilter = showBalance && (filterParam === "balance" || filterParam === "overdue") ? filterParam : "all";
 
   // 잔액(미수/미지급)은 보조 정보라 실패해도 목록은 뜬다.
-  const loadBalances = (): Promise<PartyBalance[]> => (kind === "customer" ? getAllCustomerBalances(supabase) : getAllSupplierBalances(supabase));
+  const loadBalances = (): Promise<PartyBalance[]> =>
+    kind === "customer" ? getAllCustomerBalances(supabase) : kind === "supplier" ? getAllSupplierBalances(supabase) : getAllSubcontractorBalances(supabase);
   const balances = showBalance ? await loadBalances().catch(() => [] as PartyBalance[]) : [];
   const balanceMap = new Map(balances.map((b) => [b.id, b]));
 
@@ -126,7 +133,9 @@ export async function PartyListScreen({
     parties = parties.filter((c) => matchesSearch(keyword, c.name, c.business_number, c.contact_name, c.phone, c.email, c.representative_name, c.address, c.notes));
   }
 
-  const lastOrderMap = await (kind === "customer" ? fetchCustomerLastOrderDates : fetchSupplierLastOrderDates)(supabase, parties.map((x) => x.id));
+  // 하청업체는 "최근 거래일"을 계산하지 않는다(전표가 아니라 공정 단계라 기준이 다르다) — 빈 값.
+  const lastOrderMap =
+    kind === "subcontractor" ? new Map<string, string>() : await (kind === "customer" ? fetchCustomerLastOrderDates : fetchSupplierLastOrderDates)(supabase, parties.map((x) => x.id));
   const rows: PartyListRow[] = parties.map((c) => {
     const b = balanceMap.get(c.id);
     return {
@@ -168,10 +177,10 @@ export async function PartyListScreen({
       hasMore={found.hasMore}
       moreHref={`${currentPath}?${moreParams.toString()}`}
       moreStep={LIST_LIMIT_STEP}
-      partyLabel={cfg.partyLabel}
-      balanceLabel={cfg.balanceLabel}
+      partyLabel={text.partyLabel}
+      balanceLabel={text.balanceLabel}
       searchPlaceholder={cfg.placeholder}
-      bulkDeleteAction={kind === "customer" ? bulkDeleteCustomers : bulkDeleteSuppliers}
+      bulkDeleteAction={kind === "customer" ? bulkDeleteCustomers : kind === "supplier" ? bulkDeleteSuppliers : bulkDeleteSubcontractors}
       warningText={cfg.deleteWarning}
       emptyMessage={cfg.empty}
     />
