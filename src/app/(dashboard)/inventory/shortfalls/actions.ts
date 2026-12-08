@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { toFriendlyDbErrorMessage } from "@/lib/db-error-message";
 import { isUuid } from "@/lib/is-uuid";
+import { buildStockTrail, type TrailTx } from "@/lib/stock-trail";
+import { resolveInventoryReferences, TX_KIND_BADGE, kindOfPlainTx } from "@/lib/inventory-reference";
 
 // 생성된 DB 타입에 아직 없는 새 함수(마이그레이션 311) — 이 파일에서만 타입 없이 부른다.
 type RpcResult = { data: unknown; error: { message: string } | null };
@@ -75,4 +77,49 @@ export async function unlinkShortfall(historyId: string): Promise<LinkResult> {
   revalidatePath("/inventory/shortfalls");
   revalidatePath("/inventory");
   return { success: "연결을 해제했습니다. 원가가 임시 원가로 돌아갔습니다." };
+}
+
+export type StockTrailView = {
+  balanceOnSaleDate: number | null;
+  reasons: string[];
+  rows: { id: string; date: string; kindLabel: string; quantity: number; balanceAfter: number; afterSale: boolean }[];
+};
+
+// "그날 재고 계산 내역" — 한 출고 줄의 품목·창고 입출고 기록 흐름(출고일 전·후 몇 줄)과 부족했던 이유. 읽기만 하며 회사 격리·권한은 DB(RLS)가 지킨다.
+// 클릭한 한 줄 분량만 불러온다(응답속도 기준). 잔량은 수불부와 같은 RPC(get_product_ledger_rows)가 계산한다.
+export async function loadStockTrail(salesOrderItemId: string): Promise<StockTrailView | null> {
+  if (!(await getUser()) || !isUuid(salesOrderItemId)) return null;
+  try {
+    const supabase = await createClient();
+    const { data: item } = await supabase
+      .from("sales_order_items")
+      .select("product_id, sales_orders(order_date, warehouse_id)")
+      .eq("id", salesOrderItemId)
+      .maybeSingle();
+    const order = item?.sales_orders as { order_date: string; warehouse_id: string | null } | null | undefined;
+    if (!item?.product_id || !order) return null;
+    const { data: product } = await supabase.from("products").select("parent_product_id").eq("id", item.product_id).maybeSingle();
+    const lotProductId = product?.parent_product_id ?? item.product_id; // 재고 기록은 모품목 기준
+    const { data: rows, error } = await supabase.rpc("get_product_ledger_rows", {
+      p_product_id: lotProductId,
+      p_warehouse_id: order.warehouse_id,
+      p_to: new Date(Date.parse(order.order_date) + 120 * 86400000).toISOString().slice(0, 10),
+    });
+    if (error) return null;
+    const txs: TrailTx[] = (rows ?? []).map((r) => ({
+      id: r.id, date: r.transaction_date.slice(0, 10), createdAt: r.created_at, type: r.type, quantity: Number(r.quantity), reference: r.reference, balanceAfter: Number(r.balance_after),
+    }));
+    const trail = buildStockTrail(txs, order.order_date.slice(0, 10));
+    const refInfo = await resolveInventoryReferences(supabase, trail.rows.map((t) => t.reference));
+    return {
+      balanceOnSaleDate: trail.balanceOnSaleDate,
+      reasons: trail.reasons,
+      rows: trail.rows.map((t) => {
+        const kind = (t.reference ? refInfo.get(t.reference)?.kind : undefined) ?? kindOfPlainTx(t.type);
+        return { id: t.id, date: t.date, kindLabel: TX_KIND_BADGE[kind].label, quantity: t.type === "out" ? -Math.abs(t.quantity) : t.quantity, balanceAfter: t.balanceAfter, afterSale: t.afterSale };
+      }),
+    };
+  } catch {
+    return null;
+  }
 }

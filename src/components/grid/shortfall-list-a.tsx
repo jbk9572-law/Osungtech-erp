@@ -12,7 +12,7 @@ import { useSideSplit } from "@/lib/erp-theme-features";
 import { formatNumber } from "@/lib/format-number";
 import { formatKstDateTime } from "@/lib/kst-date";
 import { useRowDetail } from "@/lib/use-row-detail";
-import { linkShortfall, loadLinkCandidates, unlinkShortfall, type LinkCandidate } from "@/app/(dashboard)/inventory/shortfalls/actions";
+import { linkShortfall, loadLinkCandidates, loadStockTrail, unlinkShortfall, type LinkCandidate, type StockTrailView } from "@/app/(dashboard)/inventory/shortfalls/actions";
 
 export type ShortfallRow = {
   itemId: string;
@@ -209,6 +209,7 @@ export function ShortfallListA({ shortfalls, linked, canManage }: { shortfalls: 
 
 function ShortfallPanel({ row, canManage }: { row: ShortfallRow | null; canManage: boolean }) {
   const { data: candidates, loading } = useRowDetail<LinkCandidate[]>(row?.itemId ?? null, loadLinkCandidates);
+  const { data: trail, loading: trailLoading } = useRowDetail<StockTrailView>(row?.itemId ?? null, loadStockTrail);
   const [pick, setPick] = useState<string | null>(null);
   const [qtyText, setQtyText] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -239,9 +240,34 @@ function ShortfallPanel({ row, canManage }: { row: ShortfallRow | null; canManag
     kv: [
       { label: "출고 수량", value: formatNumber(row.quantity) },
       { label: "지금 원가", value: `${formatNumber(row.unitCost)} (임시)` },
+      ...(trail?.balanceOnSaleDate != null ? [{ label: "출고일 재고", value: formatNumber(trail.balanceOnSaleDate) }] : []),
+    ],
+    // 그날 재고 계산 — 왜 입고 전 출고로 잡혔는지(처음 재고를 입고로 안 잡았나, 실사·매입이 출고일 뒤에 들어왔나)를 입출고 기록 흐름으로 보여 준다.
+    sections: [
+      {
+        heading: "그날 재고 계산 (이 품목·창고 입출고)",
+        rows: (trail?.rows ?? []).map((t) => ({
+          left: `${t.afterSale ? "뒤 " : ""}${md(t.date)} ${t.kindLabel}`,
+          mid: formatNumber(t.quantity),
+          right: formatNumber(t.balanceAfter),
+          tone: t.afterSale ? ("warn" as const) : t.balanceAfter < 0 ? ("danger" as const) : undefined,
+        })),
+        emptyText: trailLoading ? "불러오는 중…" : "입출고 기록을 불러오지 못했습니다.",
+      },
     ],
     extra: (
       <div className="erp-detail-side-sec">
+        {trail && trail.reasons.length > 0 && (
+          <>
+            <h4>왜 입고 전 출고로 잡혔나</h4>
+            {trail.reasons.map((r) => (
+              <p key={r} className="erp-detail-side-note">
+                {r}
+              </p>
+            ))}
+            <p className="erp-detail-side-note">표는 왼쪽부터 날짜·구분 / 수량 / 그 기록 뒤 재고입니다. ‘뒤’는 출고일 이후 기록입니다.</p>
+          </>
+        )}
         <h4>연결할 입고분</h4>
         {loading && <p className="erp-detail-side-note">불러오는 중…</p>}
         {!loading && !list.length && <p className="erp-detail-side-note">연결할 입고분이 없습니다. 출고일 앞뒤로 등록된 매입이 생기면 여기에 나옵니다.</p>}
