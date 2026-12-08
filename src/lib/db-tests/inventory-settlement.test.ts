@@ -54,7 +54,13 @@ const txNet = () => num(`select coalesce(sum(case when type = 'out' then -abs(qu
 const shortfallRows = async () => (await h.db.query(`select * from public.list_unlinked_sale_shortfalls(300, 3650)`)).rows.length;
 const invariantBroken = async () =>
   (await h.db.query(`select poi.id from public.purchase_order_items poi left join public.fifo_consumptions fc on fc.purchase_order_item_id = poi.id group by poi.id, poi.quantity, poi.remaining_quantity having poi.remaining_quantity <> poi.quantity - coalesce(sum(fc.consumed_quantity), 0)`)).rows.length;
-const preview = async (cutoff: string) => (await h.db.query<{ product_count: number; reduced_quantity: string; shortfall_lines: number; ack_rows: number }>(`select * from public.settlement_preview($1)`, [cutoff])).rows[0];
+// 화면은 미리보기를 요청 3개로 나눠 부른다(정합 / 입고 전 출고 수 / 점검 참고 수) — 요청마다 따로 시간 제한을 받게.
+const preview = async (cutoff: string) => {
+  const pv = (await h.db.query<{ product_count: number; reduced_quantity: string }>(`select * from public.settlement_preview($1)`, [cutoff])).rows[0];
+  const sf = await num(`select public.settlement_shortfall_count($1)::text as v`, [cutoff]);
+  const ack = await num(`select public.settle_data_check_acks('preview', false)::text as v`);
+  return { product_count: pv.product_count, reduced_quantity: pv.reduced_quantity, shortfall_lines: sf, ack_rows: ack };
+};
 // 화면이 부르는 3단계(시작 → 품목별 정합 → 마무리)를 그대로 한다.
 const begin = (cutoff: string, products: number, qty: number) => h.db.query<{ id: string }>(`select public.begin_settlement($1, $2, $3) as id`, [cutoff, products, qty]);
 const reconcileAll = async (id: string, limit = 100000) => {

@@ -37,7 +37,8 @@ type Filter = "need" | "done";
 const ymd = (d: string | null) => (d ? d.slice(2).replace(/-/g, ".") : "-");
 const rowKey = (r: ReconcileProductRow) => `${r.productId}|${r.excess}`;
 
-export function ReconcileListA({ products, batches, canManage }: { products: ReconcileProductRow[]; batches: ReconcileBatchRow[]; canManage: boolean }) {
+// failed: 목록을 불러오지 못했을 때 — 0건·"정합할 품목이 없습니다"로 보이면 "다 맞다"로 오해하므로 건수를 -로, 빈 목록 문구를 실패 안내로 바꾼다.
+export function ReconcileListA({ products, batches, canManage, failed = false }: { products: ReconcileProductRow[]; batches: ReconcileBatchRow[]; canManage: boolean; failed?: boolean }) {
   const sideSplit = useSideSplit();
   const [filter, setFilter] = useState<Filter>("need");
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function ReconcileListA({ products, batches, canManage }: { products: Rec
           {filters.map((f) => (
             <button key={f.key} type="button" onClick={() => { setFilter(f.key); setActiveId(null); }} className={`erp-date-preset-btn${filter === f.key ? " active" : ""}`}>
               {f.label}
-              <b className="erp-date-preset-count">{formatNumber(f.count)}</b>
+              <b className="erp-date-preset-count">{failed ? "-" : formatNumber(f.count)}</b>
             </button>
           ))}
         </div>
@@ -131,7 +132,7 @@ export function ReconcileListA({ products, batches, canManage }: { products: Rec
                   {!products.length && (
                     <tr>
                       <td colSpan={5} className="erp-grid-empty">
-                        정합할 품목이 없습니다. 입고분 남은 수량이 실제 재고와 맞습니다.
+                        {failed ? "목록을 불러오지 못해 비어 보입니다 — 새로고침하거나 잠시 뒤 다시 열어 주세요." : "정합할 품목이 없습니다. 입고분 남은 수량이 실제 재고와 맞습니다."}
                       </td>
                     </tr>
                   )}

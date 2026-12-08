@@ -92,9 +92,9 @@ export default async function ReconcilePage() {
         예전(선입선출 도입 전)에 판 수량은 입고분 남은 수량에서 빠지지 않아, <b>입고분 남은 합계가 실제 재고보다 많은 품목</b>이 있습니다. [정합]하면 그 차이를 오래된 입고분부터 차감합니다.
         재고 수량·판매 금액·세금계산서는 바뀌지 않고 [되돌리기]로 취소할 수 있습니다. 한 번에 정리하려면 위 <b>정리 기준일</b>을 쓰세요.
       </PageGuide>
-      {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+      {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다{prodRes.error ? `: ${prodRes.error.message}` : ""}. 잠시 뒤 다시 열어 주세요.</p>}
       <SettlementCard current={current} canManage={isAdmin} />
-      <ReconcileListA products={products} batches={batches} canManage={isAdmin} />
+      <ReconcileListA products={products} batches={batches} canManage={isAdmin} failed={loadFailed} />
     </div>
   );
 }

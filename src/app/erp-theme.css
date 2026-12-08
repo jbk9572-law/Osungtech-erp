@@ -10122,6 +10122,15 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   border-radius: var(--erp-radius-xl);
 }
 
+/* 설정 카드를 설정 화면 묶음(.erp-settings-page) 밖에서 단독으로 쓰면 바로 아래 요소와 붙어 보인다(정리 기준일 카드 아래 탭이 달라붙던 문제) —
+   카드가 스스로 아래 간격을 갖고, 묶음 안에서는 묶음의 gap 이 간격을 정하므로 0 으로 되돌린다. */
+.erp-settings-card {
+  margin-bottom: var(--erp-space-4);
+}
+.erp-settings-page > .erp-settings-card {
+  margin-bottom: 0;
+}
+
 .erp-chrome-modern .erp-settings-card-head {
   margin: calc(-1 * var(--erp-space-4)) calc(-1 * var(--erp-space-4)) var(--erp-space-4);
   padding: var(--erp-space-2) var(--erp-space-4);

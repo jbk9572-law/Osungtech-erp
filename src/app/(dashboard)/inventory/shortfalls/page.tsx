@@ -93,7 +93,7 @@ export default async function ShortfallsPage() {
         그 출고일에 재고가 실제로 모자랐던 최근 6개월 출고만 보입니다. 매입일 앞뒤 14일 안의 출고는 매입을 등록할 때 자동으로 연결되므로, 여기에는 그 밖의 출고가 나옵니다.
       </PageGuide>
       {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
-      <ShortfallListA shortfalls={shortfalls} linked={linked} canManage={isManagerOrAdmin} />
+      <ShortfallListA shortfalls={shortfalls} linked={linked} canManage={isManagerOrAdmin} failed={loadFailed} />
     </div>
   );
 }
