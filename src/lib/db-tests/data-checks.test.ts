@@ -260,6 +260,19 @@ describe("일부러 망가뜨리면 그 항목이 잡힌다 (미탐 없음)", ()
     expect(f[0].c_detail).toContain("삭제된 전표");
   });
 
+  it("3 삭제된 전표 기록: 그 뒤에 재고실사(확정 수량)가 있으면 점검에서 자동으로 빠진다 — 실사가 더 앞이면 그대로 남는다(324)", async () => {
+    const id = await createPurchase("2026-12-01", 100);
+    await deletePurchase(id);
+    await h.db.exec(`delete from public.inventory_transactions where reference = 'purchase_order_reversal:${id}'`);
+    const count = (date: string) => h.db.exec(`
+      insert into public.inventory_transactions (product_id, warehouse_id, type, quantity, reference, transaction_date, counted_absolute_quantity, created_at)
+      values ('${product}', '${h.ids.warehouse}', 'adjustment', 5, 'stock_count:${date}T00:00:00Z', '${date}', 105, now() + interval '1 minute')`);
+    await count("2026-11-01"); // 기록(12-01)보다 앞선 실사 — 그 기록을 흡수하지 못한다
+    expect((await collect()).filter((x) => x.c_key === "order_net")).toHaveLength(1);
+    await count("2026-12-09"); // 기록 뒤의 실사 — 이미 실사로 맞춰진 것
+    expect((await collect()).filter((x) => x.c_key === "order_net")).toEqual([]);
+  });
+
   it("3 전표 수량과 기록 합계가 다름", async () => {
     await createPurchase("2026-12-01", 100);
     const id = await createSale("2026-12-05", 10);

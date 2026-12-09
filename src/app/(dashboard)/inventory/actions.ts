@@ -2,6 +2,7 @@
 
 import { selectInChunks } from "@/lib/fetch-all-rows";
 import { isSaneNumber, MAX_SANE_QUANTITY } from "@/lib/form-number";
+import { countAdjustmentRow, loadWarehouseCountDeltas } from "@/lib/inventory-count-write";
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import type { FormState } from "@/components/form-message";
@@ -160,29 +161,13 @@ export async function submitStockCount(
   // 잔량"을 기준으로 정확히 계산되게 한다.
   // "지금까지의 전부"를 포함해야 하므로 p_before는 오늘보다 확실히 뒤인
   // 시점(내일)으로 둔다 — 오늘 날짜로 등록된 거래까지 전부 포함시키기 위함.
-  const tomorrowIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  const trueBalanceByProduct = new Map<string, number>();
-  const balanceFailed: string[] = [];
-  await Promise.all(
-    plainCandidates.map(async (r) => {
-      const { data, error: balanceError } = await supabase.rpc("get_ledger_opening_balance", {
-        p_product_id: r.productId,
-        p_warehouse_id: warehouseId,
-        p_before: tomorrowIso,
-      });
-      if (balanceError) {
-        console.error("원장 잔량 조회 실패:", balanceError.message);
-        balanceFailed.push(r.productId);
-        return;
-      }
-      trueBalanceByProduct.set(r.productId, Number(data ?? 0));
-    }),
+  // 잔량을 못 읽은 품목을 0으로 보고 저장하면 실사 수량이 그대로 입고로 기록된다(감사에서 발견) — 하나라도 실패하면 저장하지 않는다(공용 함수가 error 로 돌려준다).
+  const plainDeltas = await loadWarehouseCountDeltas(
+    supabase,
+    warehouseId,
+    plainCandidates.map((r) => ({ productId: r.productId, countedQuantity: r.countedQuantity })),
   );
-
-  // 잔량을 못 읽은 품목을 0으로 보고 저장하면 실사 수량이 그대로 입고로 기록된다(감사에서 발견) — 하나라도 실패하면 저장하지 않는다.
-  if (balanceFailed.length > 0) {
-    return { error: `재고 잔량을 확인하지 못한 품목이 ${balanceFailed.length}개 있어 저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.` };
-  }
+  if (plainDeltas.error) return { error: plainDeltas.error };
 
   const locationIds = [...new Set(locationCandidates.map((r) => locationIdByCode.get(r.locationCode!)!))];
   const { data: liveLocationStock } =
@@ -201,13 +186,7 @@ export async function submitStockCount(
     (liveLocationStock ?? []).map((row) => [`${row.product_id}:${row.location_id}`, row.quantity]),
   );
 
-  const changedPlain = plainCandidates
-    .map((r) => ({
-      productId: r.productId,
-      countedQuantity: r.countedQuantity,
-      delta: r.countedQuantity - (trueBalanceByProduct.get(r.productId) ?? 0),
-    }))
-    .filter((r) => r.delta !== 0);
+  const changedPlain = plainDeltas.deltas.filter((r) => r.delta !== 0);
   const changedLocation = locationCandidates
     .map((r) => {
       const locationId = locationIdByCode.get(r.locationCode!)!;
@@ -233,16 +212,17 @@ export async function submitStockCount(
   // 않는다(위치별 실사는 위치 재고만 바뀌고 창고 합계 잔량 기준의
   // "리셋 지점"이 될 수 없다 — 델타만 반영).
   const { error } = await supabase.from("inventory_transactions").insert([
-    ...changedPlain.map((r) => ({
-      product_id: r.productId,
-      warehouse_id: warehouseId,
-      type: "adjustment" as const,
-      quantity: r.delta,
-      counted_absolute_quantity: r.countedQuantity,
-      reference: sessionRef,
-      note: userNote ? `재고실사: ${userNote}` : "재고실사",
-      created_by: user?.id ?? null,
-    })),
+    ...changedPlain.map((r) =>
+      countAdjustmentRow({
+        productId: r.productId,
+        warehouseId,
+        delta: r.delta,
+        countedQuantity: r.countedQuantity,
+        reference: sessionRef,
+        note: userNote ? `재고실사: ${userNote}` : "재고실사",
+        userId: user?.id ?? null,
+      }),
+    ),
     ...changedLocation.map((r) => ({
       product_id: r.productId,
       warehouse_id: warehouseId,

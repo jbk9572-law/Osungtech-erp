@@ -86,25 +86,6 @@ export async function grantStockTimelineOverride(_prev: FormState, formData: For
 
 // 삭제된 전표에 남은 입출고 기록 정리 — 되돌림 기록을 더해 합을 0으로(기록은 지우지 않는다). 관리자 전용·이력 기록은 DB 함수가 한다.
 // 그 재고가 이미 쓰여 되돌릴 수 없는 건은 건너뛰고 건수로 알린다. 끝나면 바로 다시 검사해서 화면의 숫자와 맞춘다.
-export async function fixOrphanOrderTransactions(_prev: FormState, _formData: FormData): Promise<FormState> {
-  const supabase = await createClient();
-  const { data, error } = await callRpc(supabase, "fix_orphan_order_transactions");
-  if (error) {
-    return { error: toFriendlyDbErrorMessage(error) ?? `잔여 기록 정리에 실패했습니다: ${error.message}` };
-  }
-  const { error: recheckError } = await supabase.rpc("run_data_checks");
-  if (recheckError) {
-    return { error: `정리는 했지만 다시 검사하지 못했습니다: ${recheckError.message}` };
-  }
-  const r = (data ?? {}) as { fixed?: number; skipped?: number };
-  revalidatePath("/inventory/data-check");
-  revalidatePath("/inventory");
-  const skipped = r.skipped ?? 0;
-  return {
-    success: `삭제된 전표에 남은 기록 ${r.fixed ?? 0}건을 정리하고 다시 검사했습니다.${skipped > 0 ? ` 재고가 이미 쓰여 ${skipped}건은 건너뛰었습니다(그 품목의 입출고내역에서 확인해 주세요).` : ""}`,
-  };
-}
-
 export type AckRow = { product_id: string | null; warehouse_id: string | null; ref_id: string | null };
 
 // 참고 항목 [확인함] — 고른 줄을 건수에서 뺀다(오류 항목은 DB 함수가 거절). 끝나면 다시 검사해서 화면 숫자를 맞춘다.

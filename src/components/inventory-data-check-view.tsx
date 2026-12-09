@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { ConfirmDialog } from "@/components/erp/confirm-dialog";
 import { FormMessage, type FormState } from "@/components/form-message";
 import { GridBadge } from "@/components/grid/badge";
 import { PageGuide } from "@/components/erp/page-guide";
@@ -11,12 +10,11 @@ import {
   SheetCard,
 } from "@/components/grid/mobile-detail-sheet";
 import { formatNumber } from "@/lib/format-number";
-import { isDeletedOrderRemnant, rowLinks, rowText } from "@/lib/data-check-row-text";
+import { rowLinks, rowText } from "@/lib/data-check-row-text";
 import { formatKstDateTime } from "@/lib/kst-date";
 import {
   ackDataCheckRows,
   fixOrderDateMismatches,
-  fixOrphanOrderTransactions,
   recalculateAndRecheck,
   setDataCheckItemOff,
   runDataChecks,
@@ -81,7 +79,7 @@ const HELP: Record<
     fix: "dates",
   },
   order_net: {
-    meaning: "전표 수량과 그 전표에 딸린 입출고 기록의 합이 맞지 않습니다. '삭제된 전표'는 전표를 지웠는데 입출고 기록이 남은 옛 데이터라 전표를 열 수 없습니다.",
+    meaning: "전표 수량과 그 전표에 딸린 입출고 기록의 합이 맞지 않습니다. '삭제된 전표'는 전표를 지웠는데 입출고 기록이 남은 옛 데이터라 전표를 열 수 없습니다. 재고 실사에서 창고의 실제 수량을 입력하면 정리됩니다(이미 그 뒤에 재고실사를 했다면 자동으로 빠집니다).",
     hint: "살아 있는 전표는 전표를 열어 수량을 확인하고, 필요하면 한 번 수정해 저장하면 기록이 다시 만들어집니다.",
     fix: "orphan",
   },
@@ -221,31 +219,6 @@ export function ActionButton({
   );
 }
 
-// 삭제된 전표에 남은 입출고 기록 정리 — 재고(저장 재고)가 바뀌므로 확인 창을 한 번 거친다.
-function OrphanFixButton({ onDone }: { onDone: (msg: { error?: string; success?: string }) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="erp-btn" onClick={() => setOpen(true)}>
-        재고도 되돌리기 (고급)
-      </button>
-      {open && (
-        <ConfirmDialog
-          title="삭제된 전표에 남은 기록을 정리할까요?"
-          body="삭제된 전표에 남아 있는 입출고 기록마다 되돌림 기록을 더해 합을 0으로 맞춥니다. 기록은 지우지 않고, 해당 품목의 현재 재고가 그만큼 바뀝니다(전표를 지울 때 못 돌려놓은 수량이 돌아옵니다). 그 재고가 이미 쓰여 되돌리면 모자라는 건은 건너뜁니다. 이미 재고실사로 수량을 맞춰 둔 품목이라면 실제 재고와 어긋날 수 있으니 먼저 해당 입출고내역을 확인해 주세요."
-          confirmLabel="정리하기"
-          onConfirm={async () => {
-            const r = await fixOrphanOrderTransactions(undefined, new FormData());
-            if (r?.error) throw new Error(r.error);
-            onDone({ success: r?.success });
-          }}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
-}
-
 export function InventoryDataCheckView({
   run,
   history,
@@ -269,12 +242,10 @@ export function InventoryDataCheckView({
   const rows =
     run && active ? run.details.filter((d) => d.key === active.key) : [];
   const help = active ? HELP[active.key] : null;
-  // 확인함이 되는 줄 — 참고 항목의 모든 줄, 그리고 오류 항목 중 "삭제된 전표에 남은 기록"(재고가 이미 그 기록을 반영해 맞게 쓰이고 있을 수 있어서).
-  // 살아 있는 전표의 수량 불일치 같은 나머지 오류는 숨길 수 없다(DB 함수도 같은 규칙으로 막는다).
-  const canAckRow = (d: CheckDetail) => isAdmin && (ACKABLE_KEYS.has(d.key) || isDeletedOrderRemnant(d));
+  // 확인함이 되는 줄 — 참고 항목의 줄만. 오류 항목은 숨길 수 없다(DB 함수도 같은 규칙으로 막는다).
+  // 삭제된 전표에 남은 기록은 여기서 고르지 않고 재고 실사의 "실제 수량 입력"으로 처리한다(입력=장부면 재고 그대로 확인, 다르면 실사 조정).
+  const canAckRow = (d: CheckDetail) => isAdmin && ACKABLE_KEYS.has(d.key);
   const canAck = !!active && rows.some(canAckRow);
-  const needsReason = active?.key === "order_net";
-  const [reason, setReason] = useState("");
   const allRowKeys = rows.filter(canAckRow).map(rowKeyOf);
   const runAck = (fn: () => Promise<{ error?: string; success?: string }>) =>
     startAck(async () => {
@@ -369,9 +340,7 @@ export function InventoryDataCheckView({
           {canAck && active.count > 0 && (
             <div className="erp-detail-side-sec">
               <p className="erp-detail-side-note">
-                {needsReason
-                  ? "전표를 지울 때 입출고 기록이 남은 옛 건입니다. 지금 재고가 이미 맞게 쓰이고 있다면 [확인함]을 누르세요 — 재고 수량은 바뀌지 않고 이 목록에서만 빠집니다. 나중에 이 전표의 남은 수량이 달라지거나 새로 생긴 건은 다시 문제로 알려 드립니다. 사유를 꼭 적어 주세요."
-                  : "확인한 줄은 숫자에서 빠지고, 나중에 새로 생긴 건만 다시 알려 드립니다. 이 항목이 우리 회사에 해당 없으면 [이 항목 끄기]를 누르세요."}
+                확인한 줄은 숫자에서 빠지고, 나중에 새로 생긴 건만 다시 알려 드립니다. 이 항목이 우리 회사에 해당 없으면 [이 항목 끄기]를 누르세요.
               </p>
               <label className="erp-u-flex erp-u-items-center erp-u-gap-6">
                 <input
@@ -381,9 +350,6 @@ export function InventoryDataCheckView({
                 />
                 <span>확인할 수 있는 {allRowKeys.length}건 모두 선택</span>
               </label>
-              {needsReason && (
-                <input className="erp-input erp-u-w-full" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="확인한 사유 (예: 재고실사로 현재 재고가 맞음)" aria-label="확인한 사유" />
-              )}
               <div className="erp-price-edit-foot-actions">
                 {ACKABLE_KEYS.has(active.key) && (
                   <button type="button" className="erp-btn" disabled={acking} onClick={() => runAck(() => setDataCheckItemOff(active.key, true))}>
@@ -393,18 +359,18 @@ export function InventoryDataCheckView({
                 <button
                   type="button"
                   className="erp-btn erp-btn-primary"
-                  disabled={acking || selected.size === 0 || (needsReason && reason.trim().length < 2)}
+                  disabled={acking || selected.size === 0}
                   onClick={() =>
                     runAck(() =>
                       ackDataCheckRows(
                         active.key,
                         rows.filter((d) => selected.has(rowKeyOf(d))).map((d) => ({ product_id: d.product_id, warehouse_id: d.warehouse_id, ref_id: d.ref_id })),
-                        needsReason ? reason : null,
+                        null,
                       ),
                     )
                   }
                 >
-                  {acking ? "처리 중…" : needsReason ? `${selected.size}건 확인함 (재고 그대로)` : `${selected.size}건 확인함`}
+                  {acking ? "처리 중…" : `${selected.size}건 확인함`}
                 </button>
               </div>
             </div>
@@ -458,7 +424,9 @@ export function InventoryDataCheckView({
                     />
                   )}
                   {help.fix === "orphan" && rows.some((d) => d.detail?.includes("삭제된 전표")) && (
-                    <OrphanFixButton onDone={setNote} />
+                    <Link href="/inventory/count" className="erp-btn erp-btn-primary">
+                      재고 실사에서 실제 수량 입력
+                    </Link>
                   )}
                   {help.fix === "cache" && (
                     <ActionButton

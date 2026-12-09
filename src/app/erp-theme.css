@@ -11791,3 +11791,15 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   margin: var(--erp-space-2) 0 0;
   padding-left: 1.2em;
 }
+
+/* 재고 실사 > 우선 실사 대상(삭제된 전표 기록) — 섹션 카드(.erp-settings-card) 안의 표 + 입력칸 + 미리보기 + 하단 바 */
+.erp-remnant-card { display: flex; flex-direction: column; gap: 8px; }
+.erp-remnant-cell { width: 120px; }
+.erp-remnant-input { text-align: right; }
+.erp-remnant-preview { margin: 0; padding: 8px 12px; border-radius: var(--erp-radius-xl, 0); background: var(--erp-warning-bg); border: 1px solid var(--erp-warning-border); font-size: var(--erp-font-md); }
+.erp-remnant-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.erp-remnant-bar-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .erp-remnant-bar-actions { width: 100%; justify-content: flex-end; }
+  .erp-remnant-cell { width: 96px; }
+}
