@@ -1,3 +1,4 @@
+import { LoadFailedNotice } from "@/components/erp/load-failed-notice";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { CustomLineCleanupList, type CleanupRow } from "@/components/grid/custom-line-cleanup-list";
@@ -43,7 +44,7 @@ export default async function CustomLineCleanupPage() {
       <PageGuide>
         품목 없이 이름만 적은 매출 줄 중 <b>구분이 없거나 원가가 비어 있는 줄</b>입니다. 줄을 골라 구분(서비스·용역 등)과 원가를 한꺼번에 지정하세요. 판매 금액·세금계산서·재고는 바뀌지 않고, 월별 리포트와 이익 계산에만 반영됩니다. 최근 전표부터 300줄까지 보입니다.
       </PageGuide>
-      {res.error && <p className="erp-u-danger">목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+      {res.error && <LoadFailedNotice detail={res.error.message} />}
       <CustomLineCleanupList rows={rows} kinds={kinds} canManage={isManagerOrAdmin} />
     </div>
   );

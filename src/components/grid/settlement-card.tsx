@@ -7,7 +7,7 @@ import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { FormMessage } from "@/components/form-message";
 import { formatNumber } from "@/lib/format-number";
 import { formatKstDateTime, todayKstStr } from "@/lib/kst-date";
-import { beginSettlement, finishSettlement, previewSettlement, resumeSettlementTargets, settleChunk, undoSettlement, type SettleTarget, type SettlementPreview } from "@/app/(dashboard)/inventory/reconcile/actions";
+import { beginSettlement, finishSettlement, previewSettlement, resumeSettlementTargets, settleChunk, undoSettlement, type SettlementPreview } from "@/app/(dashboard)/inventory/reconcile/actions";
 
 export type CurrentSettlement = {
   id: string;
@@ -36,7 +36,7 @@ export function SettlementCard({ current, canManage }: { current: CurrentSettlem
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   // 품목을 CHUNK 개씩 정합하고 마무리까지 한다. 중간에 실패하면 거기서 멈추고 "진행 중"으로 남는다(새로고침 후 [이어서 적용]).
-  async function runSettlement(id: string, targets: SettleTarget[], cutoffDate: string) {
+  async function runSettlement(id: string, targets: string[], cutoffDate: string) {
     setProgress({ done: 0, total: targets.length });
     for (let i = 0; i < targets.length; i += CHUNK) {
       const res = await settleChunk(id, targets.slice(i, i + CHUNK));
@@ -56,7 +56,7 @@ export function SettlementCard({ current, canManage }: { current: CurrentSettlem
     try {
       const res = await resumeSettlementTargets();
       if ("error" in res) throw new Error(res.error);
-      await runSettlement(current.id, res.targets, current.cutoffDate);
+      await runSettlement(current.id, res.targetIds, current.cutoffDate);
     } catch (e) {
       setProgress(null);
       setMessage({ error: e instanceof Error ? e.message : "이어서 적용하지 못했습니다." });
@@ -152,7 +152,7 @@ export function SettlementCard({ current, canManage }: { current: CurrentSettlem
               setPreview(null);
               setUnderstood(false);
               try {
-                await runSettlement(begun.id, begun.targets, cutoff);
+                await runSettlement(begun.id, begun.targetIds, cutoff);
               } catch (e) {
                 setProgress(null);
                 throw e;

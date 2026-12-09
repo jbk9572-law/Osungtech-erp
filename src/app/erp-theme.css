@@ -10918,17 +10918,18 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   padding: var(--erp-space-2) var(--erp-space-4);
   font-size: var(--erp-font-sm);
 }
-/* 좁은 화면: 탭이 여러 줄로 꺾이면 줄마다 밑줄이 끊겨 보이므로 한 줄로 두고 옆으로 밀어서 본다 */
+/* 좁은 화면에서 탭이 여러 줄로 꺾이면 줄마다 밑줄이 끊겨 보이므로, "탭만 있는 줄"은 한 줄로 두고 옆으로 밀어서 본다(.erp-subtabs-scroll 을 붙인 줄만).
+   도구(날짜 검색 등)가 같이 들어 있는 탭 줄(매출·매입 목록)은 줄바꿈이 맞는 모양이라 일부러 이 규칙을 붙이지 않는다 — 공용 .erp-subtabs 자체는 건드리지 않는다. */
 @media (max-width: 640px) {
-  .erp-subtabs {
+  .erp-subtabs-scroll {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .erp-subtabs::-webkit-scrollbar {
+  .erp-subtabs-scroll::-webkit-scrollbar {
     display: none;
   }
-  .erp-subtab {
+  .erp-subtabs-scroll .erp-subtab {
     flex: 0 0 auto;
   }
 }

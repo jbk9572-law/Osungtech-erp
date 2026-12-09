@@ -66,11 +66,12 @@ describe("옛 입고분 정합", () => {
     expect(await txNet()).toBe(30);
     expect(await excess()).toBe(120);
     await h.as(h.ids.admin);
-    const rows = (await h.db.query<{ product_id: string; excess: string; lot_count: number }>(`select * from public.list_fifo_reconcile_products(50)`)).rows;
-    expect(rows).toHaveLength(1);
-    expect(rows[0].product_id).toBe(product);
-    expect(Number(rows[0].excess)).toBe(120);
-    expect(rows[0].lot_count).toBe(2);
+    // 화면은 싼 후보 목록 → 후보 몇 개씩 정합량 계산의 두 단계로 부른다(한 요청에서 전부 계산하지 않는다).
+    const cand = (await h.db.query<{ product_id: string }>(`select product_id from public.list_fifo_reconcile_candidates()`)).rows;
+    expect(cand.map((c) => c.product_id)).toEqual([product]);
+    const ex = (await h.db.query<{ product_id: string; excess: string }>(`select * from public.settlement_excess_of($1::uuid[], null)`, [cand.map((c) => c.product_id)])).rows;
+    expect(ex).toHaveLength(1);
+    expect(Number(ex[0].excess)).toBe(120);
   });
 
   it("계획은 오래된 입고분부터 차감한다(100 전부, 다음 20)", async () => {

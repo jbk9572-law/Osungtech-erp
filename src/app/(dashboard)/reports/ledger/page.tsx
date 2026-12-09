@@ -1,3 +1,4 @@
+import { LoadFailedNotice } from "@/components/erp/load-failed-notice";
 import Link from "next/link";
 import { formatKstDate } from "@/lib/kst-date";
 import { kindOfPlainTx, resolveInventoryReferences } from "@/lib/inventory-reference";
@@ -116,7 +117,7 @@ export default async function InventoryLedgerPage({
       />
 
       {ledgerRes?.error ? (
-        <p className="erp-u-text-sm erp-u-danger">수불부를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+        <LoadFailedNotice what="수불부" detail={ledgerRes.error.message} />
       ) : !selectedProduct ? (
         <p className="text-sm erp-u-muted">
           품목을 선택하면 이 달의 수불 내역이 표시됩니다.

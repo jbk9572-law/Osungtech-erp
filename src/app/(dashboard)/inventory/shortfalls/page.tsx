@@ -1,3 +1,4 @@
+import { LoadFailedNotice } from "@/components/erp/load-failed-notice";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { ShortfallListA, type LinkedRow, type ShortfallRow } from "@/components/grid/shortfall-list-a";
@@ -92,7 +93,7 @@ export default async function ShortfallsPage() {
         매입보다 먼저 나간 출고를 찾아 입고분과 연결합니다. <b>연결해도 판매 금액·세금계산서·재고 수량은 바뀌지 않고</b> 그 출고의 원가(이익 계산)만 갱신됩니다. 잘못 연결했으면 [연결 해제]로 되돌릴 수 있습니다.
         그 출고일에 재고가 실제로 모자랐던 최근 6개월 출고만 보입니다. 매입일 앞뒤 14일 안의 출고는 매입을 등록할 때 자동으로 연결되므로, 여기에는 그 밖의 출고가 나옵니다.
       </PageGuide>
-      {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+      {loadFailed && <LoadFailedNotice detail={shortRes.error?.message} />}
       <ShortfallListA shortfalls={shortfalls} linked={linked} canManage={isManagerOrAdmin} failed={loadFailed} />
     </div>
   );
