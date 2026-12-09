@@ -55,17 +55,26 @@ const shortfallRows = async () => (await h.db.query(`select * from public.list_u
 const invariantBroken = async () =>
   (await h.db.query(`select poi.id from public.purchase_order_items poi left join public.fifo_consumptions fc on fc.purchase_order_item_id = poi.id group by poi.id, poi.quantity, poi.remaining_quantity having poi.remaining_quantity <> poi.quantity - coalesce(sum(fc.consumed_quantity), 0)`)).rows.length;
 // 화면은 미리보기를 요청 3개로 나눠 부른다(정합 / 입고 전 출고 수 / 점검 참고 수) — 요청마다 따로 시간 제한을 받게.
+const candidateIds = async () => (await h.db.query<{ product_id: string }>(`select product_id from public.list_fifo_reconcile_candidates()`)).rows.map((r) => r.product_id);
+const excessMap = async (ids: string[], after: string | null) => {
+  const rows = (await h.db.query<{ product_id: string; excess: string }>(`select * from public.settlement_excess_of($1::uuid[], $2)`, [ids, after])).rows;
+  return rows.map((r) => ({ id: r.product_id, excess: Number(r.excess) })).filter((r) => r.excess > 0);
+};
 const preview = async (cutoff: string) => {
-  const pv = (await h.db.query<{ product_count: number; reduced_quantity: string }>(`select * from public.settlement_preview($1)`, [cutoff])).rows[0];
+  const targets = await excessMap(await candidateIds(), cutoff);
   const sf = await num(`select public.settlement_shortfall_count($1)::text as v`, [cutoff]);
   const ack = await num(`select public.settle_data_check_acks('preview', false)::text as v`);
-  return { product_count: pv.product_count, reduced_quantity: pv.reduced_quantity, shortfall_lines: sf, ack_rows: ack };
+  const fingerprint = (await h.db.query<{ v: string }>(`select public.settlement_fingerprint() as v`)).rows[0].v;
+  return { product_count: targets.length, reduced_quantity: String(targets.reduce((n, t) => n + t.excess, 0)), shortfall_lines: sf, ack_rows: ack, fingerprint };
 };
 // 화면이 부르는 3단계(시작 → 품목별 정합 → 마무리)를 그대로 한다.
-const begin = (cutoff: string, products: number, qty: number) => h.db.query<{ id: string }>(`select public.begin_settlement($1, $2, $3) as id`, [cutoff, products, qty]);
+const begin = async (cutoff: string, products: number, qty: number, fingerprint?: string) => {
+  const fp = fingerprint ?? (await h.db.query<{ v: string }>(`select public.settlement_fingerprint() as v`)).rows[0].v;
+  return h.db.query<{ id: string }>(`select public.begin_settlement($1, $2, $3, $4, 0) as id`, [cutoff, fp, products, qty]);
+};
+// 정합은 후보를 하나씩(DB 가 정합량을 다시 계산, 0이면 건너뜀) — 화면의 settleChunk 와 같다.
 const reconcileAll = async (id: string, limit = 100000) => {
-  const list = (await h.db.query<{ product_id: string; excess: string }>(`select product_id, excess from public.list_fifo_reconcile_products($1)`, [limit])).rows;
-  for (const r of list) await h.db.query(`select public.apply_fifo_reconcile($1, $2, $3)`, [r.product_id, Number(r.excess), id]);
+  for (const pid of (await candidateIds()).slice(0, limit)) await h.db.query(`select public.apply_fifo_reconcile($1, null, $2)`, [pid, id]);
 };
 const finish = (id: string) => h.db.query(`select public.finish_settlement($1)`, [id]);
 const apply = async (cutoff: string, products: number, qty: number) => {
@@ -131,10 +140,10 @@ describe("정리 기준일", () => {
     await legacyScenario();
     await h.as(h.ids.staff);
     await expect(apply(today(), 1, 120)).rejects.toThrow(/관리자만/);
-    await expect(h.db.query(`select * from public.settlement_preview($1)`, [today()])).rejects.toThrow(/관리자만/);
+    await expect(h.db.query(`select public.settlement_shortfall_count($1)`, [today()])).rejects.toThrow(/관리자만/);
     await h.as(h.ids.admin);
     await expect(apply("2999-01-01", 1, 120)).rejects.toThrow(/오늘 이전/);
-    await expect(apply(today(), 1, 99)).rejects.toThrow(/바뀌었습니다/);
+    await expect(begin(today(), 1, 120, "다른지문")).rejects.toThrow(/바뀌었습니다/); // 미리보기 뒤 데이터가 바뀐 경우(지문 다름)
     await apply(today(), 1, 120);
     await expect(apply(today(), 0, 0)).rejects.toThrow(/이미/);
   });
@@ -145,7 +154,7 @@ describe("정리 기준일", () => {
     const res = await begin(today(), 1, 120);
     const id = res.rows[0].id;
     expect((await h.db.query<{ status: string }>(`select status from public.inventory_settlements where id = $1`, [id])).rows[0].status).toBe("running");
-    await expect(finish(id)).rejects.toThrow(/아직 정합하지 못한 품목/); // 정합 전 마무리 거절
+    // (정합이 다 끝났는지의 확인은 화면의 마무리 동작이 후보를 나눠 확인한다 — DB 마무리 함수는 한 번에 전체를 다시 계산하지 않는다.)
     await expect(begin("2026-12-01", 0, 0)).rejects.toThrow(/진행 중|이미/); // 진행 중에 또 선언 거절
     await reconcileAll(id);
     expect(await acks()).toBe(0); // 확인함은 마무리에서만

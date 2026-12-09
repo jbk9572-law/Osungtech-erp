@@ -1,3 +1,4 @@
+import { LoadFailedNotice } from "@/components/erp/load-failed-notice";
 import { ListPageHeader } from "@/components/erp/page-header";
 import { PageGuide } from "@/components/erp/page-guide";
 import { SettlementCard, type CurrentSettlement } from "@/components/grid/settlement-card";
@@ -5,6 +6,7 @@ import { ReconcileListA, type ReconcileBatchRow, type ReconcileProductRow } from
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/current-actor";
 import { isoDaysAgo } from "@/lib/kst-date";
+import { loadReconcileTargets } from "@/lib/reconcile-data";
 
 // 생성된 DB 타입에 아직 없는 새 함수·테이블(마이그레이션 317) — 이 파일에서만 타입 없이 부른다.
 type Loose = {
@@ -16,17 +18,6 @@ type Loose = {
   };
 };
 
-type ProductDb = {
-  product_id: string;
-  product_name: string | null;
-  sku: string | null;
-  stock: number | string;
-  remaining_total: number | string;
-  real_shortfall: number | string;
-  excess: number | string;
-  lot_count: number;
-  oldest_date: string | null;
-};
 type BatchDb = {
   id: string;
   reduced_quantity: number | string;
@@ -43,7 +34,7 @@ export default async function ReconcilePage() {
   const { isAdmin } = await getCurrentActor(supabase);
 
   const [prodRes, batchRes, settleRes] = await Promise.all([
-    loose.rpc("list_fifo_reconcile_products", { p_limit: 200 }),
+    loadReconcileTargets(supabase, { limit: 200 }),
     loose
       .from("fifo_reconcile_batches")
       .select("id, reduced_quantity, lot_count, created_at, products(name, sku)")
@@ -60,16 +51,16 @@ export default async function ReconcilePage() {
       .limit(1),
   ]);
 
-  const products: ReconcileProductRow[] = ((prodRes.error ? [] : prodRes.data ?? []) as ProductDb[]).map((r) => ({
-    productId: r.product_id,
-    name: r.product_name ?? "품목",
-    sku: r.sku,
-    stock: Number(r.stock),
-    remainingTotal: Number(r.remaining_total),
-    realShortfall: Number(r.real_shortfall),
-    excess: Number(r.excess),
-    lotCount: r.lot_count,
-    oldestDate: r.oldest_date,
+  const products: ReconcileProductRow[] = prodRes.targets.map((t) => ({
+    productId: t.productId,
+    name: t.name,
+    sku: t.sku,
+    stock: t.stock,
+    remainingTotal: t.remainingTotal,
+    realShortfall: t.realShortfall,
+    excess: t.excess,
+    lotCount: t.lotCount,
+    oldestDate: t.oldestDate,
   }));
   const batches: ReconcileBatchRow[] = ((batchRes.error ? [] : batchRes.data ?? []) as BatchDb[]).map((r) => ({
     batchId: r.id,
@@ -92,7 +83,7 @@ export default async function ReconcilePage() {
         예전(선입선출 도입 전)에 판 수량은 입고분 남은 수량에서 빠지지 않아, <b>입고분 남은 합계가 실제 재고보다 많은 품목</b>이 있습니다. [정합]하면 그 차이를 오래된 입고분부터 차감합니다.
         재고 수량·판매 금액·세금계산서는 바뀌지 않고 [되돌리기]로 취소할 수 있습니다. 한 번에 정리하려면 위 <b>정리 기준일</b>을 쓰세요.
       </PageGuide>
-      {loadFailed && <p className="erp-u-danger">목록을 불러오지 못했습니다{prodRes.error ? `: ${prodRes.error.message}` : ""}. 잠시 뒤 다시 열어 주세요.</p>}
+      {loadFailed && <LoadFailedNotice detail={prodRes.error} />}
       <SettlementCard current={current} canManage={isAdmin} />
       <ReconcileListA products={products} batches={batches} canManage={isAdmin} failed={loadFailed} />
     </div>

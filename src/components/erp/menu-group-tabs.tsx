@@ -22,14 +22,14 @@ export function MenuGroupTabs() {
   if (!tabs) return null;
   return (
     <>
-      <nav ref={navRef} className="erp-subtabs" aria-label="화면 묶음">
+      <nav ref={navRef} className="erp-subtabs erp-subtabs-scroll" aria-label="화면 묶음">
         {tabs.top.map((t) => (
           <Link key={t.href} href={t.href} className={`erp-subtab${t.active ? " active" : ""}`} aria-current={t.active ? "page" : undefined} onClick={() => !t.active && startRouteProgress()}>
             {t.label}
           </Link>
         ))}
       </nav>
-      {tabs.sub && <ViewTabs className="erp-subtabs-sub" ariaLabel="세부 화면" active={tabs.sub.find((t) => t.active)?.href ?? ""} tabs={tabs.sub.map((t) => ({ key: t.href, label: t.label, href: t.href }))} />}
+      {tabs.sub && <ViewTabs className="erp-subtabs-sub erp-subtabs-scroll" ariaLabel="세부 화면" active={tabs.sub.find((t) => t.active)?.href ?? ""} tabs={tabs.sub.map((t) => ({ key: t.href, label: t.label, href: t.href }))} />}
     </>
   );
 }
