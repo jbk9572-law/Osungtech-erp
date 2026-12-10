@@ -11931,3 +11931,24 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   padding-inline: var(--erp-modal-pad);
   padding-top: max(var(--erp-modal-pad), var(--erp-modal-close-band, 0px));
 }
+
+/* 거래처 칸 아래 한 줄 요약(PartyBalanceLine) — 줄 높이를 늘 확보해 거래처를 골라도 아래 칸이 밀리지 않는다. */
+.erp-party-balance {
+  min-height: calc(var(--erp-font-sm) * 1.5);
+  margin-top: var(--erp-space-1);
+  font-size: var(--erp-font-sm);
+  color: var(--erp-text-muted);
+}
+.erp-party-balance b { color: var(--erp-text); font-weight: 800; }
+.erp-party-balance b.erp-party-balance-overdue { color: var(--erp-danger); }
+.erp-vf-cap-link {
+  margin-left: var(--erp-space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--erp-primary);
+  cursor: pointer;
+}
+.erp-vf-cap-link:hover { text-decoration: underline; }

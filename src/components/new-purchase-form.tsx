@@ -29,7 +29,9 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
-import { fieldStateClass, VOUCHER_COMMON_CAPTION, VOUCHER_COMMON_HINT, VOUCHER_LABELS } from "@/lib/voucher-labels";
+import { VoucherPairCaptions } from "@/components/erp/voucher-pair-captions";
+import { PartyBalanceLine } from "@/components/erp/party-balance-line";
+import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -606,6 +608,11 @@ export function NewPurchaseForm({
     ];
   }
 
+  // 출고 수량을 매입 수량과 똑같이 맞춘다(따로 고친 수량도 되돌림). 품목이 없는 줄은 그대로 둔다.
+  function matchSaleToPurchase() {
+    setRows((prev) => prev.map((row) => (row.productId ? { ...row, saleQuantity: row.quantity, manualSaleQuantity: false } : row)));
+  }
+
   function updateRow(key: number, patch: Partial<Row>) {
     setRows((prev) =>
       prev.map((row) => (row.key === key ? { ...row, ...patch } : row)),
@@ -1130,13 +1137,7 @@ export function NewPurchaseForm({
         )}
         <NotesBanner partyLabel="공급처" partyNote={suppliers.find((x) => x.id === supplierId)?.notes} items={noteItems} extraParties={alsoCreateSale ? [{ label: "출고처", note: customers.find((x) => x.id === saleCustomerId)?.notes }] : []} />
         <div className={`erp-field-grid${voucherLayout && alsoCreateSale ? " erp-vh-pair" : ""}${warehouses.length > 1 ? " erp-vh-wh" : ""}`}>
-          {voucherLayout && alsoCreateSale && (
-            <>
-              <div className="erp-vf-cap erp-vf-cap-p">{VOUCHER_LABELS.purchase.caption}</div>
-              <div className="erp-vf-cap erp-vf-cap-s">{VOUCHER_LABELS.sale.caption}</div>
-              <div className="erp-vf-cap-c"><b>{VOUCHER_COMMON_CAPTION}</b> — {VOUCHER_COMMON_HINT}</div>
-            </>
-          )}
+          {voucherLayout && alsoCreateSale && <VoucherPairCaptions onMatchSale={matchSaleToPurchase} />}
           <div className="erp-field erp-vf-hide erp-span-2">
             <label htmlFor="purchase-docno">No</label>
             <input
@@ -1158,9 +1159,9 @@ export function NewPurchaseForm({
               parties={suppliers}
               value={supplierId}
               onChange={handleSupplierChange}
-              placeholder="공급처명 검색"
-            hideNote
+              placeholder="공급처명 검색" hideNote
             />
+            <PartyBalanceLine kind="supplier" partyId={supplierId} />
           </div>
           <div className="erp-field erp-vf-date erp-span-2">
             <label htmlFor="purchase-date">{VOUCHER_LABELS.purchase.date}</label>
@@ -1262,6 +1263,7 @@ export function NewPurchaseForm({
                       onChange={handleSaleCustomerChange}
                       placeholder="출고처명 검색" hideNote
                     />
+                    <PartyBalanceLine kind="customer" partyId={saleCustomerId} />
                   </div>
                   {warehouses.length > 1 && <div className="erp-vf-s-note">{VOUCHER_LABELS.sale.warehouse} = {VOUCHER_LABELS.purchase.warehouse}</div>}
                   <div className="erp-field erp-vf-s-deliv erp-span-4">
