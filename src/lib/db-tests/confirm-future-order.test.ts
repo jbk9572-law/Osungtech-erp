@@ -138,8 +138,9 @@ describe("confirm_future_order", () => {
     const id = await sale(d, 100);
     await backdateCreated("sale", id);
     await expectRejectedUnchanged("sale", id, await day(1), d, /오늘 이후/);
-    // 45일 초과: 80일 전 입고 대신 먼 날짜
-    const far = await day(-60);
+    // 45일 초과: 원래 날짜(d)에서 확실히 45일보다 먼 날짜. day(-5)는 오늘이 10일 이하일 때 지난달로 밀리므로(최대 15일 전)
+    // -60 은 정확히 45일 차이가 되는 날이 생긴다(매달 10일에 깨짐) — -70 이면 어느 날이든 55일 이상 벌어진다.
+    const far = await day(-70);
     await expectRejectedUnchanged("sale", id, far, d, /45일/);
     // 다른 달: 오늘이 며칠이든 항상 다른 달인 날짜를 만든다(이번 달 1일 전날, 단 45일 안)
     const prevMonthEnd = (await h.db.query<{ d: string }>(`select to_char(date_trunc('month', $1::date) - interval '1 day', 'YYYY-MM-DD') as d`, [d])).rows[0].d;

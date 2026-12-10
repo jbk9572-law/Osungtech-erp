@@ -29,6 +29,7 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
+import { fieldStateClass } from "@/lib/field-state";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -630,6 +631,20 @@ export function NewPurchaseForm({
 
   // 출고처를 고르거나 바꾸면, 아직 단가를 직접 고치지 않은 행들은 그
   // 거래처 기준 단가로 다시 채운다(거래처 변경 시 매출단가 자동 갱신).
+  // "매출도 같이 등록" 켜기/끄기 — 제목 줄 칩(voucherLayout)과 옛 체크박스(클래식)가 같은 동작을 쓴다.
+  // 매입+출고 동시등록은 직접입력(품목없이) 줄을 서버에서 막고 있다 — 이미 직접입력으로 켜둔 줄이 있으면 켜는 순간 일반 빈 줄로 되돌린다.
+  function toggleAlsoCreateSale(checked: boolean) {
+    setAlsoCreateSale(checked);
+    if (!checked) return;
+    setRows((prev) =>
+      prev.map((row) =>
+        row.isCustomEntry
+          ? { ...row, isCustomEntry: false, customName: "", spec: "", manualSpec: false, manualPrice: false, unitCost: 0 }
+          : row,
+      ),
+    );
+  }
+
   function handleSaleCustomerChange(newCustomerId: string) {
     setSaleCustomerId(newCustomerId);
     setRows((prev) =>
@@ -1028,6 +1043,7 @@ export function NewPurchaseForm({
       <VoucherTitle title="매입전표" savedAt={savedAt}>
         <VoucherDocNoChip value={docNo} onChange={setDocNo} />
         {!alsoCreateSale && <VoucherToggleChip checked={isCarryover} onChange={setIsCarryover}>이월 처리</VoucherToggleChip>}
+        {!initial?.id && customers.length > 0 && <VoucherToggleChip checked={alsoCreateSale} onChange={toggleAlsoCreateSale}>매출도 같이 등록 (당일출고)</VoucherToggleChip>}
       </VoucherTitle>
       <LocationAllocationModal
         open={allocationModalOpen}
@@ -1127,7 +1143,7 @@ export function NewPurchaseForm({
               title="비워두면 자동으로 채번됩니다. 인쇄되는 거래명세표의 No와 같은 번호입니다."
             />
           </div>
-          <div className="erp-field erp-vf-party erp-span-4">
+          <div className={`erp-field erp-vf-party erp-span-4 ${fieldStateClass(true, !!supplierId)}`}>
             <label htmlFor="purchase-supplier">공급처</label>
             <PartySearchSelect
               id="purchase-supplier"
@@ -1209,54 +1225,18 @@ export function NewPurchaseForm({
           </div>
           {!initial?.id && customers.length > 0 && (
             <>
-              <div className="erp-field erp-span-2">
-                <label>매출 동시 등록</label>
-                <label className="erp-u-flex erp-u-items-center erp-u-gap-6 erp-u-text-base erp-u-pointer erp-u-h-30"
-                >
-                  <input
-                    type="checkbox"
-                    checked={alsoCreateSale}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setAlsoCreateSale(checked);
-                      // 매입+출고 동시등록은 직접입력(품목없이) 줄을 서버에서
-                      // 막고 있다 — 이미 직접입력으로 켜둔 줄이 있으면 켜는
-                      // 순간 일반 빈 줄로 되돌린다.
-                      if (checked) {
-                        setRows((prev) =>
-                          prev.map((row) =>
-                            row.isCustomEntry
-                              ? {
-                                  ...row,
-                                  isCustomEntry: false,
-                                  customName: "",
-                                  spec: "",
-                                  manualSpec: false,
-                                  manualPrice: false,
-                                  unitCost: 0,
-                                }
-                              : row,
-                          ),
-                        );
-                      }
-                    }}
-                  />
-                  매출도 같이 등록 (당일출고)
-                </label>
-              </div>
+              {!voucherLayout && (
+                <div className="erp-field erp-span-2">
+                  <label>매출 동시 등록</label>
+                  <label className="erp-u-flex erp-u-items-center erp-u-gap-6 erp-u-text-base erp-u-pointer erp-u-h-30">
+                    <input type="checkbox" checked={alsoCreateSale} onChange={(e) => toggleAlsoCreateSale(e.target.checked)} />
+                    매출도 같이 등록 (당일출고)
+                  </label>
+                </div>
+              )}
               {alsoCreateSale && (
                 <>
-                  <div className="erp-field erp-span-4">
-                    <label htmlFor="purchase-sale-customer">출고처</label>
-                    <PartySearchSelect
-                      id="purchase-sale-customer"
-                      parties={customers}
-                      value={saleCustomerId}
-                      onChange={handleSaleCustomerChange}
-                      placeholder="출고처명 검색" hideNote
-                    />
-                  </div>
-                  <div className="erp-field erp-span-2">
+                  <div className="erp-field erp-vf-s-date erp-span-2">
                     <label htmlFor="purchase-sale-date">출고일자</label>
                     <input
                       id="purchase-sale-date"
@@ -1266,7 +1246,18 @@ export function NewPurchaseForm({
                       className="erp-input"
                     />
                   </div>
-                  <div className="erp-field erp-span-4">
+                  <div className={`erp-field erp-vf-s-party erp-span-4 ${fieldStateClass(true, !!saleCustomerId)}`}>
+                    <label htmlFor="purchase-sale-customer">출고처</label>
+                    <PartySearchSelect
+                      id="purchase-sale-customer"
+                      parties={customers}
+                      value={saleCustomerId}
+                      onChange={handleSaleCustomerChange}
+                      placeholder="출고처명 검색" hideNote
+                    />
+                  </div>
+                  {warehouses.length > 1 && <div className="erp-vf-s-note">출고창고 = 입고창고</div>}
+                  <div className="erp-field erp-vf-s-deliv erp-span-4">
                     <label htmlFor="purchase-sale-delivery-method">납품방법</label>
                     <ErpSelect
                       id="purchase-sale-delivery-method"

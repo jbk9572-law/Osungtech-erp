@@ -10,8 +10,7 @@ import { ProductSearchSelect } from "@/components/product-search-select";
 import { PartySearchSelect } from "@/components/party-search-select";
 import { NotesBanner, NoteDot, usePartyProductNotes } from "@/components/erp/notes-banner";
 import { QuickAddProductSearch } from "@/components/quick-add-product-search";
-import { FormMessage } from "@/components/form-message";
-import type { FormState } from "@/components/form-message";
+import { FormMessage, type FormState } from "@/components/form-message";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { NumberInput } from "@/components/number-input";
 import { CustomEntryToggle, RemarkActionCells, SpecLotUnitCells } from "@/components/erp/order-form-row-cells";
@@ -34,6 +33,7 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
+import { fieldStateClass } from "@/lib/field-state";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { RETURN_REASONS } from "@/lib/return-reason";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -1097,7 +1097,7 @@ export function NewSaleForm({
               title="비워두면 자동으로 채번됩니다. 인쇄되는 거래명세표의 No와 같은 번호입니다."
             />
           </div>
-          <div className="erp-field erp-vf-party erp-span-4">
+          <div className={`erp-field erp-vf-party erp-span-4 ${fieldStateClass(true, !!customerId)}`}>
             <label htmlFor="sale-customer">출고처</label>
             <PartySearchSelect
               id="sale-customer"
