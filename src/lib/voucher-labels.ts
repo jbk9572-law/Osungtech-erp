@@ -3,6 +3,10 @@
 // 같은 전표 폼 묶음의 "필수/✓ 표시"도 한 곳에서 가져다 쓴다(폼마다 import 줄을 늘리지 않게).
 export { fieldStateClass } from "@/lib/field-state";
 
+/** 동시등록에서 두 전표에 똑같이 저장되는 값(결제·과세·증빙·적요)을 묶는 작은 제목 */
+export const VOUCHER_COMMON_CAPTION = "공통";
+export const VOUCHER_COMMON_HINT = "아래 값은 매입·매출 두 전표에 똑같이 저장됩니다";
+
 export const VOUCHER_LABELS = {
   purchase: { party: "공급처", date: "매입일자", method: "입고방법", warehouse: "입고창고", caption: "매입 (입고)" },
   sale: { party: "출고처", date: "거래일자", method: "배송방법", warehouse: "출고창고", caption: "매출 (출고)" },

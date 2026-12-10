@@ -29,7 +29,7 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
-import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
+import { fieldStateClass, VOUCHER_COMMON_CAPTION, VOUCHER_COMMON_HINT, VOUCHER_LABELS } from "@/lib/voucher-labels";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -1134,6 +1134,7 @@ export function NewPurchaseForm({
             <>
               <div className="erp-vf-cap erp-vf-cap-p">{VOUCHER_LABELS.purchase.caption}</div>
               <div className="erp-vf-cap erp-vf-cap-s">{VOUCHER_LABELS.sale.caption}</div>
+              <div className="erp-vf-cap-c"><b>{VOUCHER_COMMON_CAPTION}</b> — {VOUCHER_COMMON_HINT}</div>
             </>
           )}
           <div className="erp-field erp-vf-hide erp-span-2">

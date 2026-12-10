@@ -11,10 +11,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = "src";
-// 공용 하단 바로 아직 옮기지 못한 인라인 한 줄 폼 11곳(표·카드 안의 작은 폼이라 레이아웃 설계가 필요해 다음 단계로 둔 것). 옮길 때마다 여기서 지운다.
+// 공용 하단 바로 아직 옮기지 못한 인라인 한 줄 폼 9곳(표·카드 안의 작은 폼이라 레이아웃 설계가 필요해 다음 단계로 둔 것). 옮길 때마다 여기서 지운다.
 const LEGACY_SUBMIT = new Set([
-  "customer-price-form", "supplier-price-form", "product-form", "bom-item-form", "dashboard-calendar", "payroll-rate-settings-form",
-  "work-order-form", "price-schedule-form", "calendar-event-form", "party-payment-form", "partner-form",
+  "customer-price-form", "supplier-price-form", "bom-item-form", "dashboard-calendar", "payroll-rate-settings-form",
+  "work-order-form", "price-schedule-form", "calendar-event-form", "party-payment-form", 
 ].map((n) => `src/components/${n}.tsx`));
 const OWNERS = new Set(["src/components/erp/form-footer-bar.tsx", "src/components/erp/modal-form-sheet.tsx"]);
 // 허용하는 하단 고정 규칙(선택자에 이 문자열이 들어 있으면 통과). 새로 늘리려면 공용 하단 바(.erp-footerbar)를 쓰는 것이 먼저다.

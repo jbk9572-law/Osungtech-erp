@@ -17,6 +17,7 @@ import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { GridBadge } from "@/components/grid/badge";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { FormMessage } from "@/components/form-message";
+import { usePersistedChoice } from "@/lib/use-persisted-choice";
 import { PrintInPlaceButton } from "@/components/print-in-place-button";
 import { WarehouseQuerySelect } from "@/components/warehouse-query-select";
 import { formatNumber } from "@/lib/format-number";
@@ -133,6 +134,9 @@ export function InventoryCountWork({
   const [state, formAction, pending] = useActionState(submitStockCount, undefined);
   const [entered, setEntered] = useState<CountEntered>({});
   const [note, setNote] = useState("");
+  // 인쇄용 실사표에서 전산 재고 0인 품목을 뺄지(이 브라우저에 기억)
+  const [printZeroChoice, setPrintZeroChoice] = usePersistedChoice("count-print-skip-zero", ["0", "1"] as const, "0");
+  const printSkipZero = printZeroChoice === "1";
   const [tab, setTab] = useState<CountTab>("all");
   const [category, setCategory] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -313,9 +317,17 @@ export function InventoryCountWork({
       <div className="erp-count-tools">
         <span className="erp-count-tools-left">
           {warehouses.length > 1 && <WarehouseQuerySelect warehouses={warehouses} value={warehouseId} />}
-          <PrintInPlaceButton href={`/inventory/count/print?warehouseId=${encodeURIComponent(warehouseId)}`} className="erp-btn">
+          <PrintInPlaceButton href={`/inventory/count/print?warehouseId=${encodeURIComponent(warehouseId)}${printSkipZero ? "&onlyNonZero=1" : ""}`} className="erp-btn">
             인쇄용 실사표
           </PrintInPlaceButton>
+          <label className="erp-u-text-compact">
+            <input
+              type="checkbox"
+              checked={printSkipZero}
+              onChange={(e) => setPrintZeroChoice(e.target.checked ? "1" : "0")}
+            />{" "}
+            재고 0 제외
+          </label>
           <GuardedLink href={`/inventory/count/scan?warehouseId=${encodeURIComponent(warehouseId)}`} className="erp-btn">
             QR 스캔 반영
           </GuardedLink>

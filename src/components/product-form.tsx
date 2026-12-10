@@ -10,6 +10,7 @@ import { useKeyShortcut } from "@/lib/use-key-shortcut";
 import { PACKAGE_TYPE_MAX_LEN, PACKAGE_TYPE_PRESETS } from "@/lib/package-qty";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { ErpSelect } from "@/components/erp/erp-select";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 
 type Category = { id: string; name: string };
 type Supplier = { id: string; name: string };
@@ -265,18 +266,18 @@ export function ProductForm({
           </div>
         </div>
       )}
-      <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
-        {pending ? (
-          <>
-            <span className="erp-spinner" aria-hidden /> 저장 중...
-          </>
-        ) : (
-          `F7 ${submitLabel}`
-        )}
-      </button>
-      <div className="md:col-span-4">
+      <FormFooterBar>
         <FormMessage state={state} />
-      </div>
+        <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary">
+          {pending ? (
+            <>
+              <span className="erp-spinner" aria-hidden /> 저장 중...
+            </>
+          ) : (
+            `F7 ${submitLabel}`
+          )}
+        </button>
+      </FormFooterBar>
     </form>
   );
 }
