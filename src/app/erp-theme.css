@@ -1597,7 +1597,8 @@ html:has(.erp) body {
 }
 
 .erp-modal-body {
-  padding: 16px;
+  --erp-modal-pad: 16px; /* 안쪽 여백 — 하단 바·고정 제목줄이 이 값만큼 펼쳐져 모달 가장자리에 딱 붙는다 */
+  padding: var(--erp-modal-pad);
   overflow-y: auto;
   /* 모달 모서리를 따라 바닥 두 모서리를 둥글게 자른다 — 본문(스크롤 영역)이 모서리를 안 자르면 바닥에 붙는 하단 바·안내 줄의 배경이
      각진 채 모달 모서리 밖으로 비어져 나온다(전표 모달 왼쪽 아래 모서리 R 없음). */
@@ -2598,10 +2599,7 @@ form.erp-field-grid {
   align-self: end;
   width: auto;
   min-width: 160px;
-  position: sticky;
-  bottom: var(--erp-space-2);
-  z-index: 3;
-  box-shadow: var(--erp-shadow-md);
+  /* 표·카드 안의 작은 인라인 폼 버튼 — 떠다니지 않고 제자리에 둔다(하단 고정이 필요한 폼은 FormFooterBar). */
 }
 
 /* 저장 버튼(+결과 메시지)을 폼 맨 아래 오른쪽에 두는 줄 — 버튼과 같은 이유로 화면 아래에 따라온다. */
@@ -8818,6 +8816,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 /* 전표 모달은 띠(제목줄·거래처 정보 줄·하단 바)가 모달 가장자리까지 닿는다 — 본문 안쪽 여백을 없애고 칸마다 안쪽 여백을 준다 */
 .erp-modal-body:has(.erp-voucher),
 .erp-modal-body:has(.erp-voucher-typebar) {
+  --erp-modal-pad: 0px;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -8886,7 +8885,9 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-voucher .erp-doc-total {
   display: none;
 }
-.erp-voucher-footer {
+.erp-voucher-footer,
+.erp-footerbar {
+  grid-column: 1 / -1;
   position: sticky;
   bottom: 0;
   z-index: 3;
@@ -9129,7 +9130,9 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 }
 /* 하단 바 안으로 옮겨 온 기존 저장 영역은 따로 떠다니지(sticky) 않고 바에 얌전히 들어간다 */
 .erp-voucher-footer .erp-form-actions,
-.erp-voucher-footer .erp-form-submit {
+.erp-voucher-footer .erp-form-submit,
+.erp-footerbar .erp-form-actions,
+.erp-footerbar .erp-form-submit {
   position: static;
   box-shadow: none;
   min-width: 0;
@@ -11853,15 +11856,18 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-party { grid-column: 1 / span 12; grid-row: 2; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-date { grid-column: 1 / span 4; grid-row: 3; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-deliv { grid-column: 5 / span 3; grid-row: 3; }
-.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-tax { grid-column: 8 / span 2; grid-row: 3; }
-.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-evid { grid-column: 10 / span 3; grid-row: 3; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-wh { grid-column: 1 / span 12; grid-row: 4; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-party { grid-column: 13 / span 12; grid-row: 2; order: 8; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-date { grid-column: 13 / span 4; grid-row: 3; order: 8; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-deliv { grid-column: 17 / span 3; grid-row: 3; order: 8; }
 .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-note { grid-column: 13 / span 12; grid-row: 4; order: 8; }
-.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-pay { grid-column: 1 / span 4; grid-row: 5; }
-.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-memo { grid-column: 5 / span 20; grid-row: 5; }
+/* 5행 "공통" 작은 제목 / 6행 결제·과세·증빙·적요 — 매입·매출 두 전표에 똑같이 저장되는 값들을 한 묶음으로 */
+.erp-vh-pair > .erp-vf-cap-c { grid-column: 1 / span 24; grid-row: 5; order: 9; align-self: end; font-size: var(--erp-font-sm); font-weight: 600; color: var(--erp-text-muted); padding-top: var(--erp-space-2); border-top: 1px solid var(--erp-border); }
+.erp-vh-pair > .erp-vf-cap-c b { color: var(--erp-text); font-weight: 800; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-pay { grid-column: 1 / span 5; grid-row: 6; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-tax { grid-column: 6 / span 4; grid-row: 6; order: 9; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-evid { grid-column: 10 / span 5; grid-row: 6; order: 9; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-memo { grid-column: 15 / span 10; grid-row: 6; }
 .erp-vh-pair > .erp-field .erp-input { width: 100%; min-width: 0; }
 .erp-voucher .erp-field-grid > .erp-vf-s-note {
   display: flex;
@@ -11876,4 +11882,52 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   .erp-voucher .erp-field-grid.erp-vh-pair { grid-template-columns: 1fr; }
   .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-cap,
   .erp-voucher .erp-field-grid.erp-vh-pair > [class*="erp-vf-"] { grid-column: 1; grid-row: auto; }
+}
+
+/* ── 공용 하단 바(.erp-footerbar = FormFooterBar) ─────────────────────────────────────────────
+   모달 본문(.erp-modal-body)은 통째로 스크롤되고 폼 버튼은 <form> 안에 있어야 제출이 되므로, 하단 바는 본문 안에서 sticky 로 "맨 아래에 남는다".
+   어긋나던 점(바가 떠다니고, 아래 여백에 내용이 비치고, 가장자리와 안 맞음)을 이 한 곳에서만 해결한다:
+   · 모달 안: 본문 좌우 여백만큼 펼쳐 가장자리에 붙이고, 바가 있는 모달은 바닥 여백을 없애 바가 모달 맨 아래에 닿는다.
+   · 화면(모달 아님): 그냥 아래에 남는 바. */
+.erp-footerbar-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  font-size: var(--erp-font-sm);
+  color: var(--erp-text-muted);
+}
+.erp-footerbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin-left: auto;
+}
+.erp-modal-body .erp-footerbar {
+  margin-inline: calc(-1 * var(--erp-modal-pad));
+  padding-inline: var(--erp-modal-pad);
+}
+.erp-modal-body:has(.erp-footerbar) {
+  padding-bottom: 0;
+}
+@media print {
+  .erp-footerbar { display: none; }
+}
+
+/* ── 모달 제목줄(.erp-page-head) 고정 — 본문이 스크롤돼도 제목이 위에 남는다(✕는 틀에 붙어 이미 고정이라 같은 줄에서 같이 남는다). 전표 모달은 자기 제목줄(VoucherTitle)이 따로 있어 제외.
+   sticky 는 스크롤 영역의 안쪽 여백(위쪽 16px 또는 ✕ 띠)을 존중하므로, 위쪽 여백을 제목줄 자신의 안쪽 여백으로 옮겨 제목줄이 모달 맨 위에 붙게 한다. */
+.erp-modal:not(:has(.erp-voucher-titlebar)):not(:has(.erp-modal-title)) > .erp-modal-body:has(.erp-page-head):not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)),
+.erp-modal > .erp-modal-body:has(.erp-page-head):not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)) {
+  padding-top: 0;
+}
+.erp-modal-body:not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)) .erp-page-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--erp-panel);
+  margin-inline: calc(-1 * var(--erp-modal-pad));
+  padding-inline: var(--erp-modal-pad);
+  padding-top: max(var(--erp-modal-pad), var(--erp-modal-close-band, 0px));
 }

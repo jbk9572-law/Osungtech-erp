@@ -7,6 +7,7 @@ import { PhoneInputGroup } from "@/components/phone-input-group";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
 import { FieldHint } from "@/components/field-hint";
 import { ErpSelect } from "@/components/erp/erp-select";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 
 export type PartnerFormInitial = {
   name?: string | null;
@@ -165,18 +166,18 @@ export function PartnerForm({
           />
         </div>
       )}
-      <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
-        {pending ? (
-          <>
-            <span className="erp-spinner" aria-hidden /> 저장 중...
-          </>
-        ) : (
-          `F7 ${submitLabel}`
-        )}
-      </button>
-      <div className="md:col-span-3">
+      <FormFooterBar>
         <FormMessage state={state} />
-      </div>
+        <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary">
+          {pending ? (
+            <>
+              <span className="erp-spinner" aria-hidden /> 저장 중...
+            </>
+          ) : (
+            `F7 ${submitLabel}`
+          )}
+        </button>
+      </FormFooterBar>
     </form>
   );
 }

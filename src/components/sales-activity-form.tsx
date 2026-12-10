@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 import { createActivity } from "@/app/(dashboard)/sales-activities/actions";
 import { PartySearchSelect } from "@/components/party-search-select";
 import { FormMessage, type FormState } from "@/components/form-message";
@@ -140,12 +141,12 @@ export function SalesActivityForm({
         </div>
       </div>
 
-      <div className="erp-form-actions">
+      <FormFooterBar>
         <button ref={submitRef} type="submit" className="erp-btn erp-btn-primary erp-form-submit" disabled={pending}>
           {pending ? "저장 중..." : (submitLabel ?? "F7 활동 기록")}
         </button>
         <FormMessage state={state} />
-      </div>
+      </FormFooterBar>
     </form>
   );
 }

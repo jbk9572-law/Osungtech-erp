@@ -6,6 +6,7 @@
 //  · 전산 재고와 20% 이상(그리고 5개 이상) 차이 나는 품목이 있으면 저장 때 한 번 더 확인한다.
 //  · 규칙은 lib/stock-count-work.ts(시험 있음), 저장은 기존 submitStockCount 그대로.
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 import { useRouter } from "next/navigation";
 import { submitStockCount } from "@/app/(dashboard)/inventory/actions";
 import { AttentionBar } from "@/components/erp/attention-bar";
@@ -16,6 +17,7 @@ import { ListSummaryBar } from "@/components/grid/list-summary-bar";
 import { GridBadge } from "@/components/grid/badge";
 import { RowNoCell, RowNoHead } from "@/components/grid/row-no-cell";
 import { FormMessage } from "@/components/form-message";
+import { usePersistedChoice } from "@/lib/use-persisted-choice";
 import { PrintInPlaceButton } from "@/components/print-in-place-button";
 import { WarehouseQuerySelect } from "@/components/warehouse-query-select";
 import { formatNumber } from "@/lib/format-number";
@@ -132,6 +134,9 @@ export function InventoryCountWork({
   const [state, formAction, pending] = useActionState(submitStockCount, undefined);
   const [entered, setEntered] = useState<CountEntered>({});
   const [note, setNote] = useState("");
+  // 인쇄용 실사표에서 전산 재고 0인 품목을 뺄지(이 브라우저에 기억)
+  const [printZeroChoice, setPrintZeroChoice] = usePersistedChoice("count-print-skip-zero", ["0", "1"] as const, "0");
+  const printSkipZero = printZeroChoice === "1";
   const [tab, setTab] = useState<CountTab>("all");
   const [category, setCategory] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -257,11 +262,11 @@ export function InventoryCountWork({
       <div className="erp-u-p-16">
         <p className="erp-u-bold">실사 결과를 저장했습니다 — {formatNumber(done.count)}개 품목이 조정되었습니다.</p>
         <p className="erp-u-muted erp-u-text-compact erp-u-mt-4">재고현황·입출고내역에 반영되었습니다. 실사 이력에서 자세한 내용을 볼 수 있습니다.</p>
-        <div className="erp-form-actions">
+        <FormFooterBar>
           <button type="button" className="erp-btn erp-btn-primary" onClick={() => router.push("/inventory/count")}>
             실사 이력으로
           </button>
-        </div>
+        </FormFooterBar>
       </div>
     );
   }
@@ -312,9 +317,17 @@ export function InventoryCountWork({
       <div className="erp-count-tools">
         <span className="erp-count-tools-left">
           {warehouses.length > 1 && <WarehouseQuerySelect warehouses={warehouses} value={warehouseId} />}
-          <PrintInPlaceButton href={`/inventory/count/print?warehouseId=${encodeURIComponent(warehouseId)}`} className="erp-btn">
+          <PrintInPlaceButton href={`/inventory/count/print?warehouseId=${encodeURIComponent(warehouseId)}${printSkipZero ? "&onlyNonZero=1" : ""}`} className="erp-btn">
             인쇄용 실사표
           </PrintInPlaceButton>
+          <label className="erp-u-text-compact">
+            <input
+              type="checkbox"
+              checked={printSkipZero}
+              onChange={(e) => setPrintZeroChoice(e.target.checked ? "1" : "0")}
+            />{" "}
+            재고 0 제외
+          </label>
           <GuardedLink href={`/inventory/count/scan?warehouseId=${encodeURIComponent(warehouseId)}`} className="erp-btn">
             QR 스캔 반영
           </GuardedLink>
@@ -488,21 +501,24 @@ export function InventoryCountWork({
         <div ref={sentinelRef} aria-hidden />
       </div>
 
-      <div className="erp-grid-foot">
-        <span>
-          {formatNumber(shown.length)}/{formatNumber(visible.length)}개 표시 · <b>Enter</b> 다음 칸 · <b>↑↓</b> 이동 · <b>F7</b> 저장
-        </span>
-        <span>
-          차이 있는 <b>{formatNumber(summary.diff)}개</b>가 조정으로 저장됩니다
-          {bigRows.length > 0 && (
-            <>
-              {" "}
-              · <b className="erp-u-danger">큰 오차 {formatNumber(bigRows.length)}개 확인 필요</b>
-            </>
-          )}
-        </span>
-      </div>
-      <div className="erp-form-actions">
+      <FormFooterBar
+        summary={
+          <>
+            <span>
+              {formatNumber(shown.length)}/{formatNumber(visible.length)}개 표시 · <b>Enter</b> 다음 칸 · <b>↑↓</b> 이동 · <b>F7</b> 저장
+            </span>
+            <span>
+              차이 있는 <b>{formatNumber(summary.diff)}개</b>가 조정으로 저장됩니다
+              {bigRows.length > 0 && (
+                <>
+                  {" "}
+                  · <b className="erp-u-danger">큰 오차 {formatNumber(bigRows.length)}개 확인 필요</b>
+                </>
+              )}
+            </span>
+          </>
+        }
+      >
         <button type="button" className="erp-btn" onClick={() => router.back()}>
           닫기
         </button>
@@ -515,7 +531,7 @@ export function InventoryCountWork({
             `저장 (${formatNumber(changed.length)}건) F7`
           )}
         </button>
-      </div>
+      </FormFooterBar>
 
       {confirmLarge && (
         <ConfirmDialog
