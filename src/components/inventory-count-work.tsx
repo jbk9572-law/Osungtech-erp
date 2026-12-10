@@ -6,6 +6,7 @@
 //  · 전산 재고와 20% 이상(그리고 5개 이상) 차이 나는 품목이 있으면 저장 때 한 번 더 확인한다.
 //  · 규칙은 lib/stock-count-work.ts(시험 있음), 저장은 기존 submitStockCount 그대로.
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 import { useRouter } from "next/navigation";
 import { submitStockCount } from "@/app/(dashboard)/inventory/actions";
 import { AttentionBar } from "@/components/erp/attention-bar";
@@ -257,11 +258,11 @@ export function InventoryCountWork({
       <div className="erp-u-p-16">
         <p className="erp-u-bold">실사 결과를 저장했습니다 — {formatNumber(done.count)}개 품목이 조정되었습니다.</p>
         <p className="erp-u-muted erp-u-text-compact erp-u-mt-4">재고현황·입출고내역에 반영되었습니다. 실사 이력에서 자세한 내용을 볼 수 있습니다.</p>
-        <div className="erp-form-actions">
+        <FormFooterBar>
           <button type="button" className="erp-btn erp-btn-primary" onClick={() => router.push("/inventory/count")}>
             실사 이력으로
           </button>
-        </div>
+        </FormFooterBar>
       </div>
     );
   }
@@ -488,21 +489,24 @@ export function InventoryCountWork({
         <div ref={sentinelRef} aria-hidden />
       </div>
 
-      <div className="erp-grid-foot">
-        <span>
-          {formatNumber(shown.length)}/{formatNumber(visible.length)}개 표시 · <b>Enter</b> 다음 칸 · <b>↑↓</b> 이동 · <b>F7</b> 저장
-        </span>
-        <span>
-          차이 있는 <b>{formatNumber(summary.diff)}개</b>가 조정으로 저장됩니다
-          {bigRows.length > 0 && (
-            <>
-              {" "}
-              · <b className="erp-u-danger">큰 오차 {formatNumber(bigRows.length)}개 확인 필요</b>
-            </>
-          )}
-        </span>
-      </div>
-      <div className="erp-form-actions">
+      <FormFooterBar
+        summary={
+          <>
+            <span>
+              {formatNumber(shown.length)}/{formatNumber(visible.length)}개 표시 · <b>Enter</b> 다음 칸 · <b>↑↓</b> 이동 · <b>F7</b> 저장
+            </span>
+            <span>
+              차이 있는 <b>{formatNumber(summary.diff)}개</b>가 조정으로 저장됩니다
+              {bigRows.length > 0 && (
+                <>
+                  {" "}
+                  · <b className="erp-u-danger">큰 오차 {formatNumber(bigRows.length)}개 확인 필요</b>
+                </>
+              )}
+            </span>
+          </>
+        }
+      >
         <button type="button" className="erp-btn" onClick={() => router.back()}>
           닫기
         </button>
@@ -515,7 +519,7 @@ export function InventoryCountWork({
             `저장 (${formatNumber(changed.length)}건) F7`
           )}
         </button>
-      </div>
+      </FormFooterBar>
 
       {confirmLarge && (
         <ConfirmDialog

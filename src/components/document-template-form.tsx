@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useRef, useState } from "react";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 import { FormMessage, type FormState } from "@/components/form-message";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
 import { extractTemplateFields, isServerAutoField, SERVER_AUTO_FIELD_LABELS } from "@/lib/document-template";
@@ -105,12 +106,12 @@ export function DocumentTemplateForm({
           사용 중(문서 생성 시 선택 가능)
         </label>
       )}
-      <div className="erp-form-actions">
+      <FormFooterBar>
         <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
           {pending ? "저장 중..." : `F7 ${submitLabel}`}
         </button>
         <FormMessage state={state} />
-      </div>
+      </FormFooterBar>
     </form>
   );
 }

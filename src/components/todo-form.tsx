@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 import { FormMessage, type FormState } from "@/components/form-message";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
 import { ProductSearchSelect } from "@/components/product-search-select";
@@ -531,7 +532,7 @@ export function TodoForm({
         />
       </div>
 
-      <div className="erp-form-actions">
+      <FormFooterBar>
         <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
           {pending ? (
             <>
@@ -542,7 +543,7 @@ export function TodoForm({
           )}
         </button>
         <FormMessage state={state} />
-      </div>
+      </FormFooterBar>
     </form>
   );
 }

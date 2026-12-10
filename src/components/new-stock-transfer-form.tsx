@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useRef, useState } from "react";
+import { FormFooterBar } from "@/components/erp/form-footer-bar";
 import { createStockTransfer } from "@/app/(dashboard)/inventory/transfers/actions";
 import { ProductSearchSelect } from "@/components/product-search-select";
 import { NumberInput } from "@/components/number-input";
@@ -172,7 +173,7 @@ export function NewStockTransferForm({
         />
       </div>
 
-      <div className="erp-form-actions">
+      <FormFooterBar>
         <button
           ref={submitRef}
           type="submit"
@@ -182,7 +183,7 @@ export function NewStockTransferForm({
           {pending ? "등록 중..." : "F7 창고 이동 등록"}
         </button>
         <FormMessage state={state} />
-      </div>
+      </FormFooterBar>
     </form>
   );
 }
