@@ -7,6 +7,7 @@ import {
   type TodayPurchaseItem,
 } from "@/app/(dashboard)/purchases/actions";
 import { ProductSearchSelect } from "@/components/product-search-select";
+import { PartyBalanceLine } from "@/components/erp/party-balance-line";
 import { PartySearchSelect } from "@/components/party-search-select";
 import { NotesBanner, NoteDot, usePartyProductNotes } from "@/components/erp/notes-banner";
 import { QuickAddProductSearch } from "@/components/quick-add-product-search";
@@ -1104,10 +1105,9 @@ export function NewSaleForm({
               name="customer_id"
               parties={customers}
               value={customerId}
-              onChange={handleCustomerChange}
-              placeholder="출고처명 검색"
-              hideNote
+              onChange={handleCustomerChange} placeholder="출고처명 검색" hideNote
             />
+            <PartyBalanceLine kind="customer" partyId={customerId} />
           </div>
           <div className="erp-field erp-vf-date erp-span-2">
             <label htmlFor="sale-order-date">{VOUCHER_LABELS.sale.date}</label>
