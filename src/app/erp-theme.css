@@ -11932,10 +11932,17 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   padding-top: max(var(--erp-modal-pad), var(--erp-modal-close-band, 0px));
 }
 
-/* 거래처 칸 아래 한 줄 요약(PartyBalanceLine) — 줄 높이를 늘 확보해 거래처를 골라도 아래 칸이 밀리지 않는다. */
+/* 거래처 칸의 한 줄 요약(PartyBalanceLine) — 라벨 줄 오른쪽 끝에 띄워 둔다(칸 높이를 늘리지 않으므로 같은 줄의 다른 입력칸과 정렬이 어긋나지 않는다).
+   좁으면 말줄임. 라벨이 길어질 일은 거의 없지만 겹치지 않게 폭을 제한한다. */
+.erp-field:has(> .erp-party-balance) { position: relative; }
 .erp-party-balance {
-  min-height: calc(var(--erp-font-sm) * 1.5);
-  margin-top: var(--erp-space-1);
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--erp-font-sm);
   color: var(--erp-text-muted);
 }
