@@ -9070,18 +9070,33 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   outline-offset: 2px;
 }
 
-/* 전표 기본정보 칸 배치 — 시안대로 한 줄(거래일자·거래처·창고·배송·과세·증빙) + 적요 한 줄. 전표번호는 제목줄 칩으로 옮겨 이 칸은 숨긴다.
-   .erp-vf-* 는 폼 마크업이 칸마다 붙인 이름표(클래식에서는 규칙이 없어 아무 영향 없음). */
+/* 전표 기본정보 칸 배치 — 한 줄(거래처·일자·방법·과세·증빙) + 결제·적요 한 줄. 전표번호는 제목줄 칩으로 옮겨 이 칸은 숨긴다.
+   .erp-vf-* 는 폼 마크업이 칸마다 붙인 이름표(클래식에서는 규칙이 없어 아무 영향 없음).
+   칸 폭 비율(12칸 중 몇 칸)은 아래 토큰 한 곳에서만 정한다 — 매입·매출 전표가 같은 비례를 쓴다(내용 길이에 맞춰: 거래처 4 · 일자/방법/과세/증빙 각 2 · 결제 2 + 적요 나머지).
+   창고 칸이 있는 회사(.erp-vh-wh)는 12칸 안에 들어가도록 거래처 3 · 과세 1(예전 비례 그대로). */
+.erp-voucher .erp-field-grid {
+  --erp-vf-span-party: 4;
+  --erp-vf-span-date: 2;
+  --erp-vf-span-method: 2;
+  --erp-vf-span-tax: 2;
+  --erp-vf-span-evid: 2;
+  --erp-vf-span-wh: 2;
+  --erp-vf-span-pay: 2;
+}
+.erp-voucher .erp-field-grid.erp-vh-wh {
+  --erp-vf-span-party: 3;
+  --erp-vf-span-tax: 1;
+}
 .erp-voucher .erp-field-grid > .erp-vf-hide {
   display: none;
 }
-.erp-voucher .erp-field-grid > .erp-vf-date { grid-column: span 2; order: 1; }
-.erp-voucher .erp-field-grid > .erp-vf-party { grid-column: span 3; order: 2; }
-.erp-voucher .erp-field-grid > .erp-vf-wh { grid-column: span 2; order: 3; }
-.erp-voucher .erp-field-grid > .erp-vf-deliv { grid-column: span 2; order: 4; }
-.erp-voucher .erp-field-grid > .erp-vf-tax { grid-column: span 1; order: 5; }
-.erp-voucher .erp-field-grid > .erp-vf-evid { grid-column: span 2; order: 6; }
-.erp-voucher .erp-field-grid > .erp-vf-memo { grid-column: span 8; order: 10; }
+.erp-voucher .erp-field-grid > .erp-vf-date { grid-column: span var(--erp-vf-span-date); order: 1; }
+.erp-voucher .erp-field-grid > .erp-vf-party { grid-column: span var(--erp-vf-span-party); order: 2; }
+.erp-voucher .erp-field-grid > .erp-vf-wh { grid-column: span var(--erp-vf-span-wh); order: 3; }
+.erp-voucher .erp-field-grid > .erp-vf-deliv { grid-column: span var(--erp-vf-span-method); order: 4; }
+.erp-voucher .erp-field-grid > .erp-vf-tax { grid-column: span var(--erp-vf-span-tax); order: 5; }
+.erp-voucher .erp-field-grid > .erp-vf-evid { grid-column: span var(--erp-vf-span-evid); order: 6; }
+.erp-voucher .erp-field-grid > .erp-vf-memo { grid-column: span calc(12 - var(--erp-vf-span-pay)); order: 10; }
 .erp-voucher .erp-field-grid > :not([class*="erp-vf-"]) { order: 11; }
 @media (max-width: 900px) {
   .erp-voucher .erp-field-grid > [class*="erp-vf-"] { grid-column: span 12; }
@@ -9340,8 +9355,8 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   white-space: nowrap;
 }
 
-/* 결제 칸 + 적요를 한 줄에(시안) / 줄 끝 비고 [✎] 버튼과 입력창 */
-.erp-voucher .erp-field-grid > .erp-vf-pay { grid-column: 1 / span 4; order: 9; } /* 항상 새 줄 왼쪽에서 시작 — 동시등록 출고 칸 줄 뒤에 붙지 않게 */
+/* 결제 칸 + 적요를 한 줄에 / 줄 끝 비고 [✎] 버튼과 입력창 */
+.erp-voucher .erp-field-grid > .erp-vf-pay { grid-column: 1 / span var(--erp-vf-span-pay); order: 9; } /* 항상 새 줄 왼쪽에서 시작 — 동시등록 출고 칸 줄 뒤에 붙지 않게 */
 @media (max-width: 900px) {
   .erp-voucher .erp-field-grid > .erp-vf-pay { grid-column: span 12; }
 }
@@ -11828,18 +11843,37 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   color: var(--erp-success);
   font-weight: 800;
 }
-/* 매입 전표에서 "매출도 같이 등록"을 켜면 출고 쪽 칸이 매입 칸 바로 아래 줄에 같은 세로 줄(일자·상대처·방법)로 놓인다. 모두 order 7 — 매입 칸(1~6) 다음, 결제·적요(9~10) 앞. */
-.erp-voucher .erp-field-grid > .erp-vf-s-date { grid-column: 1 / span 2; order: 7; }
-.erp-voucher .erp-field-grid > .erp-vf-s-party { grid-column: span 3; order: 7; }
-.erp-voucher .erp-field-grid > .erp-vf-s-note { grid-column: span 2; order: 7; align-self: end; }
-.erp-voucher .erp-field-grid > .erp-vf-s-deliv { grid-column: span 2; order: 7; }
+/* 매입 전표에서 "매출도 같이 등록"을 켜면(.erp-vh-pair) 격자가 24칸이 되어 왼쪽 12칸 = 매입, 오른쪽 12칸 = 매출. 같은 줄(행)에 짝이 놓인다:
+   1행 작은 제목 / 2행 공급처 ↔ 출고처 / 3행 일자·방법·과세·증빙 ↔ 일자·방법·안내 / 4행 입고창고(창고가 여럿일 때) ↔ 출고창고 안내 / 5행 결제·적요(공통).
+   모바일(≤900px)은 매입 → 매출 → 결제·적요 순으로 한 줄씩 쌓는다(order 로 순서 지정). */
+.erp-voucher .erp-field-grid.erp-vh-pair { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+.erp-vh-pair > .erp-vf-cap { align-self: end; font-size: var(--erp-font-sm); font-weight: 800; color: var(--erp-text); }
+.erp-vh-pair > .erp-vf-cap-p { grid-column: 1 / span 12; grid-row: 1; order: 0; }
+.erp-vh-pair > .erp-vf-cap-s { grid-column: 13 / span 12; grid-row: 1; order: 7; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-party { grid-column: 1 / span 12; grid-row: 2; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-date { grid-column: 1 / span 4; grid-row: 3; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-deliv { grid-column: 5 / span 3; grid-row: 3; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-tax { grid-column: 8 / span 2; grid-row: 3; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-evid { grid-column: 10 / span 3; grid-row: 3; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-wh { grid-column: 1 / span 12; grid-row: 4; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-party { grid-column: 13 / span 12; grid-row: 2; order: 8; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-date { grid-column: 13 / span 4; grid-row: 3; order: 8; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-deliv { grid-column: 17 / span 3; grid-row: 3; order: 8; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-s-note { grid-column: 13 / span 12; grid-row: 4; order: 8; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-pay { grid-column: 1 / span 4; grid-row: 5; }
+.erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-memo { grid-column: 5 / span 20; grid-row: 5; }
+.erp-vh-pair > .erp-field .erp-input { width: 100%; min-width: 0; }
 .erp-voucher .erp-field-grid > .erp-vf-s-note {
   display: flex;
   align-items: center;
+  align-self: end;
   min-height: var(--erp-control-h-md);
   color: var(--erp-text-muted);
   font-size: var(--erp-font-sm);
 }
+/* 모바일: 전역 규칙(.erp-field-grid = 1열, 칸마다 1칸)을 그대로 따른다 — 24칸 격자를 1열로 되돌리고 명시한 행·열 위치를 푼다. */
 @media (max-width: 900px) {
-  .erp-voucher .erp-field-grid > [class*="erp-vf-s-"] { grid-column: span 12; }
+  .erp-voucher .erp-field-grid.erp-vh-pair { grid-template-columns: 1fr; }
+  .erp-voucher .erp-field-grid.erp-vh-pair > .erp-vf-cap,
+  .erp-voucher .erp-field-grid.erp-vh-pair > [class*="erp-vf-"] { grid-column: 1; grid-row: auto; }
 }

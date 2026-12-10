@@ -29,7 +29,7 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
-import { fieldStateClass } from "@/lib/field-state";
+import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -1129,7 +1129,13 @@ export function NewPurchaseForm({
           </div>
         )}
         <NotesBanner partyLabel="공급처" partyNote={suppliers.find((x) => x.id === supplierId)?.notes} items={noteItems} extraParties={alsoCreateSale ? [{ label: "출고처", note: customers.find((x) => x.id === saleCustomerId)?.notes }] : []} />
-        <div className="erp-field-grid">
+        <div className={`erp-field-grid${voucherLayout && alsoCreateSale ? " erp-vh-pair" : ""}${warehouses.length > 1 ? " erp-vh-wh" : ""}`}>
+          {voucherLayout && alsoCreateSale && (
+            <>
+              <div className="erp-vf-cap erp-vf-cap-p">{VOUCHER_LABELS.purchase.caption}</div>
+              <div className="erp-vf-cap erp-vf-cap-s">{VOUCHER_LABELS.sale.caption}</div>
+            </>
+          )}
           <div className="erp-field erp-vf-hide erp-span-2">
             <label htmlFor="purchase-docno">No</label>
             <input
@@ -1144,7 +1150,7 @@ export function NewPurchaseForm({
             />
           </div>
           <div className={`erp-field erp-vf-party erp-span-4 ${fieldStateClass(true, !!supplierId)}`}>
-            <label htmlFor="purchase-supplier">공급처</label>
+            <label htmlFor="purchase-supplier">{VOUCHER_LABELS.purchase.party}</label>
             <PartySearchSelect
               id="purchase-supplier"
               name="supplier_id"
@@ -1156,7 +1162,7 @@ export function NewPurchaseForm({
             />
           </div>
           <div className="erp-field erp-vf-date erp-span-2">
-            <label htmlFor="purchase-date">매입일자</label>
+            <label htmlFor="purchase-date">{VOUCHER_LABELS.purchase.date}</label>
             <input
               id="purchase-date"
               name="purchase_date"
@@ -1169,7 +1175,7 @@ export function NewPurchaseForm({
           </div>
           {warehouses.length > 1 && (
             <div className="erp-field erp-vf-wh erp-span-2">
-              <label htmlFor="purchase-warehouse">입고창고</label>
+              <label htmlFor="purchase-warehouse">{VOUCHER_LABELS.purchase.warehouse}</label>
               <ErpSelect
                 id="purchase-warehouse"
                 name="warehouse_id"
@@ -1181,7 +1187,7 @@ export function NewPurchaseForm({
             </div>
           )}
           <div className={`erp-field erp-vf-deliv ${warehouses.length > 1 ? "erp-span-2" : "erp-span-4"}`}>
-            <label htmlFor="purchase-delivery-method">입고방법</label>
+            <label htmlFor="purchase-delivery-method">{VOUCHER_LABELS.purchase.method}</label>
             <ErpSelect
               id="purchase-delivery-method"
               value={deliveryMethod}
@@ -1237,7 +1243,7 @@ export function NewPurchaseForm({
               {alsoCreateSale && (
                 <>
                   <div className="erp-field erp-vf-s-date erp-span-2">
-                    <label htmlFor="purchase-sale-date">출고일자</label>
+                    <label htmlFor="purchase-sale-date">{VOUCHER_LABELS.sale.date}</label>
                     <input
                       id="purchase-sale-date"
                       type="date"
@@ -1247,7 +1253,7 @@ export function NewPurchaseForm({
                     />
                   </div>
                   <div className={`erp-field erp-vf-s-party erp-span-4 ${fieldStateClass(true, !!saleCustomerId)}`}>
-                    <label htmlFor="purchase-sale-customer">출고처</label>
+                    <label htmlFor="purchase-sale-customer">{VOUCHER_LABELS.sale.party}</label>
                     <PartySearchSelect
                       id="purchase-sale-customer"
                       parties={customers}
@@ -1256,9 +1262,9 @@ export function NewPurchaseForm({
                       placeholder="출고처명 검색" hideNote
                     />
                   </div>
-                  {warehouses.length > 1 && <div className="erp-vf-s-note">출고창고 = 입고창고</div>}
+                  {warehouses.length > 1 && <div className="erp-vf-s-note">{VOUCHER_LABELS.sale.warehouse} = {VOUCHER_LABELS.purchase.warehouse}</div>}
                   <div className="erp-field erp-vf-s-deliv erp-span-4">
-                    <label htmlFor="purchase-sale-delivery-method">납품방법</label>
+                    <label htmlFor="purchase-sale-delivery-method">{VOUCHER_LABELS.sale.method}</label>
                     <ErpSelect
                       id="purchase-sale-delivery-method"
                       value={saleDeliveryMethod}

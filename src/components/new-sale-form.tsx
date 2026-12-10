@@ -33,7 +33,7 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
-import { fieldStateClass } from "@/lib/field-state";
+import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { RETURN_REASONS } from "@/lib/return-reason";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -1083,7 +1083,7 @@ export function NewSaleForm({
           </div>
         )}
         <NotesBanner partyLabel="거래처" partyNote={customers.find((c) => c.id === customerId)?.notes} items={noteItems} />
-        <div className="erp-field-grid">
+        <div className={`erp-field-grid${warehouses.length > 1 ? " erp-vh-wh" : ""}`}>
           <div className="erp-field erp-vf-hide erp-span-2">
             <label htmlFor="sale-docno">No</label>
             <input
@@ -1098,7 +1098,7 @@ export function NewSaleForm({
             />
           </div>
           <div className={`erp-field erp-vf-party erp-span-4 ${fieldStateClass(true, !!customerId)}`}>
-            <label htmlFor="sale-customer">출고처</label>
+            <label htmlFor="sale-customer">{VOUCHER_LABELS.sale.party}</label>
             <PartySearchSelect
               id="sale-customer"
               name="customer_id"
@@ -1110,7 +1110,7 @@ export function NewSaleForm({
             />
           </div>
           <div className="erp-field erp-vf-date erp-span-2">
-            <label htmlFor="sale-order-date">거래일자</label>
+            <label htmlFor="sale-order-date">{VOUCHER_LABELS.sale.date}</label>
             <input
               id="sale-order-date"
               name="order_date"
@@ -1123,7 +1123,7 @@ export function NewSaleForm({
           </div>
           {warehouses.length > 1 && (
             <div className="erp-field erp-vf-wh erp-span-2">
-              <label htmlFor="sale-warehouse">출고창고</label>
+              <label htmlFor="sale-warehouse">{VOUCHER_LABELS.sale.warehouse}</label>
               <ErpSelect
                 id="sale-warehouse"
                 name="warehouse_id"
@@ -1135,7 +1135,7 @@ export function NewSaleForm({
             </div>
           )}
           <div className={`erp-field erp-vf-deliv ${warehouses.length > 1 ? "erp-span-2" : "erp-span-4"}`}>
-            <label htmlFor="sale-delivery-method">배송방법</label>
+            <label htmlFor="sale-delivery-method">{VOUCHER_LABELS.sale.method}</label>
             <ErpSelect
               id="sale-delivery-method"
               value={deliveryMethod}
