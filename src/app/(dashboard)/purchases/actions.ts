@@ -133,7 +133,7 @@ async function guardReplaceDirectGroup(
     supabase.from("sales_orders").select("id").eq("direct_group_id", groupId).maybeSingle(),
     supabase.from("purchase_orders").select("id").eq("direct_group_id", groupId).maybeSingle(),
   ]);
-  if (!sale && !purchase) return { error: "직납 묶음을 찾을 수 없습니다. 이미 삭제됐거나 해제됐을 수 있습니다." };
+  if (!sale && !purchase) return { error: "매입·매출 묶음을 찾을 수 없습니다. 이미 삭제됐거나 해제됐을 수 있습니다." };
   if (sale) {
     const issued = await countIssuedTaxInvoices(supabase, [sale.id]);
     if (issued === null) return { error: ISSUED_INVOICE_UNKNOWN_MESSAGE.replace("삭제", "묶음 수정") };
@@ -144,7 +144,7 @@ async function guardReplaceDirectGroup(
   const { count, error } = await supabase.from("paper_calculations").select("id", { count: "exact", head: true }).or(orFilter);
   if (error) return { error: "모조지 계산 연결 여부를 확인하지 못해 묶음 수정을 중단했습니다. 잠시 뒤 다시 시도해 주세요." };
   if ((count ?? 0) > 0 && ids.length > 0) {
-    return { error: "모조지 계산 이력이 연결된 직납 전표는 묶음 수정을 할 수 없습니다(이력이 끊어집니다). 각 전표를 개별로 수정하거나 [묶음 해제] 후 수정해 주세요." };
+    return { error: "모조지 계산 이력이 연결된 묶음 전표는 묶음 수정을 할 수 없습니다(이력이 끊어집니다). 각 전표를 개별로 수정하거나 [묶음 해제] 후 수정해 주세요." };
   }
   return { purchaseId: purchase?.id ?? null, saleId: sale?.id ?? null };
 }

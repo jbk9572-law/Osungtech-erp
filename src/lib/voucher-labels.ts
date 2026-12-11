@@ -7,10 +7,10 @@ export { fieldStateClass } from "@/lib/field-state";
 export const VOUCHER_COMMON_CAPTION = "공통";
 export const VOUCHER_COMMON_HINT = "아래 값은 매입·매출 두 전표에 똑같이 저장됩니다";
 
-/** 직납(매입+매출 동시등록) 문구 — "당일출고" 같은 업종 용어를 화면 곳곳에 박지 않고 여기서만 정한다. */
+/** 매입+매출 동시등록 문구 — 업종 용어("당일출고"·"직납" 등)를 화면 곳곳에 박지 않고 여기서만 정한다. 입고 후 며칠 뒤 출고도 같은 기능이다(매출 거래일자 칸). */
 export const PAIR_LABELS = {
-  toggle: "매출도 같이 등록 (당일출고)",
-  matchSale: "← 매입한 품목을 그대로 당일 출고",
+  toggle: "매출도 같이 등록",
+  matchSale: "← 매입한 품목을 그대로 출고",
 };
 
 export const VOUCHER_LABELS = {

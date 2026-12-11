@@ -396,7 +396,7 @@ export async function deleteDirectGroup(_prevState: FormState, formData: FormDat
     supabase.from("sales_orders").select("id, customer_id").eq("direct_group_id", groupId).maybeSingle(),
     supabase.from("purchase_orders").select("id, supplier_id").eq("direct_group_id", groupId).maybeSingle(),
   ]);
-  if (!sale && !purchase) return { error: "직납 묶음을 찾을 수 없습니다. 이미 삭제됐을 수 있습니다." };
+  if (!sale && !purchase) return { error: "매입·매출 묶음을 찾을 수 없습니다. 이미 삭제됐을 수 있습니다." };
 
   const groupIssued = sale ? await countIssuedTaxInvoices(supabase, [sale.id]) : 0;
   if (groupIssued === null) return { error: ISSUED_INVOICE_UNKNOWN_MESSAGE };
@@ -426,7 +426,7 @@ export async function deleteDirectGroup(_prevState: FormState, formData: FormDat
   redirect("/sales");
 }
 
-// 직납 묶음 해제 — 두 전표(매출·매입)는 그대로 두고 "묶음" 연결만 끊는다. 잘못 묶어서 만들었을 때 삭제보다 안전한 탈출구.
+// 매입·매출 묶음 해제 — 두 전표(매출·매입)는 그대로 두고 "묶음" 연결만 끊는다. 잘못 묶어서 만들었을 때 삭제보다 안전한 탈출구.
 // 재고·원가·출처 입고분 기록은 건드리지 않는다(DB 함수 unlink_direct_group). 해제한 뒤에는 각 전표가 일반 전표처럼 수정·삭제된다.
 export async function unlinkDirectGroup(_prevState: FormState, formData: FormData): Promise<FormState> {
   const groupId = String(formData.get("id") ?? "");

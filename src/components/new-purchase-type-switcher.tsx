@@ -16,7 +16,7 @@ export function NewPurchaseTypeSwitcher({ today, ...purchaseProps }: PurchaseFor
 
   return (
     <div>
-      <VoucherTypeBar title={purchaseProps.pairInitial ? "직납 묶음 수정" : "매입전표 등록"}>
+      <VoucherTypeBar title={purchaseProps.pairInitial ? "매입·매출 묶음 수정" : "매입전표 등록"}>
         <VoucherTypeTabs tabs={TABS} value={type} onChange={setType} />
       </VoucherTypeBar>
       {type === "purchase" ? (

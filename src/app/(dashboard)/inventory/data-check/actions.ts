@@ -69,7 +69,7 @@ export async function applyLegacyDirectGroups(_prev: FormState, _formData: FormD
   revalidatePath("/inventory/data-check");
   revalidatePath("/sales");
   revalidatePath("/purchases");
-  return { success: `옛 직납 ${data ?? 0}쌍에 묶음 번호를 붙이고 다시 검사했습니다.` };
+  return { success: `옛 동시등록 ${data ?? 0}쌍에 묶음 번호를 붙이고 다시 검사했습니다.` };
 }
 
 // 재고 시간축 검사 "관리자 예외 승인" — 차단 정책인 회사에서 급한 판매를 잠깐 풀어 준다. 관리자 권한·사유·시간 범위는 DB 함수가 다시 확인한다(마이그레이션 305).

@@ -22,7 +22,7 @@ export function DeleteButton({
   id: string;
   confirmMessage?: string;
   label?: string;
-  // 같은 화면에 삭제 버튼이 둘일 때(직납 묶음 삭제) 하나만 F6을 받게 한다.
+  // 같은 화면에 삭제 버튼이 둘일 때(매입·매출 묶음 삭제) 하나만 F6을 받게 한다.
   shortcut?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);

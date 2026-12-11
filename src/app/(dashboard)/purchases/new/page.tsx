@@ -51,7 +51,7 @@ async function NewPurchasePage({
     return (
       <div>
         <KeyboardShortcuts shortcuts={{ Escape: { href: "/purchases" } }} />
-        <ListPageHeader title="직납 묶음 수정" />
+        <ListPageHeader title="매입·매출 묶음 수정" />
         <PageGuide tone="warning">{pairResult.blocked}</PageGuide>
       </div>
     );
@@ -157,7 +157,7 @@ async function NewPurchasePage({
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/purchases" } }} />
-      <HideWhenVoucher><ListPageHeader title={pairInitial ? "직납 묶음 수정" : "새 매입(입고) 등록"} /></HideWhenVoucher>
+      <HideWhenVoucher><ListPageHeader title={pairInitial ? "매입·매출 묶음 수정" : "새 매입(입고) 등록"} /></HideWhenVoucher>
       {saved && (
         <PageGuide tone="success">
           방금 등록한 거래가 저장되었습니다.{" "}
