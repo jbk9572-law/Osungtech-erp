@@ -15,14 +15,14 @@ export type LegacyDirectPair = {
   sure: boolean;
 };
 
-// 옛 직납 정리 — 묶음 번호가 생기기 전에 만든 '매입+매출 동시등록'의 짝을 찾아 보여 주고, 확실한 것만 관리자가 눌러 묶는다(관리자 화면에서만 그린다).
+// 옛 동시등록 정리 — 묶음 번호가 생기기 전에 만든 '매입+매출 동시등록'의 짝을 찾아 보여 주고, 확실한 것만 관리자가 눌러 묶는다(관리자 화면에서만 그린다).
 export function InventoryDirectLegacyPanel({ pairs }: { pairs: LegacyDirectPair[] }) {
   if (pairs.length === 0) return null;
   const sure = pairs.filter((p) => p.sure).length;
   const unsure = pairs.length - sure;
   return (
     <FormSection
-      tabLabel="옛 직납 정리"
+      tabLabel="옛 동시등록 정리"
       actions={
         sure > 0 ? (
           <ActionButton action={applyLegacyDirectGroups} label={`묶음 번호 붙이기 (${sure}쌍)`} pendingLabel="붙이는 중…" primary />

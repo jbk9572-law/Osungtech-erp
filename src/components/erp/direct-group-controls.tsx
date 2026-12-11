@@ -46,9 +46,9 @@ export function DirectAwareDelete({
     );
   }
   return (
-    <div className="erp-direct-delete-choices erp-act-remove" role="group" aria-label="직납 전표 삭제 방법">
+    <div className="erp-direct-delete-choices erp-act-remove" role="group" aria-label="묶음 전표 삭제 방법">
       <span className="erp-u-danger erp-u-text-compact">
-        {mateKind} #{mate.docNo ?? "?"}과 직납 묶음입니다. {mateKind}도 같이 삭제할까요?
+        {mateKind} #{mate.docNo ?? "?"}과 매입·매출 묶음입니다. {mateKind}도 같이 삭제할까요?
       </span>
       <DeleteButton
         action={deleteDirectGroup}
@@ -63,7 +63,7 @@ export function DirectAwareDelete({
           id={id}
           label="매출만 삭제"
           shortcut={false}
-          confirmMessage="이 매출만 삭제합니다. 짝 매입은 일반 재고 입고로 남고, 직납 묶음은 끊어집니다."
+          confirmMessage="이 매출만 삭제합니다. 짝 매입은 일반 재고 입고로 남고, 매입·매출 묶음은 끊어집니다."
         />
       )}
       {side === "purchase" && (
@@ -76,7 +76,7 @@ export function DirectAwareDelete({
   );
 }
 
-/** 직납 묶음 해제 — 두 전표는 그대로 두고 연결만 끊는다(삭제보다 안전한 탈출구). 한 번 더 확인한다. */
+/** 매입·매출 묶음 해제 — 두 전표는 그대로 두고 연결만 끊는다(삭제보다 안전한 탈출구). 한 번 더 확인한다. */
 export function UnlinkDirectButton({ groupId }: { groupId: string }) {
   const [state, formAction, pending] = useActionState(unlinkDirectGroup, undefined);
   const [confirming, setConfirming] = useState(false);

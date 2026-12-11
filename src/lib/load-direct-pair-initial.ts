@@ -19,10 +19,10 @@ export async function loadDirectPairInitial(
     getCurrentActor(supabase),
   ]);
   if (!purchase || !sale) {
-    return { blocked: "직납 묶음의 짝 전표가 이미 삭제됐거나 묶음이 해제돼 묶음 수정을 할 수 없습니다. 남은 전표를 각각 수정해 주세요." };
+    return { blocked: "매입·매출 묶음의 짝 전표가 이미 삭제됐거나 묶음이 해제돼 묶음 수정을 할 수 없습니다. 남은 전표를 각각 수정해 주세요." };
   }
   if (!canManage(purchase.created_by, actor.userId, actor.isAdmin) || !canManage(sale.created_by, actor.userId, actor.isAdmin)) {
-    return { blocked: "본인이 등록한 직납 묶음만 묶음 수정을 할 수 있습니다." };
+    return { blocked: "본인이 등록한 매입·매출 묶음만 묶음 수정을 할 수 있습니다." };
   }
   const [{ data: items }, { data: saleItems }] = await Promise.all([
     supabase.from("purchase_order_items").select("*").eq("purchase_order_id", purchase.id).order("line_no", { ascending: true }).order("created_at"),
