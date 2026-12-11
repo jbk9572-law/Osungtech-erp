@@ -47,8 +47,8 @@ export function DirectAwareDelete({
   }
   return (
     <div className="erp-direct-delete-choices erp-act-remove" role="group" aria-label="직납 전표 삭제 방법">
-      <span className="erp-u-danger">
-        이 전표는 {mateKind} #{mate.docNo ?? "?"}과 직납 묶음입니다. {mateKind}도 같이 삭제할까요?
+      <span className="erp-u-danger erp-u-text-compact">
+        {mateKind} #{mate.docNo ?? "?"}과 직납 묶음입니다. {mateKind}도 같이 삭제할까요?
       </span>
       <DeleteButton
         action={deleteDirectGroup}

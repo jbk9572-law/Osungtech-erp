@@ -32,6 +32,7 @@ import { DELIVERY_METHODS } from "@/lib/delivery-method";
 import { VoucherPairCaptions } from "@/components/erp/voucher-pair-captions";
 import { PartyBalanceLine } from "@/components/erp/party-balance-line";
 import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
+import { allocatePairSale, type PairInitial, type PurchaseInitial } from "@/lib/direct-pair-initial";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -137,31 +138,7 @@ type PriceHistoryEntry = {
   lotNumber?: string | null;
 };
 
-export type PurchaseInitial = {
-  id: string;
-  supplierId: string;
-  warehouseId: string;
-  purchaseDate: string;
-  memo: string;
-  paymentMethod?: string | null;
-  deliveryMethod?: string | null;
-  docNo?: number | null;
-  isCarryover?: boolean;
-  taxType?: string | null;
-  evidenceType?: string | null;
-  items: {
-    productId: string | null;
-    customName?: string | null;
-    spec?: string | null;
-    quantity: number;
-    unitCost: number;
-    quantityFormula?: string | null;
-    unitPriceFormula?: string | null;
-    remark?: string | null;
-    lotNumber?: string | null;
-    kindId?: string | null;
-  }[];
-};
+export type { PurchaseInitial } from "@/lib/direct-pair-initial";
 
 export function NewPurchaseForm({
   paperCalcEnabled = true,
@@ -172,7 +149,8 @@ export function NewPurchaseForm({
   warehouses = [],
   productLocations = {},
   action = createPurchase,
-  initial,
+  initial: initialProp,
+  pairInitial,
   submitLabel = "매입 등록",
   backParam,
   customers = [],
@@ -196,6 +174,8 @@ export function NewPurchaseForm({
   productLocations?: Record<string, LocationOption[]>;
   action?: (state: FormState, formData: FormData) => Promise<FormState>;
   initial?: PurchaseInitial;
+  // 직납 [묶음 수정] — 기존 두 전표(매입+매출) 내용을 채우고, 저장하면 새로 등록하는 대신 기존 두 전표를 지우고 이 내용으로 다시 만든다(replace_group_id).
+  pairInitial?: PairInitial;
   submitLabel?: string;
   // 목록에서 검색/필터를 걸어둔 채로 상세 → 수정으로 들어온 경우, 저장 후
   // 그 목록으로 돌아가기 위해 서버 액션(updatePurchase)에 그대로 넘긴다.
@@ -238,6 +218,9 @@ export function NewPurchaseForm({
   /** 품목 없는 줄에 달 수 있는 구분 목록 — 없으면 구분 입력이 보이지 않는다. */
   itemKinds?: ItemKind[];
 }) {
+  // 수정 화면(initial)과 묶음 수정(pairInitial.purchase)이 같은 "처음 값" 모양을 쓴다 — 묶음 수정에는 id 가 없어 수정(isEdit) 화면이 아니라 등록 화면으로 동작한다.
+  const initial: (Omit<PurchaseInitial, "id"> & { id?: string }) | undefined = initialProp ?? pairInitial?.purchase;
+  const pairSales = allocatePairSale(pairInitial, initial?.items ?? []);
   const [itemKinds, setItemKinds] = useState<ItemKind[]>(initialItemKinds);
   const [warehouseId, setWarehouseId] = useState(initial?.warehouseId ?? defaultWarehouseId);
   const [supplierId, setSupplierId] = useState(
@@ -282,14 +265,14 @@ export function NewPurchaseForm({
   // 당일 입고 후 바로 출고되는 건: 매입 등록과 동시에 같은 품목으로 매출
   // 전표까지 한 번에 만든다. 매입+출고 유형 할일을 가져오면 자동으로 켜지고
   // 출고처/출고일도 할일에 적어둔 값으로 채워진다.
-  const [alsoCreateSale, setAlsoCreateSale] = useState(false);
-  const [saleCustomerId, setSaleCustomerId] = useState("");
-  const [saleDate, setSaleDate] = useState("");
+  const [alsoCreateSale, setAlsoCreateSale] = useState(!!pairInitial);
+  const [saleCustomerId, setSaleCustomerId] = useState(pairInitial?.sale.customerId ?? "");
+  const [saleDate, setSaleDate] = useState(pairInitial?.sale.saleDate ?? "");
   // 입고방법(deliveryMethod)과는 별개다 — 매입은 대부분 방문수령이지만
   // 같이 등록되는 매출은 매출 단독 등록 화면과 동일하게 직납이 기본값이다.
   // 예전엔 이 폼에 값이 하나뿐이라 매입 쪽 입고방법이 매출 납품방법에도
   // 그대로 들어가 매번 방문수령으로 잘못 저장됐었다.
-  const [saleDeliveryMethod, setSaleDeliveryMethod] = useState("직납");
+  const [saleDeliveryMethod, setSaleDeliveryMethod] = useState(pairInitial?.sale.deliveryMethod ?? "직납");
   const priceMap = useMemo(
     () => buildPartyProductMap(prices, (p) => p.customer_id, (p) => p.product_id, (p) => Number(p.unit_price)),
     [prices],
@@ -381,10 +364,7 @@ export function NewPurchaseForm({
           manualPrice: true, // 수정 화면: 저장된 단가는 처음부터 바로 고칠 수 있다(공급처를 바꿔도 직접 입력한 단가는 덮어쓰지 않음). 새 전표만 공급처 단가 잠금
           remark: item.remark ?? "",
           kindId: item.kindId ?? null,
-          saleQuantity: item.quantity,
-          manualSaleQuantity: false,
-          salePrice: 0,
-          manualSalePrice: false,
+          ...(pairSales?.[i] ?? { saleQuantity: item.quantity, manualSaleQuantity: false, salePrice: 0, manualSalePrice: false }),
         }))
       : prefillItems?.length
         ? prefillItems.map((item, i) => {
@@ -428,7 +408,7 @@ export function NewPurchaseForm({
   // 제안처럼 이미 채워진 채로 시작하는 경우도 아닐 때만(그런 경우는
   // "이어서 작성" 대상이 될 임시저장이 애초에 없다) 이 브라우저에
   // 임시저장한다.
-  const draftKey = useDraftKey(initial?.id || prefillItems?.length ? null : "erp-draft:purchase:new");
+  const draftKey = useDraftKey(initial || prefillItems?.length ? null : "erp-draft:purchase:new");
   const { draft, draftLoaded, save: saveDraft, clear: clearDraft, savedAt } = useDraftAutosave<PurchaseDraft>(draftKey);
   const [draftChoiceMade, setDraftChoiceMade] = useState(false);
   const showDraftBanner = !!draftKey && draftLoaded && !!draft && draftHasContent(draft) && !draftChoiceMade;
@@ -1050,7 +1030,7 @@ export function NewPurchaseForm({
       <VoucherTitle title="매입전표" savedAt={savedAt}>
         <VoucherDocNoChip value={docNo} onChange={setDocNo} />
         {!alsoCreateSale && <VoucherToggleChip checked={isCarryover} onChange={setIsCarryover}>이월 처리</VoucherToggleChip>}
-        {!initial?.id && customers.length > 0 && <VoucherToggleChip checked={alsoCreateSale} onChange={toggleAlsoCreateSale}>매출도 같이 등록 (당일출고)</VoucherToggleChip>}
+        {!initial?.id && !pairInitial && customers.length > 0 && <VoucherToggleChip checked={alsoCreateSale} onChange={toggleAlsoCreateSale}>매출도 같이 등록 (당일출고)</VoucherToggleChip>}
       </VoucherTitle>
       <LocationAllocationModal
         open={allocationModalOpen}
@@ -1076,6 +1056,7 @@ export function NewPurchaseForm({
       />
       <PartyContextStrip kind="supplier" partyId={supplierId} partyName={suppliers.find((x) => x.id === supplierId)?.name ?? ""} />
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
+      {pairInitial && <input type="hidden" name="replace_group_id" value={pairInitial.groupId} />}
       {backParam && <input type="hidden" name="back" value={backParam} />}
       <input type="hidden" name="doc_no" value={docNo} />
       {warehouses.length <= 1 && <input type="hidden" name="warehouse_id" value={warehouseId} />}
@@ -1233,7 +1214,7 @@ export function NewPurchaseForm({
           </div>
           {!initial?.id && customers.length > 0 && (
             <>
-              {!voucherLayout && (
+              {!voucherLayout && !pairInitial && (
                 <div className="erp-field erp-span-2">
                   <label>매출 동시 등록</label>
                   <label className="erp-u-flex erp-u-items-center erp-u-gap-6 erp-u-text-base erp-u-pointer erp-u-h-30">

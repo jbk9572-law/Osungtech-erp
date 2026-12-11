@@ -17,6 +17,7 @@ import { logOperationFailure } from "@/lib/log-operation-failure";
 import { classifyOrderDeleteError } from "@/lib/classify-order-delete-error";
 import { normalizeLotNumber } from "@/lib/lot-number";
 import { applyOrderLocationStock, reverseOrderLocationStock, parseAllocationChoices } from "@/lib/location-stock-sync";
+import { countIssuedTaxInvoices, ISSUED_INVOICE_UNKNOWN_MESSAGE } from "@/lib/issued-tax-invoice";
 
 type PurchaseItemInput = {
   productId: string;
@@ -122,6 +123,32 @@ export async function getPurchaseItemsForDate(date: string): Promise<TodayPurcha
   return pickImportablePurchaseItems(rows, sumLinkedQuantity(links ?? []));
 }
 
+// 직납 [묶음 수정] 전 확인 — 묶음의 두 전표를 찾고, 지우면 기록이 사라지거나 끊기는 경우(발행된 세금계산서, 연결된 모조지 계산)는 막는다.
+// (삭제·재생성은 DB 함수 replace_direct_group 이 한 번에 처리하고, 본인 전표·마감일·소진 검사는 그 안에서 기존 삭제 함수가 그대로 적용한다.)
+async function guardReplaceDirectGroup(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  groupId: string,
+): Promise<{ purchaseId: string | null; saleId: string | null } | { error: string }> {
+  const [{ data: sale }, { data: purchase }] = await Promise.all([
+    supabase.from("sales_orders").select("id").eq("direct_group_id", groupId).maybeSingle(),
+    supabase.from("purchase_orders").select("id").eq("direct_group_id", groupId).maybeSingle(),
+  ]);
+  if (!sale && !purchase) return { error: "직납 묶음을 찾을 수 없습니다. 이미 삭제됐거나 해제됐을 수 있습니다." };
+  if (sale) {
+    const issued = await countIssuedTaxInvoices(supabase, [sale.id]);
+    if (issued === null) return { error: ISSUED_INVOICE_UNKNOWN_MESSAGE.replace("삭제", "묶음 수정") };
+    if (issued > 0) return { error: "세금계산서가 발행된 매출이 있어 묶음 수정을 할 수 없습니다. 먼저 수정세금계산서(취소)를 발행해 주세요." };
+  }
+  const ids = [sale?.id, purchase?.id].filter((v): v is string => !!v);
+  const orFilter = [sale ? `sales_order_id.eq.${sale.id}` : null, purchase ? `purchase_order_id.eq.${purchase.id}` : null].filter(Boolean).join(",");
+  const { count, error } = await supabase.from("paper_calculations").select("id", { count: "exact", head: true }).or(orFilter);
+  if (error) return { error: "모조지 계산 연결 여부를 확인하지 못해 묶음 수정을 중단했습니다. 잠시 뒤 다시 시도해 주세요." };
+  if ((count ?? 0) > 0 && ids.length > 0) {
+    return { error: "모조지 계산 이력이 연결된 직납 전표는 묶음 수정을 할 수 없습니다(이력이 끊어집니다). 각 전표를 개별로 수정하거나 [묶음 해제] 후 수정해 주세요." };
+  }
+  return { purchaseId: purchase?.id ?? null, saleId: sale?.id ?? null };
+}
+
 export async function createPurchase(
   _prevState: FormState,
   formData: FormData
@@ -152,6 +179,8 @@ export async function createPurchase(
   // 전부가 아니라 일부만 당일 출고되고 나머지는 재고로 남는 경우가 있기
   // 때문이다(품목별로 다를 수 있음).
   const alsoCreateSale = String(formData.get("alsoCreateSale") ?? "") === "1";
+  // 직납 [묶음 수정]으로 들어온 경우의 묶음 번호 — 있으면 새로 등록하는 대신 기존 두 전표를 지우고 이 내용으로 한 번에 다시 만든다.
+  const replaceGroupId = String(formData.get("replace_group_id") ?? "").trim();
   const saleCustomerId = String(formData.get("sale_customer_id") ?? "").trim();
   const saleDate = String(formData.get("sale_date") ?? "").trim() || purchaseDate;
   const saleItems = alsoCreateSale ? parseSaleItems(String(formData.get("sale_items") ?? "[]")) : [];
@@ -215,8 +244,15 @@ export async function createPurchase(
     // 생길 수 있다. 단가는 화면에서 미리 보여준 값을 그대로 신뢰한다
     // (매출 등록 폼과 동일한 방식) — 서버가 다시 조회해서 화면에 안 보인
     // 값으로 몰래 바꾸지 않는다.
+    let oldPairIds: { purchaseId: string | null; saleId: string | null } | null = null;
+    if (replaceGroupId) {
+      const guard = await guardReplaceDirectGroup(supabase, replaceGroupId);
+      if ("error" in guard) return { error: guard.error };
+      oldPairIds = guard;
+    }
     const { data, error } = await supabase
-      .rpc("create_purchase_and_sale_with_items", {
+      .rpc(replaceGroupId ? "replace_direct_group" : "create_purchase_and_sale_with_items", {
+        ...(replaceGroupId ? { p_group_id: replaceGroupId } : {}),
         p_supplier_id: supplierId,
         p_customer_id: saleCustomerId,
         p_warehouse_id: warehouseId,
@@ -262,6 +298,11 @@ export async function createPurchase(
     }
     purchaseOrderId = data.purchase_order_id;
     salesOrderId = data.sale_order_id;
+    // 묶음 수정이면 지워진 옛 두 전표의 보관 위치별 재고를 되돌린다(삭제 액션과 같은 처리). 새 전표의 위치 재고는 아래 공통 단계에서 반영한다.
+    if (oldPairIds) {
+      if (oldPairIds.saleId) await reverseOrderLocationStock(supabase, "sale", oldPairIds.saleId);
+      if (oldPairIds.purchaseId) await reverseOrderLocationStock(supabase, "purchase", oldPairIds.purchaseId);
+    }
 
     // 매출 등록 폼과 동일하게, 이번에 실제로 적용한 단가를 거래처별 단가로
     // 저장해둔다 — 다음 등록부터 이 단가가 기본값으로 뜬다.
