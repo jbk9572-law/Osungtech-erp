@@ -11967,3 +11967,12 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   align-items: center;
   gap: var(--erp-space-2) var(--erp-space-3);
 }
+
+/* 상세 패널 품목 표의 "비고" 열 — 한 줄 말줄임(전체는 마우스를 올리면 title 로). 폭은 .erp-col-l 고정이라 품목명 칸이 그만큼 줄어 표가 가로로 길어지지 않는다. */
+.erp-detail-bottom-remark {
+  max-width: var(--erp-col-l); /* 자동 폭 표에서도 긴 비고가 칸을 밀어내지 않게 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--erp-text-muted);
+}
