@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createPurchase } from "@/app/(dashboard)/purchases/actions";
 import { ProductSearchSelect } from "@/components/product-search-select";
-import { PartySearchSelect } from "@/components/party-search-select";
 import { NotesBanner, NoteDot, usePartyProductNotes } from "@/components/erp/notes-banner";
 import { ErpSelect } from "@/components/erp/erp-select";
 import { QuickAddProductSearch } from "@/components/quick-add-product-search";
@@ -30,8 +29,9 @@ import {
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
 import { VoucherPairCaptions } from "@/components/erp/voucher-pair-captions";
-import { PartyBalanceLine } from "@/components/erp/party-balance-line";
-import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
+import { VoucherPartyField } from "@/components/erp/voucher-party-field";
+import { DEFAULT_UNIT } from "@/lib/default-unit";
+import { PAIR_LABELS, VOUCHER_LABELS } from "@/lib/voucher-labels";
 import { allocatePairSale, type PairInitial, type PurchaseInitial } from "@/lib/direct-pair-initial";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { PriceHistoryHint } from "@/components/price-history-hint";
@@ -935,7 +935,7 @@ export function NewPurchaseForm({
         productId: m.productId,
         productName: product?.name ?? m.productId,
         spec: product?.spec ?? null,
-        unit: product?.unit ?? "EA",
+        unit: product?.unit ?? DEFAULT_UNIT,
         quantity: m.quantity,
         locations: m.locations,
         direction: "입고",
@@ -948,7 +948,7 @@ export function NewPurchaseForm({
         productId: m.productId,
         productName: product?.name ?? m.productId,
         spec: product?.spec ?? null,
-        unit: product?.unit ?? "EA",
+        unit: product?.unit ?? DEFAULT_UNIT,
         quantity: m.quantity,
         locations: m.locations,
         direction: "출고",
@@ -1030,7 +1030,7 @@ export function NewPurchaseForm({
       <VoucherTitle title="매입전표" savedAt={savedAt}>
         <VoucherDocNoChip value={docNo} onChange={setDocNo} />
         {!alsoCreateSale && <VoucherToggleChip checked={isCarryover} onChange={setIsCarryover}>이월 처리</VoucherToggleChip>}
-        {!initial?.id && !pairInitial && customers.length > 0 && <VoucherToggleChip checked={alsoCreateSale} onChange={toggleAlsoCreateSale}>매출도 같이 등록 (당일출고)</VoucherToggleChip>}
+        {!initial?.id && !pairInitial && customers.length > 0 && <VoucherToggleChip checked={alsoCreateSale} onChange={toggleAlsoCreateSale}>{PAIR_LABELS.toggle}</VoucherToggleChip>}
       </VoucherTitle>
       <LocationAllocationModal
         open={allocationModalOpen}
@@ -1132,18 +1132,18 @@ export function NewPurchaseForm({
               title="비워두면 자동으로 채번됩니다. 인쇄되는 거래명세표의 No와 같은 번호입니다."
             />
           </div>
-          <div className={`erp-field erp-vf-party erp-span-4 ${fieldStateClass(true, !!supplierId)}`}>
-            <label htmlFor="purchase-supplier">{VOUCHER_LABELS.purchase.party}</label>
-            <PartySearchSelect
-              id="purchase-supplier"
-              name="supplier_id"
-              parties={suppliers}
-              value={supplierId}
-              onChange={handleSupplierChange}
-              placeholder="공급처명 검색" hideNote
-            />
-            <PartyBalanceLine kind="supplier" partyId={supplierId} />
-          </div>
+          <VoucherPartyField
+            id="purchase-supplier"
+            name="supplier_id"
+            label={VOUCHER_LABELS.purchase.party}
+            kind="supplier"
+            parties={suppliers}
+            value={supplierId}
+            onChange={handleSupplierChange}
+            placeholder="공급처명 검색"
+            className="erp-vf-party erp-span-4"
+            hideNote
+          />
           <div className="erp-field erp-vf-date erp-span-2">
             <label htmlFor="purchase-date">{VOUCHER_LABELS.purchase.date}</label>
             <input
@@ -1219,7 +1219,7 @@ export function NewPurchaseForm({
                   <label>매출 동시 등록</label>
                   <label className="erp-u-flex erp-u-items-center erp-u-gap-6 erp-u-text-base erp-u-pointer erp-u-h-30">
                     <input type="checkbox" checked={alsoCreateSale} onChange={(e) => toggleAlsoCreateSale(e.target.checked)} />
-                    매출도 같이 등록 (당일출고)
+                    {PAIR_LABELS.toggle}
                   </label>
                 </div>
               )}
@@ -1235,17 +1235,17 @@ export function NewPurchaseForm({
                       className="erp-input"
                     />
                   </div>
-                  <div className={`erp-field erp-vf-s-party erp-span-4 ${fieldStateClass(true, !!saleCustomerId)}`}>
-                    <label htmlFor="purchase-sale-customer">{VOUCHER_LABELS.sale.party}</label>
-                    <PartySearchSelect
-                      id="purchase-sale-customer"
-                      parties={customers}
-                      value={saleCustomerId}
-                      onChange={handleSaleCustomerChange}
-                      placeholder="출고처명 검색" hideNote
-                    />
-                    <PartyBalanceLine kind="customer" partyId={saleCustomerId} />
-                  </div>
+                  <VoucherPartyField
+                    id="purchase-sale-customer"
+                    label={VOUCHER_LABELS.sale.party}
+                    kind="customer"
+                    parties={customers}
+                    value={saleCustomerId}
+                    onChange={handleSaleCustomerChange}
+                    placeholder="출고처명 검색"
+                    className="erp-vf-s-party erp-span-4"
+                    hideNote
+                  />
                   {warehouses.length > 1 && <div className="erp-vf-s-note">{VOUCHER_LABELS.sale.warehouse} = {VOUCHER_LABELS.purchase.warehouse}</div>}
                   <div className="erp-field erp-vf-s-deliv erp-span-4">
                     <label htmlFor="purchase-sale-delivery-method">{VOUCHER_LABELS.sale.method}</label>

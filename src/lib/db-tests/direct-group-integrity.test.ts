@@ -206,6 +206,16 @@ describe("직납 묶음 수정 (원자적 교체)", () => {
     expect(Number(stock.rows[0].q)).toBe(10); // 80 입고 - 70 출고
   });
 
+  it("교체해도 두 전표의 등록자는 원래 사람으로 유지된다", async () => {
+    const old = await createCombo(100, 100);
+    const g = (await group("sales_orders", old.sale_order_id))!;
+    const r = await replace(g, 80, 70);
+    const owners = await h.db.query<{ p: string; s: string }>(
+      `select (select created_by from public.purchase_orders where id = $1) as p, (select created_by from public.sales_orders where id = $2) as s`,
+      [r.rows[0].purchase_order_id, r.rows[0].sale_order_id]);
+    expect(owners.rows[0]).toEqual({ p: h.ids.staff, s: h.ids.staff });
+  });
+
   it("교체 도중 실패하면(출고가 매입보다 많음) 원래 두 전표가 그대로 남는다", async () => {
     const old = await createCombo(100, 100);
     const g = (await group("sales_orders", old.sale_order_id))!;

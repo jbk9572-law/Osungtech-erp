@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { addSupplierPayment, getSupplierTransactionHistory } from "@/app/(dashboard)/suppliers/actions";
-import { PartySearchSelect } from "@/components/party-search-select";
+import { VoucherPartyField } from "@/components/erp/voucher-party-field";
 import { PartyTransactionHistory } from "@/components/party-transaction-history";
 import { FormMessage } from "@/components/form-message";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
@@ -46,16 +46,16 @@ export function NewPaymentForm({
             <span className="erp-detail-tab active">기본정보</span>
           </div>
           <div className="erp-detail-body erp-field-grid erp-u-border-none erp-u-p-14 erp-u-m-0">
-            <div className="erp-field erp-span-3">
-              <label htmlFor="np-supplier">공급처</label>
-              <PartySearchSelect
-                id="np-supplier"
-                parties={suppliers}
-                value={supplierId}
-                onChange={setSupplierId}
-                placeholder="공급처명 검색"
-              />
-            </div>
+            <VoucherPartyField
+              id="np-supplier"
+              label="공급처"
+              kind="supplier"
+              parties={suppliers}
+              value={supplierId}
+              onChange={setSupplierId}
+              placeholder="공급처명 검색"
+              className="erp-span-3"
+            />
             <div className="erp-field erp-span-2">
               <label htmlFor="np-paid-at">일자</label>
               <input id="np-paid-at" type="date" name="paid_at" defaultValue={today} className="erp-input" required />

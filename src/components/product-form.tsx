@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_UNIT, UNIT_PRESETS } from "@/lib/default-unit";
 import { useActionState, useRef, useState } from "react";
 import type { FormState } from "@/components/form-message";
 import { FormMessage } from "@/components/form-message";
@@ -38,7 +39,6 @@ type ProductInitial = {
   parent_product_id?: string | null;
 };
 
-const UNIT_PRESETS = ["EA", "KG", "G", "L", "ML", "BOX", "SET", "M", "ROLL"];
 
 export function ProductForm({
   action,
@@ -69,7 +69,7 @@ export function ProductForm({
   const [state, formAction, pending] = useActionState(action, undefined);
   const submitRef = useRef<HTMLButtonElement>(null);
   useKeyShortcut("F7", submitRef);
-  const initialUnit = initial?.unit || "EA";
+  const initialUnit = initial?.unit || DEFAULT_UNIT;
   const [unitMode, setUnitMode] = useState<"preset" | "custom">(
     UNIT_PRESETS.includes(initialUnit) ? "preset" : "custom"
   );
@@ -152,7 +152,7 @@ export function ProductForm({
           <ErpSelect
             name="unit"
             ariaLabel="단위"
-            value={UNIT_PRESETS.includes(unitValue) ? unitValue : "EA"}
+            value={UNIT_PRESETS.includes(unitValue) ? unitValue : DEFAULT_UNIT}
             onChange={setUnitValue}
             style={{ flex: 1 }}
             options={UNIT_PRESETS.map((u) => ({ value: u, label: u }))}

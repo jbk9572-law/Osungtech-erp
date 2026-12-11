@@ -7,8 +7,7 @@ import {
   type TodayPurchaseItem,
 } from "@/app/(dashboard)/purchases/actions";
 import { ProductSearchSelect } from "@/components/product-search-select";
-import { PartyBalanceLine } from "@/components/erp/party-balance-line";
-import { PartySearchSelect } from "@/components/party-search-select";
+import { VoucherPartyField } from "@/components/erp/voucher-party-field";
 import { NotesBanner, NoteDot, usePartyProductNotes } from "@/components/erp/notes-banner";
 import { QuickAddProductSearch } from "@/components/quick-add-product-search";
 import { FormMessage, type FormState } from "@/components/form-message";
@@ -34,7 +33,8 @@ import {
   type OpenTodoSummary,
 } from "@/app/(dashboard)/todos/actions";
 import { DELIVERY_METHODS } from "@/lib/delivery-method";
-import { fieldStateClass, VOUCHER_LABELS } from "@/lib/voucher-labels";
+import { DEFAULT_UNIT } from "@/lib/default-unit";
+import { VOUCHER_LABELS } from "@/lib/voucher-labels";
 import { TAX_TYPES, EVIDENCE_TYPES } from "@/lib/tax-evidence-type";
 import { RETURN_REASONS } from "@/lib/return-reason";
 import { nextMonthLabel } from "@/lib/carryover";
@@ -909,7 +909,7 @@ export function NewSaleForm({
       productId: m.productId,
       productName: product?.name ?? m.productId,
       spec: product?.spec ?? null,
-      unit: product?.unit ?? "EA",
+      unit: product?.unit ?? DEFAULT_UNIT,
       quantity: m.quantity,
       locations: m.locations,
     };
@@ -1098,17 +1098,16 @@ export function NewSaleForm({
               title="비워두면 자동으로 채번됩니다. 인쇄되는 거래명세표의 No와 같은 번호입니다."
             />
           </div>
-          <div className={`erp-field erp-vf-party erp-span-4 ${fieldStateClass(true, !!customerId)}`}>
-            <label htmlFor="sale-customer">{VOUCHER_LABELS.sale.party}</label>
-            <PartySearchSelect
-              id="sale-customer"
-              name="customer_id"
-              parties={customers}
-              value={customerId}
-              onChange={handleCustomerChange} placeholder="출고처명 검색" hideNote
-            />
-            <PartyBalanceLine kind="customer" partyId={customerId} />
-          </div>
+          <VoucherPartyField
+            id="sale-customer"
+            name="customer_id"
+            label={VOUCHER_LABELS.sale.party}
+            kind="customer"
+            parties={customers}
+            value={customerId}
+            onChange={handleCustomerChange}
+            placeholder="출고처명 검색" className="erp-vf-party erp-span-4" hideNote
+          />
           <div className="erp-field erp-vf-date erp-span-2">
             <label htmlFor="sale-order-date">{VOUCHER_LABELS.sale.date}</label>
             <input
