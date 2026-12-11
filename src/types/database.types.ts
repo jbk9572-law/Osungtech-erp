@@ -6790,6 +6790,33 @@ export type Database = {
         Args: { p_group_id: string; p_deleted_by: string | null };
         Returns: void;
       };
+      unlink_direct_group: {
+        Args: { p_group_id: string };
+        Returns: void;
+      };
+      replace_direct_group: {
+        Args: {
+          p_group_id: string;
+          p_supplier_id: string;
+          p_customer_id: string;
+          p_warehouse_id: string;
+          p_purchase_date: string;
+          p_sale_date: string;
+          p_purchase_memo: string | null;
+          p_sale_memo: string | null;
+          p_created_by: string | null;
+          p_purchase_items: unknown;
+          p_sale_items: unknown;
+          p_payment_method?: string | null;
+          p_delivery_method?: string | null;
+          p_purchase_doc_no?: number | null;
+          p_sale_doc_no?: number | null;
+          p_sale_delivery_method?: string | null;
+          p_tax_type?: string;
+          p_evidence_type?: string | null;
+        };
+        Returns: { purchase_order_id: string; sale_order_id: string }[];
+      };
       delete_sale_with_items: {
         Args: { p_id: string; p_deleted_by: string | null };
         Returns: void;

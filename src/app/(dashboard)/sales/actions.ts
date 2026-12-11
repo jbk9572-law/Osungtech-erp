@@ -447,6 +447,22 @@ export async function deleteDirectGroup(_prevState: FormState, formData: FormDat
   redirect("/sales");
 }
 
+// 직납 묶음 해제 — 두 전표(매출·매입)는 그대로 두고 "묶음" 연결만 끊는다. 잘못 묶어서 만들었을 때 삭제보다 안전한 탈출구.
+// 재고·원가·출처 입고분 기록은 건드리지 않는다(DB 함수 unlink_direct_group). 해제한 뒤에는 각 전표가 일반 전표처럼 수정·삭제된다.
+export async function unlinkDirectGroup(_prevState: FormState, formData: FormData): Promise<FormState> {
+  const groupId = String(formData.get("id") ?? "");
+  if (!groupId) return { error: "잘못된 요청입니다." };
+  const user = await getUser();
+  if (!user) return { error: "로그인이 필요합니다." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unlink_direct_group", { p_group_id: groupId });
+  if (error) return { error: `묶음 해제에 실패했습니다: ${error.message}` };
+  for (const path of ["/sales", "/purchases"]) revalidatePath(path);
+  revalidatePath("/sales/[id]", "page");
+  revalidatePath("/purchases/[id]", "page");
+  return { success: "묶음을 해제했습니다. 두 전표는 각각 일반 전표로 남습니다." };
+}
+
 // 목록에서 여러 건을 체크박스로 골라 한 번에 삭제한다. 각 건은
 // delete_sale_with_items로 개별적으로 원자 처리되므로(주문 삭제 + 재고
 // 되돌리기), 일부만 실패해도 나머지는 정상 삭제된 채로 남는다 — 실패한
