@@ -17,13 +17,14 @@ import type { LocationOption } from "@/lib/location-stock-sync";
 import { isPaperCalcEnabled } from "@/modules/paper-calc/public";
 import { PageGuide } from "@/components/erp/page-guide";
 import { loadItemKinds } from "@/lib/item-kinds";
+import { loadDirectPairInitial } from "@/lib/load-direct-pair-initial";
 
 async function NewPurchasePage({
   searchParams,
 }: {
-  searchParams: Promise<{ supplier_id?: string; reorder_items?: string; saved?: string }>;
+  searchParams: Promise<{ supplier_id?: string; reorder_items?: string; saved?: string; replace_group?: string }>;
 }) {
-  const { supplier_id: prefillSupplierId, reorder_items: reorderItemsRaw, saved } = await searchParams;
+  const { supplier_id: prefillSupplierId, reorder_items: reorderItemsRaw, saved, replace_group: replaceGroup } = await searchParams;
   // 재고 부족 자동 발주 제안(/inventory/reorder-suggestions)의 "매입
   // 등록으로 보내기"에서만 넘어온다 — 잘못된 값이 와도 등록 자체는 막지
   // 않고 그냥 빈 폼으로 시작한다.
@@ -43,6 +44,19 @@ async function NewPurchasePage({
   }
 
   const supabase = await createClient();
+
+  // 직납 [묶음 수정] — 묶음 번호로 기존 매입·매출 내용을 읽어 폼을 채운다(저장하면 두 전표를 한 번에 교체).
+  const pairResult = replaceGroup ? await loadDirectPairInitial(supabase, replaceGroup) : null;
+  if (pairResult && "blocked" in pairResult) {
+    return (
+      <div>
+        <KeyboardShortcuts shortcuts={{ Escape: { href: "/purchases" } }} />
+        <ListPageHeader title="직납 묶음 수정" />
+        <PageGuide tone="warning">{pairResult.blocked}</PageGuide>
+      </div>
+    );
+  }
+  const pairInitial = pairResult?.pair;
 
   // "매출도 같이 등록"에서 매출단가를 미리보기로 보여주므로, /sales/new와
   // 마찬가지로 오늘 도래한 단가 예약을 먼저 반영해둔다. 매입단가 자동
@@ -143,7 +157,7 @@ async function NewPurchasePage({
   return (
     <div>
       <KeyboardShortcuts shortcuts={{ Escape: { href: "/purchases" } }} />
-      <HideWhenVoucher><ListPageHeader title="새 매입(입고) 등록" /></HideWhenVoucher>
+      <HideWhenVoucher><ListPageHeader title={pairInitial ? "직납 묶음 수정" : "새 매입(입고) 등록"} /></HideWhenVoucher>
       {saved && (
         <PageGuide tone="success">
           방금 등록한 거래가 저장되었습니다.{" "}
@@ -158,7 +172,7 @@ async function NewPurchasePage({
         // 소프트 이동하므로, key를 saved 값에 묶어 저장할 때마다 폼을
         // 강제로 새로 마운트한다 — 안 그러면 방금 입력했던 품목 줄이
         // 그대로 남아있는다.
-        key={saved ?? "new"}
+        key={saved ?? replaceGroup ?? "new"}
         suppliers={suppliers ?? []}
         products={products ?? []}
         warehouseId={warehouses[0]?.id ?? ""}
@@ -171,6 +185,8 @@ async function NewPurchasePage({
         today={todayKstStr()}
         prefillSupplierId={prefillSupplierId}
         prefillItems={prefillItems}
+        pairInitial={pairInitial}
+        submitLabel={pairInitial ? "묶음 수정 저장" : undefined}
         initialBaseColWidths={baseColWidths}
         initialDualSplitColWidths={dualSplitColWidths ?? deriveDualSplitWidths(baseColWidths)}
         paperCalcEnabled={paperCalcEnabled}
