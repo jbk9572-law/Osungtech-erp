@@ -122,6 +122,33 @@ describe("직납 매출 — 반품 전환은 묶음을 깬다(감사)", () => {
   });
 });
 
+describe("직납 매입 수정 범위 — 짝 매출이 다른 입고분에서 소진된 경우(무작위 탐색에서 발견)", () => {
+  async function pairWithSaleOnOlderLot() {
+    // 더 오래된 일반 입고분이 있으면 매출을 다시 저장할 때 선입선출로 그쪽에서 소진돼, 짝 매입은 "안 쓰인 상태"가 된다.
+    await h.db.query(
+      `select public.create_purchase_with_items(p_supplier_id => $1, p_warehouse_id => $2, p_purchase_date => '2026-11-01', p_memo => null, p_created_by => $3, p_items => $4::jsonb)`,
+      [h.ids.supplier, h.ids.warehouse, h.ids.staff, JSON.stringify([{ productId: product, quantity: 500, unitCost: 100 }])],
+    );
+    const c = await createCombo(100, 60);
+    await updateSale(c.sale_order_id, [{ productId: product, quantity: 60, unitPrice: 300 }]);
+    const rem = await h.db.query<{ r: string }>(`select sum(remaining_quantity) as r from public.purchase_order_items where purchase_order_id = $1`, [c.purchase_order_id]);
+    return { ...c, pairLotUntouched: Number(rem.rows[0].r) === 100 };
+  }
+  it("짝 매출 수량(60)보다 적게 매입 수량을 줄일 수 없다", async () => {
+    const c = await pairWithSaleOnOlderLot();
+    expect(c.pairLotUntouched).toBe(true); // 전제: 이 시나리오에서 짝 매입은 안 쓰인 상태다
+    await expect(updatePurchase(c.purchase_order_id, [{ productId: product, quantity: 40, unitCost: 150 }])).rejects.toThrow(/출고 수량보다/);
+  });
+  it("짝 매출 수량 이상으로는 매입 수량을 바꿀 수 있다", async () => {
+    const c = await pairWithSaleOnOlderLot();
+    await updatePurchase(c.purchase_order_id, [{ productId: product, quantity: 80, unitCost: 150 }]);
+  });
+  it("매입일을 짝 매출일보다 늦게 옮길 수 없다", async () => {
+    const c = await pairWithSaleOnOlderLot();
+    await expect(updatePurchase(c.purchase_order_id, [{ productId: product, quantity: 100, unitCost: 150 }], { date: "2026-11-20" })).rejects.toThrow(/짝 매출일/);
+  });
+});
+
 describe("직납 매출 수정 범위", () => {
   it("단가·수량(매입 이하)은 수정된다", async () => {
     const { sale_order_id } = await createCombo();
@@ -156,6 +183,22 @@ describe("직납 매출 수정 범위", () => {
       [h.ids.customer, h.ids.warehouse, h.ids.staff, JSON.stringify([{ productId: otherProduct, quantity: 5, unitPrice: 20 }])],
     );
     await updateSale(s.rows[0].id, [{ productId: otherProduct, quantity: 7, unitPrice: 20 }]);
+  });
+});
+
+describe("직납 묶음 등록 — 날짜 순서(무작위 탐색에서 발견)", () => {
+  it("매출일이 매입일보다 앞서면 등록이 거절된다(수정 때와 같은 규칙)", async () => {
+    await expect(
+      h.db.query(
+        `select * from public.create_purchase_and_sale_with_items(
+           p_supplier_id => $1, p_customer_id => $2, p_warehouse_id => $3,
+           p_purchase_date => '2026-11-12', p_sale_date => '2026-11-10', p_purchase_memo => null, p_sale_memo => null,
+           p_created_by => $4, p_purchase_items => $5::jsonb, p_sale_items => $6::jsonb)`,
+        [h.ids.supplier, h.ids.customer, h.ids.warehouse, h.ids.staff,
+          JSON.stringify([{ productId: product, quantity: 10, unitCost: 150 }]),
+          JSON.stringify([{ productId: product, quantity: 10, unitPrice: 300 }])],
+      ),
+    ).rejects.toThrow(/매입일/);
   });
 });
 
