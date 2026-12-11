@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient, getUser } from "@/lib/supabase/server";
-import { canViewPage } from "@/lib/department-page-access";
+import { canViewPartyBalance } from "@/lib/party-balance-access";
 import { getCustomerBalance, getSupplierBalance } from "@/lib/ar-ap";
 
 export type PartyBalanceSummary = { balance: number; overdueDays: number; unpaidCount: number };
@@ -16,7 +16,7 @@ export async function fetchPartyBalanceSummary(kind: "supplier" | "customer", pa
   if (!user) return null;
   const supabase = await createClient();
   // 부서별 "잔액·연체 정보 보기" 권한(/receivables·/payables)을 거래처 화면과 똑같이 따른다 — 권한이 없으면 요약 줄은 비워 둔다.
-  if (!(await canViewPage(supabase, kind === "supplier" ? "/payables" : "/receivables"))) return null;
+  if (!(await canViewPartyBalance(supabase, kind))) return null;
   const r = kind === "supplier" ? await getSupplierBalance(supabase, partyId) : await getCustomerBalance(supabase, partyId);
   const unpaid = r.unpaidOrders ?? [];
   const overdueDays = unpaid.reduce((m, o) => Math.max(m, o.daysOverdue ?? 0), 0);

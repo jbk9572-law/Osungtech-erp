@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useHighlightScroll } from "@/lib/use-highlight-scroll";
 import { useEscapeToClose } from "@/lib/use-escape-to-close";
 import { useDropdownReposition } from "@/lib/use-dropdown-reposition";
-import { NotesBanner } from "@/components/erp/notes-banner";
+import { PartyNoteChip } from "@/components/erp/party-note-chip";
 import { useThemeFeatures } from "@/lib/erp-theme-features";
 
 type Party = { id: string; name: string; notes?: string | null };
@@ -117,7 +117,7 @@ export function PartySearchSelect({
           변경
         </button>
       )}
-      {!hideNote && !open && selected?.notes && <NotesBanner partyLabel="" partyNote={selected.notes} items={[]} />}
+      {!hideNote && !open && selected?.notes?.trim() && <PartyNoteChip note={selected.notes.trim()} />}
       {open &&
         dropdownRect &&
         typeof document !== "undefined" &&

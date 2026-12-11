@@ -39,6 +39,8 @@ export function OrderBottomPanel({ selection, priceLabel }: { selection: OrderDe
   }
 
   const items = selection.items;
+  // 비고가 있는 품목이 하나라도 있을 때만 "비고" 열을 둔다 — 줄 높이가 들쭉날쭉해지지 않고, 안 쓰는 회사·전표는 지금처럼 깔끔하다.
+  const hasRemark = items.some((it) => !!it.remark);
   const supply = items.reduce((s, i) => s + i.supplyAmount, 0);
   const tax = items.reduce((s, i) => s + i.taxAmount, 0);
   const sign = selection.isReturn ? "-" : "";
@@ -100,12 +102,13 @@ export function OrderBottomPanel({ selection, priceLabel }: { selection: OrderDe
                 <th className="num erp-col-s">수량</th>
                 <th className="num erp-col-m">{priceLabel}</th>
                 <th className="num erp-col-l">금액</th>
+                {hasRemark && <th className="erp-col-l">비고</th>}
               </tr>
             </thead>
             <tbody>
               {items.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="erp-grid-empty">
+                  <td colSpan={hasRemark ? 7 : 6} className="erp-grid-empty">
                     품목내역이 없습니다.
                   </td>
                 </tr>
@@ -120,7 +123,6 @@ export function OrderBottomPanel({ selection, priceLabel }: { selection: OrderDe
                         {item.lotNumber}
                       </GridBadge>
                     ) : null}
-                    {item.remark ? <div className="erp-u-muted erp-u-text-xs">비고 {item.remark}</div> : null}
                     {item.paperCalcSizeLines?.map((line) => (
                       <div key={line} className="erp-u-muted erp-u-text-xs">
                         ㄴ {line}
@@ -136,6 +138,11 @@ export function OrderBottomPanel({ selection, priceLabel }: { selection: OrderDe
                     {sign}
                     {formatNumber(item.supplyAmount)}
                   </td>
+                  {hasRemark && (
+                    <td className="erp-detail-bottom-remark" title={item.remark ?? undefined}>
+                      {item.remark}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

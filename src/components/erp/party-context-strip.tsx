@@ -23,15 +23,15 @@ export function PartyContextStrip({ kind, partyId, partyName }: { kind: "custome
   }, [voucherLayout, kind, partyId]);
   if (!voucherLayout || !partyId || loaded?.id !== partyId) return null;
   const ctx = loaded.ctx;
-  const hasBalance = !!ctx && ctx.balance > 0;
-  const status = ctx && hasBalance ? partyCreditStatus(ctx.balance, ctx.oldestUnpaidDate) : "ok";
+  const hasBalance = !!ctx && ctx.balance != null && ctx.balance > 0;
+  const status = ctx && hasBalance ? partyCreditStatus(ctx.balance ?? 0, ctx.oldestUnpaidDate) : "ok";
   const badge = status === "ok" ? null : PARTY_CREDIT_BADGE[status];
   return (
     <div className="erp-voucher-context" role="status">
       <span>{kind === "customer" ? "출고처" : "공급처"} <b>{partyName}</b></span>
       {ctx && (
         <>
-          <span>{kind === "customer" ? "미수 잔액" : "미지급 잔액"} <b className={hasBalance ? "erp-u-danger" : undefined}>{formatNumber(ctx.balance)}</b></span>
+          {ctx.balance != null && <span>{kind === "customer" ? "미수 잔액" : "미지급 잔액"} <b className={hasBalance ? "erp-u-danger" : undefined}>{formatNumber(ctx.balance)}</b></span>}
           {badge && <GridBadge tone={badge.tone}>{badge.label}{ctx.oldestUnpaidDate && ` · ${daysSince(ctx.oldestUnpaidDate)}일 경과`}</GridBadge>}
           {ctx.lastOrderDate && <span>최근 거래 <b>{ctx.lastOrderDate}</b></span>}
           {ctx.paymentTerms && <span>결제조건 <b>{ctx.paymentTerms}</b></span>}

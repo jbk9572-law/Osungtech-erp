@@ -33,6 +33,8 @@ export const FUNCTIONS_UNDER_TEST = [
   "delete_purchase_with_items",
   "create_purchase_and_sale_with_items",
   "delete_direct_group",
+  "unlink_direct_group",
+  "replace_direct_group",
   "direct_group_legacy_candidates",
   "apply_direct_group_legacy",
   "settled_until",

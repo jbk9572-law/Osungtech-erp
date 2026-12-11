@@ -50,7 +50,8 @@ function violationsOf(file) {
     if (end < 0) continue;
     const body = s.slice(start, end);
     if (/className=\{`[^`]*erp-span-/.test(body)) continue; // 조건부 폭 — 정적으로 확인 불가
-    const spans = [...body.matchAll(/className="erp-field erp-span-(\d+)[^"]*"/g)].map((x) => Number(x[1]));
+    // 거래처 칸은 VoucherPartyField 부품이 "erp-field" 를 붙여 주므로 부품 호출의 className 에 적힌 span 도 같은 칸으로 센다.
+    const spans = [...body.matchAll(/className="erp-field erp-span-(\d+)[^"]*"|<VoucherPartyField\b[^>]*?className="[^"]*?erp-span-(\d+)[^"]*"/g)].map((x) => Number(x[1] ?? x[2]));
     if (!spans.length) continue;
     const rows = [];
     let cur = 0;

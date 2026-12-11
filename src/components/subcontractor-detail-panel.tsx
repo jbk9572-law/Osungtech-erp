@@ -10,6 +10,7 @@ import { PageGuide } from "@/components/erp/page-guide";
 import { formatNumber } from "@/lib/format-number";
 import { formatKstDate, todayKstStr } from "@/lib/kst-date";
 import { getSubcontractorBalance } from "@/lib/ar-ap";
+import { canViewPartyBalance } from "@/lib/party-balance-access";
 import { buildBackHref } from "@/lib/list-return";
 import {
   updateSubcontractor,
@@ -29,7 +30,7 @@ export async function SubcontractorDetailPanel({
 }) {
   const supabase = await createClient();
 
-  const [{ data: subcontractor }, { data: portalAccounts }, { data: assignedSteps }, { data: custody }, balance] =
+  const [{ data: subcontractor }, { data: portalAccounts }, { data: assignedSteps }, { data: custody }, balance, canViewBalance] =
     await Promise.all([
       supabase.from("subcontractors").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -49,6 +50,7 @@ export async function SubcontractorDetailPanel({
         .gt("quantity", 0)
         .order("updated_at", { ascending: false }),
       getSubcontractorBalance(supabase, id),
+      canViewPartyBalance(supabase, "subcontractor"),
     ]);
 
   if (!subcontractor) {
@@ -209,6 +211,8 @@ export async function SubcontractorDetailPanel({
         </div>
       </div>
 
+      {/* 외주비 지급 현황을 부서별로 막아 둔 경우(/subcontractor-payables) 이 상세 패널이 같은 잔액을 보여 주면 제한이 무력화된다 — 거래처·공급처 상세 패널과 같은 권한으로 이 섹션을 감춘다. */}
+      {canViewBalance && (
       <div className="erp-detail">
         <div className="erp-detail-tabs">
           <span className="erp-detail-tab active">외주비 정산</span>
@@ -296,6 +300,7 @@ export async function SubcontractorDetailPanel({
           )}
         </div>
       </div>
+      )}
     </>
   );
 }

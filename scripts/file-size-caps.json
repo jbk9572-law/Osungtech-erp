@@ -1,8 +1,8 @@
 {
   "app/(dashboard)/hr/actions.ts": 906,
   "components/dashboard-calendar.tsx": 1193,
-  "components/new-purchase-form.tsx": 1579,
-  "components/new-sale-form.tsx": 1506,
+  "components/new-purchase-form.tsx": 1560,
+  "components/new-sale-form.tsx": 1505,
   "modules/paper-calc/components/manual-layout-client.tsx": 959,
   "modules/paper-calc/components/paper-calc-client.tsx": 1245,
   "modules/paper-calc/lib/paper-nest-engine.ts": 1280
