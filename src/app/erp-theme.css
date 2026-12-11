@@ -11976,3 +11976,42 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
   white-space: nowrap;
   color: var(--erp-text-muted);
 }
+
+/* 거래처 특이사항(PartyNoteChip) — 입력칸 위 라벨 줄 오른쪽에 한 줄 칩, 누르면 입력칸 아래에 전체 보기(떠 있는 상자라 칸 높이·같은 줄 정렬에 영향이 없다). */
+.erp-party-note-chip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--erp-space-1));
+  max-width: 70%;
+  overflow: hidden;
+  padding: 0 var(--erp-space-2);
+  border: 1px solid var(--erp-warning-border);
+  border-radius: var(--erp-radius-xl, 0);
+  background: var(--erp-warning-bg);
+  color: var(--erp-warning);
+  font-size: var(--erp-font-xs);
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.erp-party-note-chip b { font-weight: 800; }
+.erp-party-note-pop {
+  position: absolute;
+  top: calc(100% + var(--erp-space-1));
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: var(--erp-space-2) var(--erp-space-3);
+  border: 1px solid var(--erp-warning-border);
+  border-radius: var(--erp-radius-xl, 0);
+  background: var(--erp-warning-bg);
+  color: var(--erp-warning);
+  box-shadow: var(--erp-shadow-md);
+  font-size: var(--erp-font-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+@media print {
+  .erp-party-note-chip, .erp-party-note-pop { display: none; }
+}
