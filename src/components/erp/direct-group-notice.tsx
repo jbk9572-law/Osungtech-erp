@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { PageGuide } from "@/components/erp/page-guide";
-import { UnlinkDirectButton } from "@/components/erp/direct-group-controls";
+import { DeleteButton } from "@/components/delete-button";
+import { deleteDirectGroup } from "@/app/(dashboard)/sales/actions";
 
-// 직납(매입+매출 동시등록)으로 만든 전표의 상세 화면 공용 안내 — 짝 전표 링크, [묶음 수정], [묶음 해제].
-// 삭제는 헤더의 [삭제](DirectAwareDelete)가 짝을 알고 묻는다. 매출·매입 상세가 똑같이 쓴다.
+// 직납(매입+매출 동시등록)으로 만든 전표의 상세 화면 공용 안내 — 짝 전표 링크와 "둘 다 삭제".
+// 매출·매입 상세가 똑같이 쓴다(한쪽만 지우는 일반 [삭제]는 그대로 남는다).
 export type DirectMate = { id: string; docNo: number | null };
 
 export function DirectGroupNotice({
@@ -34,10 +35,13 @@ export function DirectGroupNotice({
           직납 묶음 — 짝 전표: <Link href={mateHref} className="erp-u-underline">{mateKind} #{mate.docNo ?? "?"}</Link>. 한쪽만 삭제하면 다른 쪽은 남습니다.
         </span>
         {allowManage && (
-          <>
-            <Link href={`/purchases/new?replace_group=${groupId}`} className="erp-btn">묶음 수정</Link>
-            <UnlinkDirectButton groupId={groupId} />
-          </>
+          <DeleteButton
+            action={deleteDirectGroup}
+            id={groupId}
+            label="직납 묶음 삭제(둘 다)"
+            shortcut={false}
+            confirmMessage="매입·매출 두 전표를 모두 삭제하시겠습니까? 재고 수량이 자동으로 되돌아갑니다."
+          />
         )}
       </span>
     </PageGuide>

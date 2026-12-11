@@ -18,7 +18,6 @@ import { logOperationFailure } from "@/lib/log-operation-failure";
 import { stockTimelineWarning } from "@/lib/stock-timeline-warning";
 import { classifyOrderDeleteError } from "@/lib/classify-order-delete-error";
 import { saveSaleWithExtras } from "@/lib/item-kinds";
-import { countIssuedTaxInvoices, ISSUED_INVOICE_DELETE_MESSAGE, ISSUED_INVOICE_UNKNOWN_MESSAGE, ISSUED_INVOICE_UPDATE_WARNING } from "@/lib/issued-tax-invoice";
 
 type SaleItemInput = {
   productId: string;
@@ -208,6 +207,28 @@ export async function createSale(_prevState: FormState, formData: FormData): Pro
       : `/sales/${salesOrderId}`,
   };
 }
+
+// 발행된 세금계산서가 있는 매출을 지우면 계산서 기록(홈택스에 보낸 것 포함)이 cascade로 같이 사라지고,
+// 금액을 고치면 계산서는 옛 금액 그대로 남아 어긋난다 — 삭제는 막고 수정은 경고를 띄운다.
+// 조회가 실패하면 null — "0건"으로 착각해 삭제가 통과하면 홈택스에 보낸 계산서 기록까지 cascade 로 사라진다(감사에서 발견). 호출부는 null 이면 삭제를 막는다.
+async function countIssuedTaxInvoices(supabase: Awaited<ReturnType<typeof createClient>>, salesOrderIds: string[]): Promise<number | null> {
+  let total = 0;
+  for (const idChunk of chunkIds(salesOrderIds)) {
+    const { count, error } = await supabase
+      .from("tax_invoices")
+      .select("id", { count: "exact", head: true })
+      .in("sales_order_id", idChunk);
+    if (error) return null;
+    total += count ?? 0;
+  }
+  return total;
+}
+const ISSUED_INVOICE_UNKNOWN_MESSAGE = "세금계산서 발행 여부를 확인하지 못해 삭제를 중단했습니다. 잠시 뒤 다시 시도해 주세요.";
+
+const ISSUED_INVOICE_DELETE_MESSAGE =
+  "세금계산서가 발행된 매출은 삭제할 수 없습니다 — 계산서 기록이 함께 사라지기 때문입니다. 먼저 수정세금계산서(취소)를 발행해주세요.";
+const ISSUED_INVOICE_UPDATE_WARNING =
+  "이 매출에는 발행된 세금계산서가 있습니다. 금액·수량을 바꿨다면 수정세금계산서를 발행해 맞춰주세요.";
 
 export async function updateSale(_prevState: FormState, formData: FormData): Promise<FormState> {
   const id = String(formData.get("id") ?? "");
@@ -424,22 +445,6 @@ export async function deleteDirectGroup(_prevState: FormState, formData: FormDat
   if (sale?.customer_id) revalidatePath(`/customers/${sale.customer_id}`);
   if (purchase?.supplier_id) revalidatePath(`/suppliers/${purchase.supplier_id}`);
   redirect("/sales");
-}
-
-// 직납 묶음 해제 — 두 전표(매출·매입)는 그대로 두고 "묶음" 연결만 끊는다. 잘못 묶어서 만들었을 때 삭제보다 안전한 탈출구.
-// 재고·원가·출처 입고분 기록은 건드리지 않는다(DB 함수 unlink_direct_group). 해제한 뒤에는 각 전표가 일반 전표처럼 수정·삭제된다.
-export async function unlinkDirectGroup(_prevState: FormState, formData: FormData): Promise<FormState> {
-  const groupId = String(formData.get("id") ?? "");
-  if (!groupId) return { error: "잘못된 요청입니다." };
-  const user = await getUser();
-  if (!user) return { error: "로그인이 필요합니다." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("unlink_direct_group", { p_group_id: groupId });
-  if (error) return { error: `묶음 해제에 실패했습니다: ${error.message}` };
-  for (const path of ["/sales", "/purchases"]) revalidatePath(path);
-  revalidatePath("/sales/[id]", "page");
-  revalidatePath("/purchases/[id]", "page");
-  return { success: "묶음을 해제했습니다. 두 전표는 각각 일반 전표로 남습니다." };
 }
 
 // 목록에서 여러 건을 체크박스로 골라 한 번에 삭제한다. 각 건은

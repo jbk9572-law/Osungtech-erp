@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/is-uuid";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { DirectAwareDelete } from "@/components/erp/direct-group-controls";
+import { DeleteButton } from "@/components/delete-button";
 import { deleteSale } from "@/app/(dashboard)/sales/actions";
 import { KeyboardShortcuts } from "@/components/erp/keyboard-shortcuts";
 import { PaperCalcNavLink } from "@/modules/paper-calc/ui";
@@ -171,13 +171,10 @@ export default async function SaleDetailPage({
               </PaperCalcNavLink>
             )}
             {allowManage && (
-              <DirectAwareDelete
-                side="sale"
+              <DeleteButton
+                action={deleteSale}
                 id={id}
-                groupId={order.direct_group_id ?? null}
-                mate={directMate ? { docNo: directMate.doc_no } : null}
-                plainAction={deleteSale}
-                plainConfirmMessage="이 매출 거래를 삭제하시겠습니까? 재고 수량이 자동으로 되돌아갑니다."
+                confirmMessage="이 매출 거래를 삭제하시겠습니까? 재고 수량이 자동으로 되돌아갑니다."
               />
             )}
           </>
