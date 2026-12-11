@@ -23,7 +23,11 @@ export function DirectGroupNotice({
   if (!mate) {
     return (
       <PageGuide tone="info">
-        직납으로 만든 전표입니다. 짝이던 {mateKind} 전표는 이미 삭제됐습니다.
+        <span className="erp-u-inline-flex erp-u-items-center erp-u-gap-8 erp-u-wrap">
+          <span>직납으로 만든 전표입니다. 짝이던 {mateKind} 전표는 이미 삭제됐습니다.</span>
+          {/* 짝이 없어도 묶음 표시는 남아 있어 수정이 막힐 수 있다 — 해제하면 일반 전표로 자유롭게 수정·삭제된다. */}
+          {allowManage && <UnlinkDirectButton groupId={groupId} />}
+        </span>
       </PageGuide>
     );
   }

@@ -11918,8 +11918,7 @@ body:has([data-erp-route-loading]) .erp-nav-overlay {
 
 /* ── 모달 제목줄(.erp-page-head) 고정 — 본문이 스크롤돼도 제목이 위에 남는다(✕는 틀에 붙어 이미 고정이라 같은 줄에서 같이 남는다). 전표 모달은 자기 제목줄(VoucherTitle)이 따로 있어 제외.
    sticky 는 스크롤 영역의 안쪽 여백(위쪽 16px 또는 ✕ 띠)을 존중하므로, 위쪽 여백을 제목줄 자신의 안쪽 여백으로 옮겨 제목줄이 모달 맨 위에 붙게 한다. */
-.erp-modal:not(:has(.erp-voucher-titlebar)):not(:has(.erp-modal-title)) > .erp-modal-body:has(.erp-page-head):not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)),
-.erp-modal > .erp-modal-body:has(.erp-page-head):not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)) {
+.erp-modal:not(:has(.erp-voucher-titlebar)):not(:has(.erp-modal-title)) > .erp-modal-body:has(.erp-page-head):not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)) {
   padding-top: 0;
 }
 .erp-modal-body:not(:has(.erp-voucher)):not(:has(.erp-voucher-typebar)) .erp-page-head {

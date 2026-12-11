@@ -67,7 +67,7 @@ export function DirectAwareDelete({
         />
       )}
       {side === "purchase" && (
-        <span className="erp-u-muted erp-u-text-xs">매출이 이미 이 입고분을 출고해서 매입만 삭제할 수는 없습니다.</span>
+        <span className="erp-u-muted erp-u-text-xs">짝 매출이 이 입고분을 쓰고 있어 매입만 삭제할 수는 없습니다(매출을 먼저 삭제하거나 둘 다 삭제).</span>
       )}
       <button type="button" className="erp-btn" onClick={() => setOpen(false)}>
         취소

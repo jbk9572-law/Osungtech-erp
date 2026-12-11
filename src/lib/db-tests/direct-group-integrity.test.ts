@@ -83,6 +83,45 @@ describe("매입 머리글만 수정 (이미 출고된 직납 매입)", () => {
   });
 });
 
+describe("매입 머리글만 수정 — 같은 품목 여러 줄의 구멍(감사)", () => {
+  async function comboWithLines(lines: number[]) {
+    const r = await h.db.query<{ purchase_order_id: string; sale_order_id: string }>(
+      `select * from public.create_purchase_and_sale_with_items(
+         p_supplier_id => $1, p_customer_id => $2, p_warehouse_id => $3,
+         p_purchase_date => '2026-11-12', p_sale_date => '2026-11-12', p_purchase_memo => null, p_sale_memo => null,
+         p_created_by => $4, p_purchase_items => $5::jsonb, p_sale_items => $6::jsonb)`,
+      [h.ids.supplier, h.ids.customer, h.ids.warehouse, h.ids.staff,
+        JSON.stringify(lines.map((q) => ({ productId: product, quantity: q, unitCost: 150 }))),
+        JSON.stringify([{ productId: product, quantity: 1, unitPrice: 300 }])],
+    );
+    return r.rows[0];
+  }
+  it("줄 {10,10,20} → {10,20,20} 처럼 합이 달라지는데 줄 수와 종류가 같으면 '변경 없음'으로 잘못 통과하면 안 된다", async () => {
+    const { purchase_order_id } = await comboWithLines([10, 10, 20]);
+    await expect(
+      updatePurchase(purchase_order_id, [10, 20, 20].map((q) => ({ productId: product, quantity: q, unitCost: 150 }))),
+    ).rejects.toThrow(/묶음 수정/);
+  });
+  it("같은 줄 구성(순서만 다름)이면 머리글만 고칠 수 있다", async () => {
+    const { purchase_order_id } = await comboWithLines([10, 10, 20]);
+    await updatePurchase(purchase_order_id, [20, 10, 10].map((q) => ({ productId: product, quantity: q, unitCost: 150 })), { memo: "순서만 바뀜" });
+    const r = await h.db.query<{ memo: string }>(`select memo from public.purchase_orders where id = $1`, [purchase_order_id]);
+    expect(r.rows[0].memo).toBe("순서만 바뀜");
+  });
+});
+
+describe("직납 매출 — 반품 전환은 묶음을 깬다(감사)", () => {
+  it("직납 매출을 반품으로 바꾸면 거절되고 [묶음 해제] 안내가 나온다", async () => {
+    const { sale_order_id } = await createCombo();
+    await expect(
+      h.db.query(
+        `select public.update_sale_with_items(p_id => $1, p_customer_id => $2, p_warehouse_id => $3, p_order_date => '2026-11-12', p_memo => null, p_updated_by => $4, p_items => $5::jsonb, p_is_return => true)`,
+        [sale_order_id, h.ids.customer, h.ids.warehouse, h.ids.staff, JSON.stringify([{ productId: product, quantity: 100, unitPrice: 300 }])],
+      ),
+    ).rejects.toThrow(/묶음 해제/);
+  });
+});
+
 describe("직납 매출 수정 범위", () => {
   it("단가·수량(매입 이하)은 수정된다", async () => {
     const { sale_order_id } = await createCombo();
