@@ -16,6 +16,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 영역이 다르다(운영/감사 규칙) — 설계·모듈화·일관성 판단은 항상 개발헌법이
 우선이고, 아래 섹션들은 그 구체 사례/운영 절차로 읽는다.
 
+# 사용자 지적 유형 점검표 — 매 작업 끝에 먼저 스스로 답한다
+
+@docs/USER_REVIEW_CHECKLIST.md
+
 # 버그 수정 시 반드시 지킬 규칙 (모든 세션에 적용, 정기 감사 세션 포함)
 
 한 곳의 버그를 고칠 때, 같은 패턴이 다른 곳에도 있는지 확인하지 않고 그
