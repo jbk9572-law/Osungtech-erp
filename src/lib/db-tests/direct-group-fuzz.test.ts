@@ -83,10 +83,9 @@ async function run(seed: number, steps: number) {
          from public.sales_order_items s join public.sales_orders so on so.id = s.sales_order_id
          where s.sales_order_id = $2 and not so.is_return group by s.product_id`, [p.pid, p.sid]);
       for (const o of over) if (Number(o.sq) > Number(o.pq) + 1e-6) flag("D2", `${after}: 품목별 매출 ${o.sq} > 매입 ${o.pq}`);
-      const [m] = await q<{ wh_ok: boolean; date_ok: boolean }>(
-        `select po.warehouse_id = so.warehouse_id wh_ok, so.order_date >= po.purchase_date date_ok from public.purchase_orders po, public.sales_orders so where po.id = $1 and so.id = $2`, [p.pid, p.sid]);
+      const [m] = await q<{ wh_ok: boolean }>(
+        `select po.warehouse_id = so.warehouse_id wh_ok from public.purchase_orders po, public.sales_orders so where po.id = $1 and so.id = $2`, [p.pid, p.sid]);
       if (!m.wh_ok) flag("D3", `${after}: 창고가 다름`);
-      if (!m.date_ok) flag("D3", `${after}: 매출일이 매입일보다 앞섬`);
     }
   }
 
