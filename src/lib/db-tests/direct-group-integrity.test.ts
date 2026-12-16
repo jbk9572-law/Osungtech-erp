@@ -143,10 +143,6 @@ describe("직납 매입 수정 범위 — 짝 매출이 다른 입고분에서 �
     const c = await pairWithSaleOnOlderLot();
     await updatePurchase(c.purchase_order_id, [{ productId: product, quantity: 80, unitCost: 150 }]);
   });
-  it("매입일을 짝 매출일보다 늦게 옮길 수 없다", async () => {
-    const c = await pairWithSaleOnOlderLot();
-    await expect(updatePurchase(c.purchase_order_id, [{ productId: product, quantity: 100, unitCost: 150 }], { date: "2026-11-20" })).rejects.toThrow(/짝 매출일/);
-  });
 });
 
 describe("직납 매출 수정 범위", () => {
@@ -168,11 +164,6 @@ describe("직납 매출 수정 범위", () => {
     await expect(updateSale(sale_order_id, [{ productId: otherProduct, quantity: 1, unitPrice: 300 }])).rejects.toThrow(/묶음 수정/);
   });
 
-  it("매입일보다 앞선 날짜로는 못 바꾼다", async () => {
-    const { sale_order_id } = await createCombo();
-    await expect(updateSale(sale_order_id, [{ productId: product, quantity: 100, unitPrice: 300 }], { date: "2026-11-01" })).rejects.toThrow(/짝 매입일/);
-  });
-
   it("일반(묶음 아닌) 매출은 제한을 받지 않는다", async () => {
     await h.db.query(
       `select public.create_purchase_with_items(p_supplier_id => $1, p_warehouse_id => $2, p_purchase_date => '2026-11-01', p_memo => null, p_created_by => $3, p_items => $4::jsonb)`,
@@ -186,19 +177,17 @@ describe("직납 매출 수정 범위", () => {
   });
 });
 
-describe("직납 묶음 등록 — 날짜 순서(무작위 탐색에서 발견)", () => {
-  it("매출일이 매입일보다 앞서면 등록이 거절된다(수정 때와 같은 규칙)", async () => {
-    await expect(
-      h.db.query(
-        `select * from public.create_purchase_and_sale_with_items(
-           p_supplier_id => $1, p_customer_id => $2, p_warehouse_id => $3,
-           p_purchase_date => '2026-11-12', p_sale_date => '2026-11-10', p_purchase_memo => null, p_sale_memo => null,
-           p_created_by => $4, p_purchase_items => $5::jsonb, p_sale_items => $6::jsonb)`,
-        [h.ids.supplier, h.ids.customer, h.ids.warehouse, h.ids.staff,
-          JSON.stringify([{ productId: product, quantity: 10, unitCost: 150 }]),
-          JSON.stringify([{ productId: product, quantity: 10, unitPrice: 300 }])],
-      ),
-    ).rejects.toThrow(/매입일/);
+describe("묶음 날짜 순서는 회사 설정이 정한다", () => {
+  it("매출일이 매입일보다 앞서도 규칙으로 막지 않는다(기본 설정=허용)", async () => {
+    await h.db.query(
+      `select * from public.create_purchase_and_sale_with_items(
+         p_supplier_id => $1, p_customer_id => $2, p_warehouse_id => $3,
+         p_purchase_date => '2026-11-12', p_sale_date => '2026-11-10', p_purchase_memo => null, p_sale_memo => null,
+         p_created_by => $4, p_purchase_items => $5::jsonb, p_sale_items => $6::jsonb)`,
+      [h.ids.supplier, h.ids.customer, h.ids.warehouse, h.ids.staff,
+        JSON.stringify([{ productId: product, quantity: 10, unitCost: 150 }]),
+        JSON.stringify([{ productId: product, quantity: 10, unitPrice: 300 }])],
+    );
   });
 });
 

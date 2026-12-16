@@ -288,8 +288,9 @@ export function PurchaseGridTable({
   });
 
   const activeRow = sortedRows.find((row) => row.key === activeKey) ?? null;
-  const activeSelection: OrderDetailSelection | null = activeRow
-    ? {
+  // 행 하나를 아래 패널이 보여 줄 선택으로 바꾼다 — 한 건 상세와 체크한 여러 건 합산이 같은 변환을 쓴다.
+  const rowSelection = (activeRow: PurchaseRow): OrderDetailSelection => ({
+        docNo: activeRow.docNo,
         label: activeRow.supplierName ?? "-",
         dateLabel: formatShortDate(activeRow.date),
         ...orderSelectionChips({
@@ -328,8 +329,10 @@ export function PurchaseGridTable({
                 },
               ]
             : []),
-      }
-    : null;
+  });
+  const activeSelection = activeRow ? rowSelection(activeRow) : null;
+  // 체크박스로 고른 전표들(목록 순서) — 2건 이상이면 아래 패널이 선택 전체를 합산해 보여 준다.
+  const checkedSelections = sortedRows.filter((row) => !!row.orderId && selected.has(row.orderId) && row.kind === "purchase").map(rowSelection);
 
   // sales-grid-table.tsx와 같은 이유로 행 렌더링을 함수로 뺀다 — 일반 행과
   // 전월 이월분 행이 완전히 같은 칸 구조로 그려지되, 전월 이월분 행은
@@ -664,7 +667,7 @@ export function PurchaseGridTable({
           )}
         </table>
       </div>
-      <OrderBottomPanel selection={activeSelection} priceLabel="매입가" />
+      <OrderBottomPanel selection={activeSelection} priceLabel="매입가" checked={checkedSelections} onClearChecked={() => setSelected(new Set())} />
 
       <div className="erp-row-card-toolbar">
         <button

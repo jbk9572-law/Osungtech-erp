@@ -7,6 +7,7 @@ import { GridBadge } from "@/components/grid/badge";
 import { formatNumOrDash } from "@/lib/format-num-or-dash";
 import { formatNumber } from "@/lib/format-number";
 import type { OrderDetailSelection } from "@/components/grid/order-detail-panel";
+import { OrderMultiPanel } from "@/components/grid/order-multi-panel";
 
 // 전표형 목록(매출·매입)의 아래 상세 패널 — 행을 고르면 품목 표 전체가 보인다(오른쪽 좁은 패널은 품목이 많으면 세로로 길어졌다).
 // 패널은 화면 아래에 붙어(sticky, 목록이 길어도 고른 행을 보면서 아래 상세를 같이 본다) 있다가, 표 끝까지 내려가면 표 바로 밑 제자리에 놓인다.
@@ -22,13 +23,22 @@ function readOpen(): boolean {
   }
 }
 
-export function OrderBottomPanel({ selection, priceLabel }: { selection: OrderDetailSelection | null; priceLabel: string }) {
+// checked: 체크박스로 고른 전표들(목록 순서). 2건 이상이면 "선택 전체" 요약(OrderMultiPanel)을 보여 주고, 아니면 selection(마지막으로 연 한 건)을 보여 준다.
+export function OrderBottomPanel({
+  selection,
+  priceLabel,
+  checked,
+  onClearChecked,
+}: {
+  selection: OrderDetailSelection | null;
+  priceLabel: string;
+  checked?: OrderDetailSelection[];
+  onClearChecked?: () => void;
+}) {
   const [openPref, setOpenPref] = useState<boolean>(() => (typeof window === "undefined" ? true : readOpen()));
-  if (!selection) return null;
-  // 품목이 1건 이하면 열어 볼 것이 없다 — 머리줄에 품목명과 금액이 다 나오므로 항상 접힌 모양(펼치기 버튼 없음)
-  const single = selection.items.length <= 1;
-  const open = !single && openPref;
-  function toggle() {
+  const multi = checked && checked.length >= 2 ? checked : null;
+  if (!selection && !multi) return null;
+  const toggle = () => {
     const next = !openPref;
     setOpenPref(next);
     try {
@@ -36,8 +46,12 @@ export function OrderBottomPanel({ selection, priceLabel }: { selection: OrderDe
     } catch {
       /* 저장 못 해도 이번 화면에서는 동작한다 */
     }
-  }
-
+  };
+  if (multi) return <OrderMultiPanel selections={multi} priceLabel={priceLabel} open={openPref} onToggle={toggle} onClear={onClearChecked ?? (() => {})} />;
+  if (!selection) return null;
+  // 품목이 1건 이하면 열어 볼 것이 없다 — 머리줄에 품목명과 금액이 다 나오므로 항상 접힌 모양(펼치기 버튼 없음)
+  const single = selection.items.length <= 1;
+  const open = !single && openPref;
   const items = selection.items;
   // 비고가 있는 품목이 하나라도 있을 때만 "비고" 열을 둔다 — 줄 높이가 들쭉날쭉해지지 않고, 안 쓰는 회사·전표는 지금처럼 깔끔하다.
   const hasRemark = items.some((it) => !!it.remark);
