@@ -23,6 +23,8 @@ export type OrderDetailItem = {
 
 export type OrderDetailSelection = {
   label: string;
+  /** 전표번호 — 여러 건을 체크해 합산할 때 표에서 전표를 구분한다. */
+  docNo?: string | number | null;
   dateLabel: string;
   items: OrderDetailItem[];
   isReturn?: boolean;
