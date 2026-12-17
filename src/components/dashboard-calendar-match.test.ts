@@ -191,6 +191,36 @@ describe("오늘 리포트 — 규격 줄은 입력한 순서 그대로", () => 
   });
 });
 
+describe("오늘 리포트 복사 글 — 이월·반품 딱지는 그 전표 수량에만 붙는다", () => {
+  const day = (items: ItemRow[]) =>
+    buildReportDay(
+      {
+        salesCount: 2, salesTotal: 0, salesItems: items, purchaseCount: 0, purchaseTotal: 0, purchaseItems: [],
+        salesPaperCalcByPartner: {}, purchasePaperCalcByPartner: {}, carryoverInSales: [], carryoverInPurchases: [],
+        notes: [], calendarItems: [], todoItems: [],
+      } as never,
+      "모조지",
+    );
+  const m = (quantity: number, o: Partial<ItemRow> = {}) =>
+    row({ partnerName: "케이아이솔루션(주)", productName: "Micro Filter", categoryName: "Filter", spec: "1㎛ * 250mm", unit: "EA", quantity, ...o });
+
+  it("같은 규격이라도 이월 전표와 오늘 전표는 따로 적고, 이월 딱지는 이월 쪽에만 붙는다", () => {
+    const d = day([m(450, { isCarryover: true }), m(150)]);
+    const lines = d.salesLines.filter((l) => l.includes(" : "));
+    expect(lines).toHaveLength(2);
+    expect(lines.find((l) => l.includes("450"))).toContain("(이월)");
+    expect(lines.find((l) => l.includes("150"))).not.toContain("(이월)");
+    expect(d.salesLines.some((l) => l.includes("합계 - 600"))).toBe(true);
+  });
+
+  it("같은 규격의 반품은 정상 건과 합치지 않는다", () => {
+    const d = day([m(10), m(3, { isReturn: true })]);
+    const lines = d.salesLines.filter((l) => l.includes(" : "));
+    expect(lines).toHaveLength(2);
+    expect(lines.find((l) => l.includes(" 3 "))).toContain("(반품)");
+  });
+});
+
 describe("stripFilterUnitsForCopy", () => {
   it("Filter 카테고리 규격에서 단위 기호(㎛/mm)를 뺀다", () => {
     expect(stripFilterUnitsForCopy("1㎛ * 250mm", "Filter")).toBe("1 * 250");

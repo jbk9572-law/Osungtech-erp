@@ -538,8 +538,10 @@ function buildProductLineGroups(product: ProductGroup, direction: "purchase" | "
 
     const order: string[] = [];
     const bySpec = new Map<string, LabeledItem[]>();
+    // 같은 규격이라도 반품·이월은 따로 센다 — 한 줄로 합치면 "(이월)"·"(반품)" 딱지가 합친 수량 전체에 붙어
+    // 이월이 아닌 전표의 수량까지 이월로 보인다(전표 7698만 이월인데 두 전표 합계가 "(이월)"로 나온 사례).
     for (const li of items) {
-      const key = li.item.spec || "규격 미지정";
+      const key = `${li.item.spec || "규격 미지정"}|${li.item.isReturn ? "반품" : ""}|${li.item.isCarryover ? "이월" : ""}`;
       if (!bySpec.has(key)) {
         order.push(key);
         bySpec.set(key, []);
@@ -547,8 +549,9 @@ function buildProductLineGroups(product: ProductGroup, direction: "purchase" | "
       bySpec.get(key)!.push(li);
     }
 
-    for (const spec of order) {
-      const lis = bySpec.get(spec)!;
+    for (const key of order) {
+      const lis = bySpec.get(key)!;
+      const spec = lis[0].item.spec || "규격 미지정";
       const quantity = lis.reduce((sum, li) => sum + li.item.quantity, 0);
       const unit = lis[0]?.item.unit ?? "";
       const categoryName = lis[0]?.item.categoryName ?? null;
