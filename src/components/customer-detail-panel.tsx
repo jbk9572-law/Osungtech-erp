@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CustomerPriceForm } from "@/components/customer-price-form";
 import { PriceScheduleForm } from "@/components/price-schedule-form";
 import { PriceScheduleRow } from "@/components/price-schedule-row";
+import { loadScheduleReasons } from "@/lib/party-price-history";
 import { PriceHistoryPopover } from "@/components/price-history-popover";
 import { PartnerForm } from "@/components/partner-form";
 import { PartyPaymentForm } from "@/components/party-payment-form";
@@ -97,6 +98,9 @@ export async function CustomerDetailPanel({ id }: { id: string }) {
   if (!customer) {
     notFound();
   }
+
+  // 예약 목록 줄마다 "왜 바꾸는지"(사유)를 같이 보여 준다.
+  const reasons = await loadScheduleReasons(supabase, (schedules ?? []).map((s) => s.id));
 
   // 단가 예약 목록에 "기존가 → 변경가 (차액)"을 보여주려면 상품별 현재
   // 판매단가가 필요하다. customer_product_prices는 거래처+상품당 최신
@@ -334,6 +338,7 @@ export async function CustomerDetailPanel({ id }: { id: string }) {
                   currentUnitPrice={currentPriceByProduct[s.product_id] ?? null}
                   newUnitPrice={Number(s.new_unit_price)}
                   effectiveDate={s.effective_date}
+                  reason={reasons[s.id] ?? null}
                   updateAction={updatePriceSchedule}
                   cancelAction={cancelPriceSchedule}
                 />

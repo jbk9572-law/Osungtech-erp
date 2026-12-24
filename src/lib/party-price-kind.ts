@@ -65,5 +65,29 @@ export type BatchItem = { itemType: "price" | "schedule" | "base"; productId: st
 export type BatchRecord = { id: string; batchNo: number; kind: PriceKind; memo: string | null; createdAt: string; createdByName: string | null; appliedCount: number; scheduledCount: number; baseCount: number; undoneAt: string | null; undoRestored: number | null; undoSkipped: number | null };
 export type UndoResult = { restored: number; skipped: number };
 
+/** 변경 이력(줄별) 한 줄 — 묶음에 상관없이 "누가 언제 어느 거래처의 어느 품목 단가를 얼마에서 얼마로, 왜" 바꿨는지.
+ *  status: scheduled = 예약 중(적용일 전), applied = 반영됨, cancelled = 예약이 취소됨, undone = 묶음 되돌리기로 원래대로 돌림. */
+export type PriceHistoryStatus = "scheduled" | "applied" | "cancelled" | "undone";
+export type PriceHistoryLine = {
+  id: string;
+  batchId: string;
+  batchNo: number;
+  createdAt: string;
+  createdByName: string | null;
+  /** 거래처/공급처 이름 — 품목 기본 판매가 변경이면 null */
+  partyName: string | null;
+  productName: string;
+  sku: string;
+  spec: string | null;
+  oldPrice: number | null;
+  newPrice: number;
+  effectiveDate: string | null;
+  reason: string | null;
+  status: PriceHistoryStatus;
+};
+/** 변경 이력 검색 조건 — 날짜는 YYYY-MM-DD(한국 날짜), q 는 거래처·품목·사유에서 찾는 글자 */
+export type PriceHistoryFilter = { from?: string; to?: string; direction?: "all" | "up" | "down"; q?: string };
+export type PriceHistoryResult = { lines: PriceHistoryLine[]; /** 보여 줄 수 있는 한도를 넘어 일부만 가져왔는가 */ truncated: boolean };
+
 /** 단가 관리 창이 한 번에 다루는 품목 수 한도 — 화면(전체 선택·안내)과 서버(불러오기)가 같은 값을 쓴다. */
 export const MATRIX_MAX_PRODUCTS = 200;

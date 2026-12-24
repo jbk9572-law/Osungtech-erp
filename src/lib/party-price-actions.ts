@@ -5,8 +5,9 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { canViewPage } from "@/lib/department-page-access";
 import { getCurrentActor } from "@/lib/current-actor";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
-import { MATRIX_MAX_PRODUCTS, PRICE_KIND, isPriceKind, type BatchItem, type BatchRecord, type BatchResult, type PriceChange, type PriceKind, type PriceMatrix, type ProductPartyPrices, type UndoResult } from "@/lib/party-price-kind";
+import { MATRIX_MAX_PRODUCTS, PRICE_KIND, isPriceKind, type BatchItem, type BatchRecord, type BatchResult, type PriceChange, type PriceHistoryFilter, type PriceHistoryResult, type PriceKind, type PriceMatrix, type ProductPartyPrices, type UndoResult } from "@/lib/party-price-kind";
 import { fetchPriceMatrix } from "@/lib/party-price-db";
+import { normalizeHistoryFilter, searchPriceHistory } from "@/lib/party-price-history";
 import { applyPriceBatch, listPriceBatchItems, listPriceBatches, undoPriceBatch } from "@/lib/party-price-batch";
 
 // 단가 화면(품목 패널·편집/일괄 변경 창·이력)의 서버 쪽. 읽기는 품목관리를 볼 수 있는 사람, 저장·되돌리기는 관리자·매니저만(DB 함수도 같은 규칙으로 한 번 더 막는다).
@@ -93,6 +94,19 @@ export async function loadPriceBatchItems(kind: string, batchId: string): Promis
   if (!g || typeof batchId !== "string" || !batchId) return null;
   try {
     return await listPriceBatchItems(g.supabase, g.kind, batchId);
+  } catch {
+    return null;
+  }
+}
+
+// 변경 이력(줄별) 검색 — 묶음에 상관없이 기간·인상/인하·거래처/품목/사유 글자로 찾는다. 읽기는 묶음 이력과 같은 권한(품목관리를 볼 수 있는 사람).
+export async function loadPriceHistory(kind: string, filter: PriceHistoryFilter): Promise<PriceHistoryResult | null> {
+  if (!(await getUser())) return null;
+  const g = await guard(kind);
+  const f = normalizeHistoryFilter(filter);
+  if (!g || !f) return null;
+  try {
+    return await searchPriceHistory(g.supabase, g.kind, f);
   } catch {
     return null;
   }

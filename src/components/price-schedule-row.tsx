@@ -19,6 +19,7 @@ export function PriceScheduleRow({
   currentUnitPrice,
   newUnitPrice,
   effectiveDate,
+  reason,
   updateAction: update,
   cancelAction: cancel,
 }: {
@@ -31,6 +32,8 @@ export function PriceScheduleRow({
   currentUnitPrice: number | null;
   newUnitPrice: number;
   effectiveDate: string;
+  /** 이 예약을 올릴 때 적은 사유(없으면 안 보인다) */
+  reason?: string | null;
   updateAction: (prevState: FormState, formData: FormData) => Promise<FormState>;
   cancelAction: (prevState: FormState, formData: FormData) => Promise<FormState>;
 }) {
@@ -119,6 +122,7 @@ export function PriceScheduleRow({
         {currentUnitPrice != null && <>{formatNumber(currentUnitPrice)}원 → </>}
         <strong>{formatNumber(newUnitPrice)}원</strong>{" "}
         <span className="erp-u-muted">({diffLabel})</span>
+        {reason ? <span className="erp-u-muted"> · 사유: {reason}</span> : null}
       </span>
       <div className="flex shrink-0 gap-1">
         <button

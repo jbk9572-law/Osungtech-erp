@@ -16,19 +16,21 @@ export function SupplierPriceForm({
   products: Product[];
 }) {
   const [state, formAction, pending] = useActionState(upsertSupplierPrice, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   useKeyShortcut("F7", submitRef);
   const [productId, setProductId] = useState("");
 
   useEffect(() => {
     if (state?.success) {
+      formRef.current?.reset(); // 사유 칸도 비운다
       // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장 성공 시 상품 검색창을 비우는 동기화
       setProductId("");
     }
   }, [state]);
 
   return (
-    <form action={formAction} className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-3 md:grid-cols-4">
       <input type="hidden" name="supplier_id" value={supplierId} />
       <input type="hidden" name="product_id" value={productId} required />
       <ProductSearchSelect products={products} value={productId} onChange={setProductId} />
@@ -42,6 +44,15 @@ export function SupplierPriceForm({
         required
         className="erp-input"
       />
+      <input
+        name="reason"
+        type="text"
+        autoComplete="off"
+        maxLength={200}
+        placeholder="사유 (선택) 예: 원자재 인상"
+        aria-label="사유"
+        className="erp-input"
+      />
       <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
         {pending ? (
           <>
@@ -51,7 +62,7 @@ export function SupplierPriceForm({
           "F7 저장"
         )}
       </button>
-      <div className="md:col-span-3">
+      <div className="md:col-span-4">
         <FormMessage state={state} />
       </div>
     </form>

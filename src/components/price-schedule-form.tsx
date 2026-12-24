@@ -41,7 +41,7 @@ export function PriceScheduleForm({
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-3 md:grid-cols-4">
+    <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-3 md:grid-cols-5">
       <input type="hidden" name={partyIdField} value={partyId} />
       <input type="hidden" name="product_id" value={productId} required />
       <ProductSearchSelect products={products} value={productId} onChange={setProductId} />
@@ -56,10 +56,19 @@ export function PriceScheduleForm({
         className="erp-input"
       />
       <input name="effective_date" type="date" aria-label="적용일자" required className="erp-input" />
+      <input
+        name="reason"
+        type="text"
+        autoComplete="off"
+        maxLength={200}
+        placeholder="사유 (선택) 예: 원자재 인상"
+        aria-label="사유"
+        className="erp-input"
+      />
       <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
         {pending ? "예약 중..." : "F7 예약"}
       </button>
-      <div className="md:col-span-4">
+      <div className="md:col-span-5">
         <FormMessage state={state} />
       </div>
     </form>

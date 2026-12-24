@@ -5,6 +5,7 @@ import { PartnerForm } from "@/components/partner-form";
 import { SupplierPriceForm } from "@/components/supplier-price-form";
 import { PriceScheduleForm } from "@/components/price-schedule-form";
 import { PriceScheduleRow } from "@/components/price-schedule-row";
+import { loadScheduleReasons } from "@/lib/party-price-history";
 import { PriceHistoryPopover } from "@/components/price-history-popover";
 import { PartyPaymentForm } from "@/components/party-payment-form";
 import { PartyPaymentDeleteForm } from "@/components/party-payment-delete-form";
@@ -70,6 +71,9 @@ export async function SupplierDetailPanel({ id }: { id: string }) {
   if (!supplier) {
     notFound();
   }
+
+  // 예약 목록 줄마다 "왜 바꾸는지"(사유)를 같이 보여 준다.
+  const reasons = await loadScheduleReasons(supabase, (schedules ?? []).map((s) => s.id));
 
   // 단가 예약 목록에 "기존가 → 변경가 (차액)"을 보여주려면 상품별 현재
   // 매입단가가 필요하다. supplier_product_prices는 공급처+상품당 최신 단가
@@ -256,6 +260,7 @@ export async function SupplierDetailPanel({ id }: { id: string }) {
                   currentUnitPrice={currentPriceByProduct[s.product_id] ?? null}
                   newUnitPrice={Number(s.new_unit_cost)}
                   effectiveDate={s.effective_date}
+                  reason={reasons[s.id] ?? null}
                   updateAction={updatePurchasePriceSchedule}
                   cancelAction={cancelPurchasePriceSchedule}
                 />
