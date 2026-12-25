@@ -7,16 +7,33 @@ import { PRICE_KIND, type BatchItem, type BatchRecord, type PriceKind } from "@/
 import { changePercent, formatPercent } from "@/lib/party-price-calc";
 import { formatKstDateTime } from "@/lib/kst-date";
 import { formatNumber } from "@/lib/format-number";
+import { PriceHistoryLines } from "@/components/price-history-lines";
 
 // [단가 관리] 창의 [변경 이력] 탭 — 번호별로 되돌린다. 되돌리기는 "그 뒤 다른 변경이 없는 줄"만 원래 단가로 복구하고, 그 뒤 바뀐 줄은 건드리지 않고 알려 준다(DB 함수 undo_price_batch).
 // kinds: 보여 줄 종류(품목 기준 창은 판매·매입 둘 다, 거래처 상세는 그 한 가지). onChanged: 되돌리기가 있었음을 창에 알린다(다른 탭의 단가를 다시 불러오게).
 export function PriceBatchHistoryPanel({ kinds, canEdit, onChanged }: { kinds: PriceKind[]; canEdit: boolean; onChanged: () => void }) {
+  // 줄별 = 검색·한눈에 보기(보기 전용), 묶음별 = 번호별로 내용 보기·되돌리기
+  const [view, setView] = useState<"lines" | "batches">("lines");
   return (
     <div className="erp-modal-body erp-price-edit-body">
-      {kinds.map((kind) => (
-        <HistorySection key={kind} kind={kind} title={kinds.length > 1} canEdit={canEdit} onChanged={onChanged} />
-      ))}
-      <p className="erp-u-muted erp-u-mt-8">되돌리기는 그 뒤 다른 변경이 없는 줄만 원래 단가로 복구하고, 그 뒤에 바뀐 줄은 건드리지 않고 알려 줍니다. 한 번만 할 수 있으며 관리자·매니저만 사용할 수 있습니다.</p>
+      <div className="erp-seg erp-price-hist-view" role="group" aria-label="이력 보기 방식">
+        <button type="button" className={view === "lines" ? "active" : undefined} onClick={() => setView("lines")}>
+          줄별
+        </button>
+        <button type="button" className={view === "batches" ? "active" : undefined} onClick={() => setView("batches")}>
+          묶음별
+        </button>
+      </div>
+      {view === "lines" ? (
+        <PriceHistoryLines kinds={kinds} />
+      ) : (
+        <>
+          {kinds.map((kind) => (
+            <HistorySection key={kind} kind={kind} title={kinds.length > 1} canEdit={canEdit} onChanged={onChanged} />
+          ))}
+          <p className="erp-u-muted erp-u-mt-8">되돌리기는 그 뒤 다른 변경이 없는 줄만 원래 단가로 복구하고, 그 뒤에 바뀐 줄은 건드리지 않고 알려 줍니다. 한 번만 할 수 있으며 관리자·매니저만 사용할 수 있습니다.</p>
+        </>
+      )}
     </div>
   );
 }
@@ -83,7 +100,7 @@ function HistorySection({ kind, title, canEdit, onChanged }: { kind: PriceKind; 
                 <tr>
                   <th>변경 일시</th>
                   <th>내용</th>
-                  <th>메모</th>
+                  <th>사유</th>
                   <th>상태</th>
                   <th />
                 </tr>

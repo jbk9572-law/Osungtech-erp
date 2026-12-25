@@ -449,8 +449,8 @@ export function PriceEditPane({ kind, target, onDone, onHeading, onDirty }: { ki
                     </select>
                   </>
                 )}
-                <span className="erp-u-muted">메모</span>
-                <input className="erp-input erp-price-edit-memo" value={memo} maxLength={200} onChange={(e) => setMemo(e.target.value)} placeholder="예: 12월 원가 인상 (변경 이력에 남습니다)" aria-label="변경 메모" />
+                <span className="erp-u-muted">사유</span>
+                <input className="erp-input erp-price-edit-memo" value={memo} maxLength={200} onChange={(e) => setMemo(e.target.value)} placeholder="예: 12월 원가 인상 (변경 이력에 남습니다)" aria-label="변경 사유" />
                 {mode === "percent" && k.hasBasePrice && !isParty && (
                   <label className="erp-price-edit-base">
                     <input type="checkbox" checked={includeBase} onChange={(e) => setIncludeBase(e.target.checked)} /> <b>기본 판매가도 같이 변경</b>

@@ -56,11 +56,14 @@ const say = async (channel: string, sender: string, content: string, at: string)
   await h.db.exec("set role authenticated");
 };
 
+// 안 읽은 메시지는 "최근 30일 안"만 센다 — 날짜를 박아 두면 시간이 지나 시험이 저절로 깨지므로, 이틀 전 날짜를 매번 계산한다.
+const RECENT = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+
 describe("get_messenger_unread / mark_messenger_channel_read", () => {
   it("남이 보낸 새 메시지만 채널별로 세고, 내가 보낸 건 세지 않는다", async () => {
-    await say(chAll, userB, "안녕하세요", "2026-11-20 09:00:00+00");
-    await say(chAll, userC, "회의 3시", "2026-11-20 09:05:00+00");
-    await say(chAll, h.ids.staff, "넵", "2026-11-20 09:06:00+00");
+    await say(chAll, userB, "안녕하세요", `${RECENT} 09:00:00+00`);
+    await say(chAll, userC, "회의 3시", `${RECENT} 09:05:00+00`);
+    await say(chAll, h.ids.staff, "넵", `${RECENT} 09:06:00+00`);
     const r = await h.db.query(`select * from public.get_messenger_unread()`);
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ channel_label: "전체", last_sender_name: "최사원", last_content: "회의 3시" });
@@ -68,12 +71,12 @@ describe("get_messenger_unread / mark_messenger_channel_read", () => {
   });
 
   it("읽음 처리하면 0이 되고, 그 뒤 새 메시지는 다시 센다", async () => {
-    await say(chAll, userB, "하나", "2026-11-20 09:00:00+00");
+    await say(chAll, userB, "하나", `${RECENT} 09:00:00+00`);
     await h.db.query(`select public.mark_messenger_channel_read($1)`, [chAll]);
-    // 가상 DB의 시계는 실제 시각이라 "시간이 흐른 뒤"를 직접 만든다 — 읽은 시각을 12/1로 옮겨 둔다.
-    await h.db.exec(`reset role; update public.messenger_channel_reads set last_read_at = '2026-12-01 00:00:00+00'; set role authenticated;`);
+    // 가상 DB의 시계는 실제 시각이라 "시간이 흐른 뒤"를 직접 만든다 — 읽은 시각을 첫 메시지 뒤(이틀 전 10시)로 옮겨 둔다.
+    await h.db.exec(`reset role; update public.messenger_channel_reads set last_read_at = '${RECENT} 10:00:00+00'; set role authenticated;`);
     expect((await h.db.query(`select * from public.get_messenger_unread()`)).rows).toHaveLength(0);
-    await say(chAll, userB, "둘", "2026-12-02 00:00:00+00");
+    await say(chAll, userB, "둘", `${RECENT} 11:00:00+00`);
     expect((await h.db.query(`select * from public.get_messenger_unread()`)).rows).toHaveLength(1);
   });
 
@@ -83,7 +86,7 @@ describe("get_messenger_unread / mark_messenger_channel_read", () => {
   });
 
   it("내가 속하지 않은 DM 채널은 읽음 행을 만들 수도, 메시지를 셀 수도 없다", async () => {
-    await say(chDmOthers, userB, "둘만의 대화", "2026-11-20 09:00:00+00");
+    await say(chDmOthers, userB, "둘만의 대화", `${RECENT} 09:00:00+00`);
     expect((await h.db.query(`select * from public.get_messenger_unread()`)).rows).toHaveLength(0);
     await h.db.query(`select public.mark_messenger_channel_read($1)`, [chDmOthers]);
     await h.as(h.ids.admin);
@@ -93,13 +96,13 @@ describe("get_messenger_unread / mark_messenger_channel_read", () => {
 
   it("시스템 자동 알림(보낸 사람 없음)은 안 읽은 개수에 넣지 않는다", async () => {
     await h.db.exec("reset role");
-    await h.db.query(`insert into public.messenger_messages (channel_id, sender_id, content, created_at) values ($1, null, '미수금 연체 알림', '2026-11-20 09:00:00+00')`, [chAll]);
+    await h.db.query(`insert into public.messenger_messages (channel_id, sender_id, content, created_at) values ($1, null, '미수금 연체 알림', '${RECENT} 09:00:00+00')`, [chAll]);
     await h.db.exec("set role authenticated");
     expect((await h.db.query(`select * from public.get_messenger_unread()`)).rows).toHaveLength(0);
   });
 
   it("알림을 끈 방은 안 읽은 목록에서 빠지고, 다시 켜면 돌아온다", async () => {
-    await say(chAll, userB, "회의 3시", "2026-11-20 09:00:00+00");
+    await say(chAll, userB, "회의 3시", `${RECENT} 09:00:00+00`);
     await h.db.query(`select public.set_messenger_channel_muted($1, true)`, [chAll]);
     // 가상 DB 시계 문제로 읽은 시각을 과거로 돌려 둔다(끄는 순간 now()로 기록되므로).
     await h.db.exec(`reset role; update public.messenger_channel_reads set last_read_at = '2026-11-14 00:00:00+00'; set role authenticated;`);

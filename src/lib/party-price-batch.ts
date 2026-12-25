@@ -9,6 +9,8 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 type RpcCall = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
 
 export const MAX_PRICE_CHANGES = 2000;
+/** 사유(묶음 메모) 최대 글자 수 — DB 함수(apply_price_batch)와 같은 값 */
+export const MAX_REASON_LENGTH = 200;
 const MAX_PRICE = 9_999_999_999.99;
 
 // 생성된 DB 타입에 아직 없는 새 함수 — 이 파일에서만 타입 없이 부른다.
@@ -150,7 +152,9 @@ export async function savePriceFromForm(supabase: Supabase, kind: PriceKind, for
   const date = opts.scheduled ? String(formData.get("effective_date") ?? "") : "";
   if (!partyId || !productId || (opts.scheduled && !date)) return { error: opts.scheduled ? "상품과 적용일을 모두 입력해주세요." : "상품을 선택해주세요." };
   if (!Number.isFinite(price) || price < 0) return { error: "단가는 0 이상이어야 합니다." };
-  const result = await applyPriceBatch(supabase, kind, [{ productId, partyId, price, date: date || null }], null);
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length > MAX_REASON_LENGTH) return { error: `사유는 ${MAX_REASON_LENGTH}자까지 쓸 수 있습니다.` };
+  const result = await applyPriceBatch(supabase, kind, [{ productId, partyId, price, date: date || null }], reason || null);
   if ("error" in result) return { error: result.error };
   if (opts.scheduled) return result.scheduled ? { success: "단가 변경을 예약했습니다." } : { error: "바뀐 내용이 없습니다(이미 같은 단가·같은 적용일의 예약이 있습니다)." };
   return result.applied ? { success: `${k.priceLabel}가 저장되었습니다.` } : { success: "이미 같은 단가입니다." };

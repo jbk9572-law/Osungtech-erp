@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/components/form-message";
 import { FormMessage } from "@/components/form-message";
-import { ProductSearchSelect } from "@/components/product-search-select";
+import { PriceFormFields } from "@/components/price-form-fields";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
 
 type Product = { id: string; sku: string; name: string; spec?: string | null };
@@ -43,19 +43,7 @@ export function PriceScheduleForm({
   return (
     <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-3 md:grid-cols-4">
       <input type="hidden" name={partyIdField} value={partyId} />
-      <input type="hidden" name="product_id" value={productId} required />
-      <ProductSearchSelect products={products} value={productId} onChange={setProductId} />
-      <input
-        name={unitFieldName}
-        type="number"
-        step="0.01"
-        min="0"
-        placeholder="변경될 단가"
-        aria-label="변경될 단가"
-        required
-        className="erp-input"
-      />
-      <input name="effective_date" type="date" aria-label="적용일자" required className="erp-input" />
+      <PriceFormFields idPrefix="psf" products={products} productId={productId} onProductChange={setProductId} priceName={unitFieldName} priceLabel="변경될 단가" withDate />
       <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
         {pending ? "예약 중..." : "F7 예약"}
       </button>
