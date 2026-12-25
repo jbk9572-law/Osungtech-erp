@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { upsertCustomerPrice } from "@/app/(dashboard)/customers/actions";
 import { FormMessage } from "@/components/form-message";
 import { useKeyShortcut } from "@/lib/use-key-shortcut";
-import { ProductSearchSelect } from "@/components/product-search-select";
+import { PriceFormFields } from "@/components/price-form-fields";
 
 type Product = { id: string; sku: string; name: string; spec?: string | null };
 
@@ -32,27 +32,7 @@ export function CustomerPriceForm({
   return (
     <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-3 md:grid-cols-4">
       <input type="hidden" name="customer_id" value={customerId} />
-      <input type="hidden" name="product_id" value={productId} required />
-      <ProductSearchSelect products={products} value={productId} onChange={setProductId} />
-      <input
-        name="unit_price"
-        type="number"
-        step="0.01"
-        min="0"
-        placeholder="판매단가"
-        aria-label="판매단가"
-        required
-        className="erp-input"
-      />
-      <input
-        name="reason"
-        type="text"
-        autoComplete="off"
-        maxLength={200}
-        placeholder="사유 (선택) 예: 원자재 인상"
-        aria-label="사유"
-        className="erp-input"
-      />
+      <PriceFormFields idPrefix="cpf" products={products} productId={productId} onProductChange={setProductId} priceName="unit_price" priceLabel="판매단가" />
       <button ref={submitRef} type="submit" disabled={pending} className="erp-btn erp-btn-primary erp-form-submit">
         {pending ? (
           <>
